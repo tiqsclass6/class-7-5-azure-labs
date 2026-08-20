@@ -1,0 +1,11 @@
+# Local secrets — never commit
+*.env
+lab-secrets.ps1
+*.pfx
+*.pem
+*.key
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
