@@ -1,17 +1,15 @@
-# Azure PowerShell Connectivity Lab
+# **Azure PowerShell Connectivity Lab**
 
 This file is the original student instruction packet for **Part A — local Azure PowerShell connectivity**.
 
-It was converted from `readme.md`. Use it as the workstation-readiness checklist.
-
-- Part A deep dive: [docs/01-connectivity-lab.md](docs/01-connectivity-lab.md)
-- Part B identity lab: [docs/02-identity-lab.md](docs/02-identity-lab.md)
-- How this run was executed: [RUNBOOK.md](RUNBOOK.md)
-- Privilege model: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Part A deep dive: [**docs/01-connectivity-lab.md**](docs/01-connectivity-lab.md)
+- Part B identity lab: [**docs/02-identity-lab.md**](docs/02-identity-lab.md)
+- How this run was executed: [**RUNBOOK.md**](RUNBOOK.md)
+- Privilege model: [**ARCHITECTURE.md**](ARCHITECTURE.md)
 
 ---
 
-## Purpose
+## **Purpose**
 
 The purpose of this lab is to verify that your local computer is capable of connecting to Microsoft Azure using PowerShell.
 
@@ -33,9 +31,9 @@ Before we begin creating users, groups, virtual machines, networks, or other Azu
 
 ---
 
-## Gate 1 — Local PowerShell Readiness
+## **Gate 1 — Local PowerShell Readiness**
 
-### Objective 1
+### **Objective 1**
 
 Prove that your computer can run PowerShell and the Azure PowerShell module.
 
@@ -43,9 +41,9 @@ You must complete this gate on the computer you intend to use for class.
 
 ---
 
-### Windows Users
+### **Windows Users**
 
-### Step 1 — Open PowerShell
+### **Step 1 — Open PowerShell**
 
 Open PowerShell.
 
@@ -72,7 +70,7 @@ Platform
 
 ---
 
-### Step 2 — Install PowerShell 7 if Necessary
+### **Step 2 — Install PowerShell 7 if Necessary**
 
 If PowerShell 7 is not installed and your system supports `winget`, you can install it with:
 
@@ -90,13 +88,13 @@ pwsh
 
 ---
 
-### macOS Users
+### **macOS Users**
 
 macOS does not include PowerShell by default.
 
 You will need to install PowerShell before continuing.
 
-### Step 1 — Open Terminal
+### **Step 1 — Open Terminal**
 
 Open:
 
@@ -122,7 +120,7 @@ Terminal
 
 ---
 
-### Step 2 — Start PowerShell
+### **Step 2 — Start PowerShell**
 
 If PowerShell is already installed, run:
 
@@ -144,7 +142,7 @@ $PSVersionTable
 
 ---
 
-### Step 3 — If PowerShell Is Not Installed
+### **Step 3 — If PowerShell Is Not Installed**
 
 Install PowerShell 7 using the approved installation method for your Mac.
 
@@ -162,7 +160,7 @@ $PSVersionTable
 
 ---
 
-## Important Device Requirement
+## **Important Device Requirement**
 
 This lab requires a computer capable of running a local PowerShell environment.
 
@@ -186,7 +184,7 @@ Do not move to Gate 2.
 
 ---
 
-## Verify the Azure PowerShell Module
+## **Verify the Azure PowerShell Module**
 
 Check whether the Azure PowerShell module is installed:
 
@@ -218,7 +216,7 @@ Get-Module -ListAvailable Az.Accounts
 
 ---
 
-## Gate 1 Verification
+## **Gate 1 Verification**
 
 Run:
 
@@ -237,9 +235,9 @@ You have passed **Gate 1** when:
 
 ---
 
-## Gate 2 — Connect to Azure
+## **Gate 2 — Connect to Azure**
 
-### Objective 2
+### **Objective 2**
 
 Prove that your local PowerShell session can authenticate to Microsoft Azure.
 
@@ -255,7 +253,7 @@ Sign in using the Azure account assigned to you for this course.
 
 ---
 
-## Alternative Authentication Method
+## **Alternative Authentication Method**
 
 If the normal interactive login does not work, try:
 
@@ -267,7 +265,7 @@ Follow the authentication instructions displayed in the terminal.
 
 ---
 
-## Verify Your Azure Context
+## **Verify Your Azure Context**
 
 After authentication succeeds, run:
 
@@ -288,18 +286,18 @@ Environment
 Example:
 
 ```text
-Account          : student@example.com
-SubscriptionName : Azure Lab
-SubscriptionId   : xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-TenantId         : xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-Environment      : AzureCloud
+Account            : student@example.com
+SubscriptionName   : Azure Lab
+SubscriptionId     : xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+TenantId           : xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+Environment        : AzureCloud
 ```
 
 Your values will be different.
 
 ---
 
-## View Available Subscriptions
+## **View Available Subscriptions**
 
 Run:
 
@@ -313,7 +311,7 @@ Identify the subscription you are supposed to use for class.
 
 ---
 
-## Set the Correct Subscription
+## **Set the Correct Subscription**
 
 If necessary, select your subscription:
 
@@ -335,7 +333,7 @@ Get-AzContext
 
 ---
 
-## Test Azure Resource Access
+## **Test Azure Resource Access**
 
 Run:
 
@@ -351,7 +349,7 @@ Your subscription may contain many resource groups, one resource group, or possi
 
 ---
 
-## Gate 2 Verification
+## **Gate 2 Verification**
 
 Run the complete sequence:
 
@@ -376,7 +374,7 @@ You have passed **Gate 2** when:
 
 ---
 
-## Final Connectivity Test
+## **Final Connectivity Test**
 
 Run:
 
@@ -395,11 +393,11 @@ Get-AzResourceGroup
 Write-Host "`n=== TEST COMPLETE ==="
 ```
 
-The same check is saved as [scripts/Test-AzConnectivity.ps1](scripts/Test-AzConnectivity.ps1).
+The same check is saved as [**Test-AzConnectivity.ps1**](scripts/Test-AzConnectivity.ps1).
 
 ---
 
-## Submission
+## **Submission**
 
 Paste the results of the connectivity test into the class chat.
 
@@ -447,12 +445,13 @@ SUCCESS
 
 Redacted evidence from this run:
 
-- [images/01-az-connectivity-test.png](images/01-az-connectivity-test.png)
-- [evidence/01-az-connectivity-test.md](evidence/01-az-connectivity-test.md)
+![Azure Connectivity Test](images/01-az-connectivity-test.png)
+
+[**Azure Connectivity Test Evidence**](evidence/01-az-connectivity-test.md)
 
 ---
 
-## If You Cannot Complete the Lab
+## **If You Cannot Complete the Lab**
 
 If a command fails, do not simply write:
 
@@ -474,7 +473,7 @@ Example:
 Gate: Gate 1
 
 Operating System:
-macOS
+Windows 11
 
 Command:
 pwsh
@@ -506,7 +505,7 @@ PowerShell works and Az is installed, but Azure authentication did not complete.
 
 ---
 
-## Troubleshooting Philosophy
+## **Troubleshooting Philosophy**
 
 Do not troubleshoot everything at once.
 
@@ -539,11 +538,11 @@ Azure Resource Query
 
 If one layer fails, stop and troubleshoot that layer before continuing.
 
-A real failure from this workstation: Windows PowerShell 5.1 did not see the `Az` module that had been installed for PowerShell 7. See [RUNBOOK.md](RUNBOOK.md).
+A real failure from this workstation: Windows PowerShell 5.1 did not see the `Az` module that had been installed for PowerShell 7. See [**RUNBOOK.md**](RUNBOOK.md).
 
 ---
 
-## Success Criteria
+## **Success Criteria**
 
 At the end of this lab, you should be able to truthfully say:
 
@@ -553,4 +552,4 @@ At the end of this lab, you should be able to truthfully say:
 > I know which tenant and subscription my commands are using.
 > I can query Azure resources from my local computer.
 
-Once both gates are complete, you are ready for the next lab: [docs/02-identity-lab.md](docs/02-identity-lab.md).
+Once both gates are complete, you are ready for the next lab: [**docs/02-identity-lab.md**](docs/02-identity-lab.md).

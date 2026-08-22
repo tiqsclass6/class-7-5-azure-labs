@@ -1,10 +1,10 @@
-# Azure PowerShell Initial Connectivity Lab
+# **Azure PowerShell Initial Connectivity Lab**
 
 > Source: `Gate 1 — Verify the Azure PowerShell Module.md`
 >
-> This is the expanded connectivity walkthrough. The shorter student packet is [INSTRUCTIONS.md](../INSTRUCTIONS.md).
+> This is the expanded connectivity walkthrough. The shorter student packet is [**INSTRUCTIONS.md**](../INSTRUCTIONS.md).
 
-## Objective
+## **Objective**
 
 In this lab, you will establish an initial connection to Microsoft Azure using PowerShell.
 
@@ -19,7 +19,7 @@ You will:
 
 ---
 
-## Gate 1 — Verify the Azure PowerShell Module
+## **Gate 1 — Verify the Azure PowerShell Module**
 
 Check whether the Azure PowerShell `Az` module is installed.
 
@@ -43,7 +43,7 @@ Then confirm you are in **PowerShell 7** (`pwsh`), not Windows PowerShell 5.1. T
 
 ---
 
-## Gate 2 — Connect to Azure
+## **Gate 2 — Connect to Azure**
 
 Authenticate to Azure using your user account:
 
@@ -55,7 +55,7 @@ A Microsoft authentication window should appear.
 
 Sign in using the account associated with your Azure environment.
 
-### Alternative: Device Authentication
+### **Alternative: Device Authentication**
 
 If interactive browser authentication is unavailable, use device authentication:
 
@@ -67,7 +67,7 @@ Follow the instructions displayed in the PowerShell terminal.
 
 ---
 
-## Gate 3 — Verify Your Azure Context
+## **Gate 3 — Verify Your Azure Context**
 
 After authentication, determine which Azure identity, tenant, and subscription PowerShell is currently using:
 
@@ -87,7 +87,7 @@ Review the following information:
 
 ---
 
-## Gate 4 — View Available Subscriptions
+## **Gate 4 — View Available Subscriptions**
 
 Display the Azure subscriptions available to your account:
 
@@ -99,7 +99,7 @@ Identify the subscription that you will use for this lab.
 
 ---
 
-## Gate 5 — Select the Correct Subscription
+## **Gate 5 — Select the Correct Subscription**
 
 Set your PowerShell session to use the appropriate Azure subscription:
 
@@ -123,7 +123,7 @@ Confirm that the expected subscription is now active.
 
 ---
 
-## Gate 6 — Verify Access to Azure Resources
+## **Gate 6 — Verify Access to Azure Resources**
 
 List the resource groups available in the selected subscription:
 
@@ -140,7 +140,7 @@ If resource groups are returned, you have successfully:
 
 ---
 
-## Connectivity Workflow
+## **Connectivity Workflow**
 
 The initial Azure PowerShell connectivity workflow is:
 
@@ -165,27 +165,22 @@ Azure Resources
 
 ---
 
-## Final Verification
+## **Final Verification**
 
 Run the following commands:
 
 ```powershell
 Connect-AzAccount
-
 Get-AzContext
-
 Get-AzSubscription
-
 Set-AzContext -Subscription "<your-subscription>"
-
 Get-AzContext
-
 Get-AzResourceGroup
 ```
 
 Or use the saved one-liner in [scripts/Connect-AzLab.ps1](../scripts/Connect-AzLab.ps1).
 
-### Success Criteria
+### **Success Criteria**
 
 You have completed the lab when:
 
@@ -199,13 +194,21 @@ You have completed the lab when:
 
 Evidence:
 
-- [images/01-az-connectivity-test.png](../images/01-az-connectivity-test.png)
-- [images/02-az-connect-subscription.png](../images/02-az-connect-subscription.png)
-- [images/03-az-context-resource-group.png](../images/03-az-context-resource-group.png)
+- **Azure connectivity test:**
+
+    ![Azure connectivity test](../images/01-az-connectivity-test.png)
+
+- **Connect subscription:**
+
+    ![Connect subscription](../images/02-az-connect-subscription.png)
+
+- **Context resource group:**
+
+    ![Context resource group](../images/03-az-context-resource-group.png)
 
 ---
 
-### Key Concept
+### **Key Concept**
 
 Before administering Azure through PowerShell, always know:
 

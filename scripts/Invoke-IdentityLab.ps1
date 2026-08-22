@@ -51,6 +51,10 @@ function Get-UniqueGroupByDisplayName {
     return $groups[0]
 }
 
+if ($TenantDomain -match '^(YOURTENANT|yourtenant)\.onmicrosoft\.com$') {
+    throw "Replace YOURTENANT with your real Entra tenant domain (the part after @ in your lab UPN)."
+}
+
 Assert-GraphContext
 
 $ChewbaccaUPN = "chewbacca@$TenantDomain"
@@ -64,6 +68,10 @@ else {
     $InitialPassword = Read-Host "Enter a temporary password for Chewbacca" -MaskInput
     if ([string]::IsNullOrWhiteSpace($InitialPassword)) {
         throw "A temporary password is required."
+    }
+    $passwordText = [string]$InitialPassword
+    if ($passwordText -match '(?i)chewbacca') {
+        throw "Entra rejects passwords that contain the username (chewbacca). Choose a different temporary password."
     }
 
     $UserParams = @{
@@ -79,6 +87,9 @@ else {
 
     Write-Host "Creating user $DisplayName..."
     $script:Chewbacca = New-MgUser -BodyParameter $UserParams
+    if (-not $Chewbacca -or [string]::IsNullOrWhiteSpace($Chewbacca.Id)) {
+        throw "New-MgUser did not return a user Id. Chewbacca was not created."
+    }
 }
 
 Write-Host "`nUSER"

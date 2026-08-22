@@ -1,4 +1,4 @@
-# Lab 1 Architecture
+# **Lab 1 Architecture**
 
 Two execution planes share one workstation and one Microsoft Entra tenant. They do **not** share a PowerShell context.
 
@@ -19,17 +19,16 @@ Local workstation (pwsh 7)
 
 ---
 
-## Design rules
+## **Design rules**
 
 1. **Authentication is not authorization, and it is not context.** `Connect-AzAccount` proves who you are to Azure. `Get-AzContext` / `Set-AzContext` decide which subscription later `Az` cmdlets hit.
 2. **Az and Graph are separate sessions.** A working Azure Resource Manager login does not grant `User.ReadWrite.All`, `Group.ReadWrite.All`, or `RoleManagement.ReadWrite.Directory`.
-3. **Python is not in this lab.** Identity decisions are directory objects and role assignments. PowerShell creates them; PowerShell re-reads them.
-4. **Privilege is assigned to the group, not the user.** Chewbacca inherits Global Administrator only while Chewbacca is a member of `GCP_Admins`.
-5. **Verify state. Do not trust a silent success.** `New-MgGroupMemberByRef` often returns no output. `Get-MgGroupMember` is the proof.
+3. **Privilege is assigned to the group, not the user.** Chewbacca inherits Global Administrator only while Chewbacca is a member of `GCP_Admins`.
+4. **Verify state. Do not trust a silent success.** `New-MgGroupMemberByRef` often returns no output. `Get-MgGroupMember` is the proof.
 
 ---
 
-## Part A — Azure connectivity flow
+## **Part A — Azure connectivity flow**
 
 ```text
 LOCAL COMPUTER
@@ -63,7 +62,7 @@ It only proves the workstation can reach Azure Resource Manager with a known ide
 
 ---
 
-## Part B — Entra identity flow
+## **Part B — Entra identity flow**
 
 ```text
 Microsoft Entra ID
@@ -104,7 +103,7 @@ Chewbacca receives the group's administrative privileges
 
 ---
 
-## Object-ID automation pattern
+## **Object-ID automation pattern**
 
 Every mutating Graph call in this lab follows the same chain:
 
@@ -128,50 +127,50 @@ Display names are for humans. Graph targets object IDs.
 
 ---
 
-## Az context vs Graph context
+## **Az context vs Graph context**
 
-| | Azure PowerShell (`Az`) | Microsoft Graph PowerShell |
-| -- | ------------------------- | ---------------------------- |
-| Sign-in | `Connect-AzAccount` | `Connect-MgGraph` |
-| “Where am I?” | `Get-AzContext` | `Get-MgContext` |
-| Typical scope | Subscription, resource group, ARM resources | Users, groups, directory roles |
-| Proof command in this lab | `Get-AzResourceGroup` | `Verify-IdentityLab.ps1` (asserts PASS/FAIL) |
-| Privileged action | None in Part A | Global Administrator on `GCP_Admins` |
+| **Context**                   | **Azure PowerShell (`Az`)**                 | **Microsoft Graph PowerShell**               |
+| ----------------------------- | ------------------------------------------- | -------------------------------------------- |
+| **Sign-in**                   | `Connect-AzAccount`                         | `Connect-MgGraph`                            |
+| **Where am I?**               | `Get-AzContext`                             | `Get-MgContext`                              |
+| **Typical scope**             | Subscription, resource group, ARM resources | Users, groups, directory roles               |
+| **Proof command in this lab** | `Get-AzResourceGroup`                       | `Verify-IdentityLab.ps1` (asserts PASS/FAIL) |
+| **Privileged action**         | None in Part A                              | Global Administrator on `GCP_Admins`         |
 
 Question from the identity lab: why are these two connections different contexts? Because they authenticate to different control planes with different tokens and different permission surfaces. You can be a subscription Owner in Az and still be unable to create users in Graph, or the reverse.
 
 ---
 
-## Global Administrator vs Azure RBAC Owner
+## **Global Administrator vs Azure RBAC Owner**
 
-| | Microsoft Entra **Global Administrator** | Azure RBAC **Owner** |
-| -- | ------------------------------------------ | ---------------------- |
-| Plane | Identity directory (Entra ID) | Azure resources (ARM) |
-| Examples | Users, groups, directory roles, tenant identity settings | Subscriptions, resource groups, VMs, storage |
-| Scope in this lab | `/` (entire directory) | A subscription / resource group / resource |
-| Assigned to | `GCP_Admins` (role-assignable group) | Not used in this lab |
+| **Role**              | **Microsoft Entra: Global Administrator**                 | **Azure RBAC: Owner**                        |
+| --------------------- | --------------------------------------------------------- | -------------------------------------------- |
+| **Plane**             | Identity directory (Entra ID)                             | Azure resources (ARM)                        |
+| **Examples**          | Users, groups, directory roles, tenant identity settings  | Subscriptions, resource groups, VMs, storage |
+| **Scope in this lab** | `/` (entire directory)                                    | A subscription / resource group / resource   |
+| **Assigned to**       | `GCP_Admins` (role-assignable group)                      | Not used in this lab                         |
 
 Holding one does not automatically grant the other. A Global Administrator can explicitly elevate access and receive User Access Administrator at root scope; that is still not Azure RBAC Owner.
 
 ---
 
-## Terraform / file map
+## **Terraform / file map**
 
 This lab is PowerShell-only. There is no Terraform stack and no `build/` package.
 
-| Path | Role |
-| ------ | ------ |
-| `INSTRUCTIONS.md` | Part A student packet (converted from `readme.md`) |
-| `docs/01-connectivity-lab.md` | Expanded Az connectivity gates |
-| `docs/02-identity-lab.md` | Chewbacca / `GCP_Admins` gates |
-| `scripts/Connect-AzLab.ps1` | Az sign-in + subscription select |
-| `scripts/Connect-LabGraph.ps1` | Graph sign-in + required scopes |
-| `scripts/Invoke-IdentityLab.ps1` | Create + assign + add member |
-| `scripts/Verify-IdentityLab.ps1` | Independent read-back |
-| `scripts/Cleanup-IdentityLab.ps1` | Remove privileged objects |
+| **Path**                          | **Role**                                           |
+| --------------------------------- | -------------------------------------------------- |
+| `INSTRUCTIONS.md`                 | Part A student packet (converted from `readme.md`) |
+| `docs/01-connectivity-lab.md`     | Expanded Az connectivity gates                     |
+| `docs/02-identity-lab.md`         | Chewbacca / `GCP_Admins` gates                     |
+| `scripts/Connect-AzLab.ps1`       | Az sign-in + subscription select                   |
+| `scripts/Connect-LabGraph.ps1`    | Graph sign-in + required scopes                    |
+| `scripts/Invoke-IdentityLab.ps1`  | Create + assign + add member                       |
+| `scripts/Verify-IdentityLab.ps1`  | Independent read-back                              |
+| `scripts/Cleanup-IdentityLab.ps1` | Remove privileged objects                          |
 
 ---
 
-## Severity / safety
+## **Severity / safety**
 
 `Global Administrator` on a group is classroom-only. Treat it as the highest identity-plane privilege this tenant has. Do not copy this assignment into production. Run cleanup after screenshots are saved.

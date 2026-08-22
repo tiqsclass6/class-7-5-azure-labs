@@ -1,4 +1,4 @@
-# Evidence 02 — Connect, list subscriptions, set context
+# **Evidence 02 — Connect, List Subscriptions, Set Context**
 
 Screenshot:
 

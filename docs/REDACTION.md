@@ -1,4 +1,4 @@
-# Screenshot redaction
+# **Screenshot Redaction**
 
 Use this list before any PNG goes into git, a public README, or class chat that might be forwarded.
 
@@ -6,20 +6,20 @@ Export **flattened PNG/JPEG**. Do not leave movable black rectangles in an edito
 
 ---
 
-## Always cover
+## **Always Cover**
 
-| Field | Why |
-| ------- | ----- |
-| Subscription ID (GUID) | Identifies the Azure environment. Also appears inside `ResourceId` and sometimes in the command line. |
-| Tenant ID / `TenantId` / `HomeTenantId` | Identifies the Entra tenant. Repeats inside `ExtendedProperties` and `HomeAccountId`. |
-| Account / UPN | Identifies the operator and the `onmicrosoft.com` domain. |
-| Tenant display name | Organization identity. |
-| Chewbacca UPN | Contains the tenant domain. |
-| Chewbacca object ID | Tenant-specific user GUID. |
-| `GCP_Admins` object ID / `PrincipalId` | Tenant-specific group GUID. |
-| Role-assignment `Id` | Tenant-specific assignment identifier (may be an opaque string, not a GUID). |
-| `HomeAccountId` | Concatenates a user identifier and the tenant ID. |
-| Passwords, auth codes, tokens, client secrets, private keys | Credentials. Never screenshot these. |
+| **Field**                                                       | **Why**                                                                                               |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Subscription ID (GUID)**                                      | Identifies the Azure environment. Also appears inside `ResourceId` and sometimes in the command line. |
+| **Tenant ID / `TenantId` / `HomeTenantId`**                     | Identifies the Entra tenant. Repeats inside `ExtendedProperties` and `HomeAccountId`.                 |
+| **Account / UPN**                                               | Identifies the operator and the `onmicrosoft.com` domain.                                             |
+| **Tenant display name**                                         | Organization identity.                                                                                |
+| **Chewbacca UPN**                                               | Contains the tenant domain.                                                                           |
+| **Chewbacca object ID**                                         | Tenant-specific user GUID.                                                                            |
+| **`GCP_Admins` object ID / `PrincipalId`**                      | Tenant-specific group GUID.                                                                           |
+| **Role-assignment `Id`**                                        | Tenant-specific assignment identifier (may be an opaque string, not a GUID).                          |
+| **`HomeAccountId`**                                             | Concatenates a user identifier and the tenant ID.                                                     |
+| **Passwords, auth codes, tokens, client secrets, private keys** | Credentials. Never screenshot these.                                                                  |
 
 If the subscription **display name** is organization-specific, cover that too. A generic `Azure subscription 1` can stay visible.
 
@@ -27,7 +27,7 @@ Resource group names are not credentials. Still cover them for a public portfoli
 
 ---
 
-## Leave visible
+## **Leave Visible**
 
 These prove the lab without identifying the tenant:
 
@@ -47,7 +47,7 @@ These prove the lab without identifying the tenant:
 
 ---
 
-## Command-line trap
+## **Command-Line Trap**
 
 If you type a GUID into `Set-AzContext -Subscription "..."`, redact **the command**, not just the output.
 
@@ -61,7 +61,7 @@ after reading the ID from a local, gitignored value.
 
 ---
 
-## Password trap
+## **Password Trap**
 
 ```powershell
 # WRONG — the quoted string is the prompt, and it will appear in history

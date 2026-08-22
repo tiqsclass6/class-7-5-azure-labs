@@ -1,10 +1,10 @@
-# Azure PowerShell Identity Lab — Chewbacca and the GCP_Admins Group
+# **Azure PowerShell Identity Lab — Chewbacca and the GCP_Admins Group**
 
 > Source: `Gate 2 - Azure PowerShell Identity Lab.md`
 >
 > Complete this **after** Part A connectivity. Graph PowerShell is a different module and a different context from `Connect-AzAccount`.
 
-## Objective
+## **Objective**
 
 In this lab, you will use PowerShell to manage identities and permissions in Microsoft Entra ID.
 
@@ -24,7 +24,7 @@ You will:
 
 ---
 
-## Architecture
+## **Architecture**
 
 The end result of this lab will look like this:
 
@@ -59,11 +59,11 @@ GCP_Admins has Global Administrator
 Chewbacca receives the group's administrative privileges
 ```
 
-See [ARCHITECTURE.md](../ARCHITECTURE.md) for the full privilege and context diagram.
+See [**ARCHITECTURE.md**](../ARCHITECTURE.md) for the full privilege and context diagram.
 
 ---
 
-## Gate 1 — Verify Microsoft Graph PowerShell
+## **Gate 1 — Verify Microsoft Graph PowerShell**
 
 The previous connectivity lab used Azure PowerShell and:
 
@@ -89,7 +89,7 @@ This run found Microsoft Graph **2.39.0** already installed under PowerShell 7. 
 
 ---
 
-## Gate 2 — Connect to Microsoft Graph
+## **Gate 2 — Connect to Microsoft Graph**
 
 Connect to Microsoft Graph with the permissions required for this lab:
 
@@ -130,25 +130,25 @@ Group.ReadWrite.All
 RoleManagement.ReadWrite.Directory
 ```
 
-## Question
+## **Question**
 
 Why might your Azure PowerShell connection and your Microsoft Graph PowerShell connection be considered two different contexts?
 
-Answer: [DISCUSSION.md](../DISCUSSION.md) (question 0).
+Answer: [**DISCUSSION.md**](../DISCUSSION.md) (question 0).
 
 ---
 
-## Gate 3 — Define Your Lab Environment
+## **Gate 3 — Define Your Lab Environment**
 
 Before creating Chewbacca, identify your Microsoft Entra tenant domain.
 
 Your environment will probably have a domain similar to:
 
 ```text
-something.onmicrosoft.com
+YOURTENANT.onmicrosoft.com
 ```
 
-Set your tenant domain:
+Set your tenant domain (replace `YOURTENANT` with the real `*.onmicrosoft.com` domain; do not pass the placeholder):
 
 ```powershell
 $TenantDomain = "YOURTENANT.onmicrosoft.com"
@@ -174,13 +174,13 @@ chewbacca@YOURTENANT.onmicrosoft.com
 
 ---
 
-## Gate 4 — Create Chewbacca
+## **Gate 4 — Create Chewbacca**
 
 First, specify a temporary lab password.
 
 Replace the example below with a password appropriate for your lab environment.
 
-**Do not put the password in the `Read-Host` prompt string.** The quoted text is the prompt, not the secret. Use:
+**Do not put the password in the `Read-Host` prompt string.** The quoted text is the prompt, not the secret. Entra also rejects a password that contains the username (`chewbacca`).
 
 ```powershell
 $InitialPassword = Read-Host "Enter a temporary password for Chewbacca" -MaskInput
@@ -226,7 +226,7 @@ $Chewbacca.Id
 
 ---
 
-## Verify Chewbacca
+## **Verify Chewbacca**
 
 Retrieve Chewbacca directly from Microsoft Entra ID:
 
@@ -249,7 +249,7 @@ DisplayName   UserPrincipalName                     Id
 Chewbacca     chewbacca@YOURTENANT.onmicrosoft.com  <GUID>
 ```
 
-### Important PowerShell Concept
+### **Important PowerShell Concept**
 
 The command did not simply return text.
 
@@ -265,7 +265,7 @@ Look through the properties and methods available on the object.
 
 ---
 
-## Gate 5 — Create the GCP_Admins Group
+## **Gate 5 — Create the GCP_Admins Group**
 
 We want the group to receive a Microsoft Entra administrator role.
 
@@ -304,7 +304,7 @@ $GCPAdmins.Id
 
 ---
 
-## Verify the Group
+## **Verify the Group**
 
 ```powershell
 Get-MgGroup -GroupId $GCPAdmins.Id |
@@ -320,7 +320,7 @@ IsAssignableToRole True
 
 ---
 
-## Gate 6 — Locate the Global Administrator Role
+## **Gate 6 — Locate the Global Administrator Role**
 
 Do not memorize role GUIDs.
 
@@ -355,7 +355,7 @@ The built-in Microsoft Entra role-definition ID for Global Administrator is publ
 
 ---
 
-## Gate 7 — Assign Global Administrator to GCP_Admins
+## **Gate 7 — Assign Global Administrator to GCP_Admins**
 
 Assign the role to the group:
 
@@ -372,7 +372,7 @@ Display the resulting role assignment:
 $RoleAssignment
 ```
 
-### What Just Happened?
+### **What Just Happened?**
 
 The important values were:
 
@@ -392,7 +392,7 @@ GCP_Admins
 
 ---
 
-## Gate 8 — Add Chewbacca to GCP_Admins
+## **Gate 8 — Add Chewbacca to GCP_Admins**
 
 Now create a reference to Chewbacca's directory object:
 
@@ -414,7 +414,7 @@ That command may return **no output** when it succeeds. That is normal.
 
 ---
 
-## Gate 9 — Verify Group Membership
+## **Gate 9 — Verify Group Membership**
 
 Ask Microsoft Entra ID for the members of `GCP_Admins`:
 
@@ -435,7 +435,7 @@ If an object is returned, Chewbacca is a member of the group.
 
 ---
 
-## Gate 10 — Verify the Administrative Role Assignment
+## **Gate 10 — Verify the Administrative Role Assignment**
 
 Retrieve the role assignments associated with the `GCP_Admins` group:
 
@@ -462,7 +462,7 @@ Global Administrator
 
 ---
 
-## Final Architecture
+## **Final Architecture**
 
 You should now have:
 
@@ -480,7 +480,7 @@ Global Administrator
 
 ---
 
-## Final Verification
+## **Final Verification**
 
 Do **not** print four different object types back-to-back without forcing each table to render. PowerShell will merge them into the first table layout and the role-assignment section can look empty even when the assignment exists.
 
@@ -518,11 +518,11 @@ Get-MgRoleManagementDirectoryRoleAssignment `
 Write-Host "`n=== VERIFICATION COMPLETE ==="
 ```
 
-Evidence: [images/04-entra-final-verification.png](../images/04-entra-final-verification.png)
+![Final verification output](../images/04-entra-final-verification.png)
 
 ---
 
-## Success Criteria
+## **Success Criteria**
 
 You have successfully completed the lab when:
 
@@ -536,14 +536,15 @@ You have successfully completed the lab when:
 * [x] `GCP_Admins` has the `Global Administrator` role.
 * [x] Chewbacca is a member of `GCP_Admins`.
 * [x] PowerShell can independently verify each configuration change.
+* [x] The lab objects are cleaned up after use.
 
 ---
 
-## Optional Cleanup
+## **Optional Cleanup**
 
 Because this lab creates a highly privileged group, remove the lab objects when they are no longer needed.
 
-Use [scripts/Cleanup-IdentityLab.ps1](../scripts/Cleanup-IdentityLab.ps1) `-TenantDomain YOURTENANT.onmicrosoft.com` (required in a fresh session), or run:
+Use [**Cleanup-IdentityLab.ps1**](../scripts/Cleanup-IdentityLab.ps1) `-TenantDomain YOURTENANT.onmicrosoft.com` (required in a fresh session), or run:
 
 First, locate the specific role assignment:
 
@@ -585,31 +586,23 @@ Remove-MgUser -UserId $Chewbacca.Id
 
 ---
 
-## Discussion Questions
+## **Discussion Questions**
 
-Answers are in [DISCUSSION.md](../DISCUSSION.md).
+Answers are in [**DISCUSSION.md**](../DISCUSSION.md).
 
 1. What is the difference between Chewbacca's `DisplayName` and Chewbacca's `Id`?
-
 2. Why did we save the result of `New-MgUser` into `$Chewbacca`?
-
 3. Why did we save the result of `New-MgGroup` into `$GCPAdmins`?
-
 4. Why was `isAssignableToRole` set to `$true` when the group was created?
-
 5. Why did the role assignment use the group's **object ID** instead of its name?
-
 6. Is Chewbacca receiving Global Administrator directly or indirectly?
-
 7. What happens to Chewbacca's administrative permissions if Chewbacca is removed from `GCP_Admins`?
-
 8. Why would assigning `Global Administrator` routinely be a poor practice in a production environment?
-
 9. How is a Microsoft Entra `Global Administrator` role different from an Azure RBAC `Owner` role?
 
 ---
 
-## Key PowerShell Pattern
+## **Key PowerShell Pattern**
 
 Notice the pattern used throughout this lab:
 

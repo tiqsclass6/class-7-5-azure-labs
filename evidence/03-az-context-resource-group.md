@@ -1,4 +1,4 @@
-# Evidence 03 — Active context and resource group query
+# **Evidence 03 — Active Context and Resource Group Query**
 
 Screenshot:
 

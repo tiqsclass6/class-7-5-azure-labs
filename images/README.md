@@ -1,4 +1,4 @@
-# Redacted screenshots
+# **Redacted screenshots**
 
 Flattened PNGs from the 2026-08-19 run. Tenant-specific identifiers and account information are covered.
 
