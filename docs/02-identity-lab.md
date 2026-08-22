@@ -2,7 +2,7 @@
 
 > Source: `Gate 2 - Azure PowerShell Identity Lab.md`
 >
-> Complete this **after** Part A connectivity. Graph PowerShell is a different module and a different context from `Connect-AzAccount`.
+> Complete this **after** Part A connectivity. Graph PowerShell is a different module and a different context from `Connect-AzAccount` (and from the optional Python ARM script). An ARM login does not grant Graph identity scopes.
 
 ## **Objective**
 

@@ -18,6 +18,8 @@ Set-Location <path-to-azure-lab1>
 
 The password must not contain `chewbacca`. Interactive Microsoft sign-in must happen in your terminal. Do not put subscription IDs, tenant domains, or passwords in files next to these scripts.
 
+Optional Part A ARM check in Python (not Graph, does not create identity objects): [**python/README.md**](../python/README.md).
+
 Fresh-session teardown:
 
 ```powershell

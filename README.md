@@ -1,19 +1,20 @@
 # **Azure Lab 1 — PowerShell Connectivity and Entra Identity**
 
 ![PowerShell](https://img.shields.io/badge/PowerShell-7.6.5-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
-![Azure](https://img.shields.io/badge/Microsoft%20Azure-Az%20Module-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Azure](https://img.shields.io/badge/Microsoft%20Azure-Az%20%7C%20Python%20SDK-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)
 ![Entra](https://img.shields.io/badge/Microsoft%20Entra-Graph%202.39.0-0078D4?style=for-the-badge&logo=microsoft&logoColor=white)
 ![West US](https://img.shields.io/badge/Region-westus-5C2D91?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Lab%20Status-PASS-green?style=for-the-badge)
 
-Workstation-readiness plus Microsoft Entra identity administration, both from **local PowerShell 7**. Cloud Shell does not satisfy this lab.
+Workstation-readiness plus Microsoft Entra identity administration from a **local** computer. Cloud Shell does not satisfy this lab. Part A can be proven with **PowerShell 7** (`Az`) or the **Azure SDK for Python**. Part B is Graph PowerShell only.
 
 There are two parts:
 
-| **Part** | **What it proves**                                                                                                                                             | **Instruction source**                                                                                    |
-| :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| **A**    | Local `pwsh` can authenticate to Azure, select a subscription, and query resource groups                                                                       | [**INSTRUCTIONS.md**](INSTRUCTIONS.md) and [**docs/01-connectivity-lab.md**](docs/01-connectivity-lab.md) |
-| **B**    | Graph PowerShell can create **Chewbacca**, a role-assignable **GCP_Admins** group, assign **Global Administrator** to the group, and add Chewbacca as a member | [**docs/02-identity-lab.md**](docs/02-identity-lab.md)                                                    |
+| **Part** | **What it proves**                                                                                                                                             | **Instruction source**                                                                                                                           |
+| :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A**    | Local workstation can authenticate to Azure, select a subscription, and query resource groups (`Az` or Python SDK)                                             | [**INSTRUCTIONS.md**](INSTRUCTIONS.md), [**docs/01-connectivity-lab.md**](docs/01-connectivity-lab.md), [**python/README.md**](python/README.md) |
+| **B**    | Graph PowerShell can create **Chewbacca**, a role-assignable **GCP_Admins** group, assign **Global Administrator** to the group, and add Chewbacca as a member | [**docs/02-identity-lab.md**](docs/02-identity-lab.md)                                                                                           |
 
 Chewbacca does **not** receive Global Administrator directly. The group holds the role. Chewbacca inherits it through membership.
 
@@ -37,7 +38,7 @@ Chewbacca does **not** receive Global Administrator directly. The group holds th
 
 Part A is a **technical readiness** check. It answers:
 
-> Can this computer run PowerShell locally, load `Az`, sign in, pick the right subscription, and query Azure?
+> Can this computer sign in to Azure from the local workstation, pick the right subscription, and query resource groups — with `Az` PowerShell, the Python SDK, or both?
 
 Part B is an **identity administration** exercise. It answers:
 
@@ -46,12 +47,12 @@ Part B is an **identity administration** exercise. It answers:
 The two parts use different modules and different contexts:
 
 ```text
-Az PowerShell          Microsoft Graph PowerShell
-Connect-AzAccount      Connect-MgGraph
-subscription/RG        users/groups/directory roles
+Az PowerShell / Azure Python SDK     Microsoft Graph PowerShell
+Connect-AzAccount / InteractiveBrowserCredential
+subscription / resource groups       users / groups / directory roles
 ```
 
-Signing in with `Connect-AzAccount` does not automatically give Graph the identity-management scopes this lab needs.
+Signing in to ARM (`Connect-AzAccount` or the Python SDK) does not automatically give Graph the identity-management scopes this lab needs.
 
 ---
 
@@ -67,12 +68,17 @@ azure/lab1/
 │   ├── 01-az-connectivity-test.md
 │   ├── 02-az-connect-subscription.md
 │   ├── 03-az-context-resource-group.md
-│   └── 04-entra-final-verification.md
+│   ├── 04-entra-final-verification.md
+│   └── 05-python-connectivity-test.md
 ├── images/                           Flattened redacted PNGs
 │   ├── 01-az-connectivity-test.png
 │   ├── 02-az-connect-subscription.png
 │   ├── 03-az-context-resource-group.png
 │   ├── 04-entra-final-verification.png
+│   ├── 05-python-connectivity-test.png
+│   └── README.md
+├── python/
+│   ├── azure_connectivity_test.py    Part A ARM check via Azure SDK for Python
 │   └── README.md
 ├── scripts/
 │   ├── Cleanup-IdentityLab.ps1       Remove privileged objects (`-TenantDomain` in a fresh session)
@@ -95,10 +101,11 @@ azure/lab1/
 
 ## **Prerequisites**
 
-- Windows, macOS, or Linux workstation with a **local** PowerShell install
-- **PowerShell 7** (`pwsh`) — live run used `7.6.5`
+- Windows, macOS, or Linux workstation (not Cloud Shell)
+- **PowerShell 7** (`pwsh`) — live identity run used `7.6.5`
 - If scripts are blocked: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
 - PowerShell Gallery access to install `Az` and `Microsoft.Graph` if they are missing
+- Optional Part A: **Python 3.9+** and `azure-identity`, `azure-mgmt-resource`, `azure-mgmt-resource-subscriptions`
 - Classroom Microsoft Entra tenant and Azure subscription
 - Permission to create users, role-assignable groups, and directory role assignments
 
@@ -116,13 +123,17 @@ Use `pwsh`, not Windows PowerShell 5.1. Windows PowerShell 5.1 and PowerShell 7 
 
 ![Azure context and resource group query](images/03-az-context-resource-group.png)
 
-| **Check**                   | **Result** |
-| --------------------------- | ---------- |
-| **PowerShell**              | 7.6.5      |
-| **Environment**             | AzureCloud |
-| **Resource group location** | westus     |
-| **Provisioning state**      | Succeeded  |
-| **`Get-AzResourceGroup`**   | Succeeded  |
+![Azure Python connectivity test](images/05-python-connectivity-test.png)
+
+| **Check**                   | **Result**              |
+| --------------------------- | ----------------------- |
+| **PowerShell**              | 7.6.5                   |
+| **Python**                  | 3.14.7                  |
+| **Environment**             | AzureCloud              |
+| **Resource group location** | westus                  |
+| **Provisioning state**      | Succeeded               |
+| **`Get-AzResourceGroup`**   | Succeeded               |
+| **Python ARM check**        | `=== TEST COMPLETE ===` |
 
 ### **Part B — Entra identity**
 
@@ -145,10 +156,18 @@ Text versions of the same screenshots are in [**evidence/**](evidence/).
 
 Day-to-day commands live in [**RUNBOOK.md**](RUNBOOK.md). Short path:
 
+Python ARM check separately:
+
+```bash
+python python/azure_connectivity_test.py
+```
+
+(OR) run the PowerShell scripts for both Part A and Part B as shown below:
+
 ```powershell
 pwsh
 
-# Part A
+# Part A (PowerShell)
 .\scripts\Connect-AzLab.ps1 -SubscriptionId "<your-subscription-id>"
 .\scripts\Test-AzConnectivity.ps1
 
@@ -160,7 +179,7 @@ pwsh
 
 Replace `YOURTENANT` with your real Entra domain. The Chewbacca password must **not** contain the username `chewbacca`. Interactive MFA / browser sign-in happens in your own terminal.
 
-Final live run **08-22-2026**: Part A pass, Graph connect pass, new Chewbacca and `GCP_Admins` created, Global Administrator at `/`, `FINAL VERIFICATION: PASS`. Cleanup was proven on an earlier run the same day. Details: [**RUNBOOK.md**](RUNBOOK.md#6-verified-live-run-08-22-2026).
+Final live run **08-22-2026**: Part A pass (Az and Python 3.14.7), Graph connect pass, new Chewbacca and `GCP_Admins` created, Global Administrator at `/`, `FINAL VERIFICATION: PASS`. Cleanup was proven on an earlier run the same day. Details: [**RUNBOOK.md**](RUNBOOK.md#6-verified-live-run-08-22-2026).
 
 ---
 
@@ -173,6 +192,7 @@ Part A:
 - [x] `Connect-AzAccount` succeeds
 - [x] Context shows account, tenant, subscription, and `AzureCloud`
 - [x] `Get-AzResourceGroup` returns without an auth error
+- [x] Optional: `python python/azure_connectivity_test.py` completes with `=== TEST COMPLETE ===`
 
 Part B:
 
@@ -187,7 +207,7 @@ Part B:
 
 ## **Redaction**
 
-Public screenshots cover subscription IDs, tenant IDs, UPNs, tenant domains, and tenant-specific object IDs. They leave PowerShell version, `AzureCloud`, `westus`, `Succeeded`, `Chewbacca`, `GCP_Admins`, `True`, `/`, and `Global Administrator` visible.
+Public screenshots cover subscription IDs, tenant IDs, UPNs, tenant domains, and tenant-specific object IDs. They leave PowerShell version, Python version, `AzureCloud`, `westus`, `Succeeded`, `Chewbacca`, `GCP_Admins`, `True`, `/`, and `Global Administrator` visible.
 
 Details: [**docs/REDACTION.md**](docs/REDACTION.md).
 
@@ -217,5 +237,5 @@ Cleanup prompts once per object. An earlier 08-22-2026 run confirmed removal of 
 | **Cloud Platform**  | Azure                                     |
 | **Lab**             | Lab 1                                     |
 | **Project**         | Azure Identity Lab                        |
-| **Version**         | 1.2                                       |
+| **Version**         | 1.3                                       |
 | **Last Updated**    | August 22, 2026                           |

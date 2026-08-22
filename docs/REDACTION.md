@@ -21,6 +21,8 @@ Export **flattened PNG/JPEG**. Do not leave movable black rectangles in an edito
 | **`HomeAccountId`**                                             | Concatenates a user identifier and the tenant ID.                                                     |
 | **Passwords, auth codes, tokens, client secrets, private keys** | Credentials. Never screenshot these.                                                                  |
 
+The Python connectivity script (`python/azure_connectivity_test.py`) prints **subscription ID** and **tenant ID** in the subscription list and the final report. Cover those the same way as Az output.
+
 If the subscription **display name** is organization-specific, cover that too. A generic `Azure subscription 1` can stay visible.
 
 Resource group names are not credentials. Still cover them for a public portfolio.
@@ -32,9 +34,11 @@ Resource group names are not credentials. Still cover them for a public portfoli
 These prove the lab without identifying the tenant:
 
 - PowerShell version (`7.6.5`)
+- Python version (`3.14.7`)
 - `AzureCloud` / `Global`
 - `westus`
 - `Succeeded`
+- `=== TEST COMPLETE ===` / six Python gates `PASS`
 - `Pay-As-You-Go` / `RoleBased` policy labels
 - `Chewbacca` display name
 - `GCP_Admins`

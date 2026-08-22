@@ -13,6 +13,7 @@ For the privilege model, read [**ARCHITECTURE.md**](ARCHITECTURE.md). For the or
 - [ ] You can complete an interactive Microsoft sign-in
 - [ ] You know the classroom tenant domain (not the `YOURTENANT` placeholder)
 - [ ] You know which Azure subscription this lab should use
+- [ ] Optional Part A: Python 3.9+ if you will run `python/azure_connectivity_test.py`
 
 If local scripts are blocked:
 
@@ -108,6 +109,43 @@ This run: PowerShell **7.6.5**, environment **AzureCloud**, resource group in **
 
 Do **not** put the subscription ID into files that will be committed. Pass it at the prompt, then redact it in screenshots — including the command line itself.
 
+### **1.4 Optional Python ARM check**
+
+Same control plane as `Connect-AzAccount` / `Get-AzResourceGroup`. This does **not** replace Graph Part B.
+
+Install:
+
+```bash
+pip install pip --upgrade
+python -m pip install azure-identity azure-mgmt-resource azure-mgmt-resource-subscriptions
+```
+
+From the repository root:
+
+```bash
+python python/azure_connectivity_test.py
+```
+
+A browser window should open. If more than one subscription is listed, pick it by number.
+
+Pass when the output shows:
+
+| **Gate**   | **Expected**                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| **1**      | Python 3.9+                                                                                                    |
+| **2**      | Azure SDK imports succeed                                                                                      |
+| **3**      | Interactive browser auth to ARM                                                                                |
+| **4**      | At least one subscription listed                                                                               |
+| **5**      | One subscription selected                                                                                      |
+| **6**      | Resource-group list succeeds (zero groups is still a pass)                                                     |
+| **Report** | `=== TEST COMPLETE ===` with `PASS` on Python, SDK, authentication, subscription query, and ARM resource query |
+
+This run: Python **3.14.7**, one Enabled subscription auto-selected, ARM listed one resource group in **westus**, `=== TEST COMPLETE ===`. Subscription IDs, tenant IDs, and subscription display names from that session are **not** recorded here.
+
+![Azure Python connectivity test](images/05-python-connectivity-test.png)
+
+The script prints **subscription ID** and **tenant ID**. Cover those in screenshots. Details: [**python/README.md**](python/README.md).
+
 ---
 
 ## **2. Part B — Microsoft Graph identity lab**
@@ -192,17 +230,20 @@ Screenshot verification output, cover the fields in [**REDACTION.md**](docs/REDA
 
 ## **4. Troubleshooting**
 
-| **Symptom**                                            | **Likely cause**                                         | **Fix**                                                                             |
-| ------------------------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **Scripts blocked / execution policy**                 | Copied scripts treated as remote, or LocalMachine policy | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in this `pwsh` session |
-| **`Get-AzContext` is not recognized**                  | Wrong PowerShell edition, or Az missing here             | Run `pwsh`. Check `Az.Accounts` and `Az.Resources`                                  |
-| **`Get-AzResourceGroup` is not recognized**            | `Az.Accounts` present, `Az.Resources` missing            | `Install-Module Az -Scope CurrentUser` in this same `pwsh`                          |
-| **Browser login never appears**                        | WAM window behind the terminal                           | Alt-Tab, or `Connect-AzAccount -UseDeviceAuthentication`                            |
-| **`New-MgUser` 400: Password cannot contain username** | Temporary password includes `chewbacca`                  | Pick a password that does not contain the username                                  |
-| **`UserId` empty string after create**                 | `New-MgUser` failed; script used to continue anyway      | Fix the password/domain and rerun `Invoke-IdentityLab.ps1`                          |
-| **Chewbacca UPN is `chewbacca@YOURTENANT...`**         | Placeholder domain passed literally                      | Use your real `*.onmicrosoft.com` domain                                            |
-| **Role assignment section blank**                      | Formatting collision, not a missing assignment           | Re-run `Verify-IdentityLab.ps1`                                                     |
-| **`GCP_Admins` still privileged after the lab**        | Cleanup not run                                          | `Cleanup-IdentityLab.ps1 -TenantDomain "..."` (confirm each prompt)                 |
+| **Symptom**                                            | **Likely cause**                                         | **Fix**                                                                                      |
+| ------------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Scripts blocked / execution policy**                 | Copied scripts treated as remote, or LocalMachine policy | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in this `pwsh` session          |
+| **`Get-AzContext` is not recognized**                  | Wrong PowerShell edition, or Az missing here             | Run `pwsh`. Check `Az.Accounts` and `Az.Resources`                                           |
+| **`Get-AzResourceGroup` is not recognized**            | `Az.Accounts` present, `Az.Resources` missing            | `Install-Module Az -Scope CurrentUser` in this same `pwsh`                                   |
+| **Browser login never appears**                        | WAM window behind the terminal                           | Alt-Tab, or `Connect-AzAccount -UseDeviceAuthentication`                                     |
+| **Python: `FAIL: Python 3.9 or newer is required`**    | Interpreter older than 3.9                               | Install Python 3.9+ and rerun with that `python`                                             |
+| **Python: required Azure modules are not installed**   | SDK packages missing from this interpreter               | `python -m pip install azure-identity azure-mgmt-resource azure-mgmt-resource-subscriptions` |
+| **Python: Azure authentication failed**                | Browser prompt missed or blocked                         | Complete the browser sign-in; retry from the same terminal                                   |
+| **`New-MgUser` 400: Password cannot contain username** | Temporary password includes `chewbacca`                  | Pick a password that does not contain the username                                           |
+| **`UserId` empty string after create**                 | `New-MgUser` failed; script used to continue anyway      | Fix the password/domain and rerun `Invoke-IdentityLab.ps1`                                   |
+| **Chewbacca UPN is `chewbacca@YOURTENANT...`**         | Placeholder domain passed literally                      | Use your real `*.onmicrosoft.com` domain                                                     |
+| **Role assignment section blank**                      | Formatting collision, not a missing assignment           | Re-run `Verify-IdentityLab.ps1`                                                              |
+| **`GCP_Admins` still privileged after the lab**        | Cleanup not run                                          | `Cleanup-IdentityLab.ps1 -TenantDomain "..."` (confirm each prompt)                          |
 
 ---
 
@@ -222,16 +263,17 @@ Order: role assignment → group → user. Existing Azure resource groups are le
 
 ## **6. Verified live run (08-22-2026)**
 
-End-to-end from `pwsh` 7.6.5 in this repo. Tenant IDs, subscription IDs, UPNs, and object IDs from the session are **not** recorded here.
+End-to-end from `pwsh` 7.6.5 in this repo, plus a same-day Python ARM check. Tenant IDs, subscription IDs, UPNs, object IDs, and subscription display names from those sessions are **not** recorded here.
 
 This is the **clean create path** (new user, new group, new role assignment). An earlier run the same day hit the placeholder-domain and “password contains username” errors; those stay in [troubleshooting](#4-troubleshooting). That earlier run also proved cleanup.
 
-| **Step**                       | **Command / check**                                    | **Result**                                                                                                             |
-| ------------------------------ | -------------------                                    | ---------------------------------------------------------------------------------------------------------------------- |
-| **Shell**                      | `pwsh` 7.6.5                                           | Pass                                                                                                                   |
-| **Part A connect**             | `Connect-AzLab.ps1 -SubscriptionId "..."`              | Pass — `AzureCloud`, one Enabled subscription                                                                          |
-| **Part A test**                | `Test-AzConnectivity.ps1`                              | Pass — resource group `westus` / `Succeeded`                                                                           |
-| **Graph connect**              | `Connect-LabGraph.ps1`                                 | Pass — `User.ReadWrite.All`, `Group.ReadWrite.All`, `RoleManagement.ReadWrite.Directory`                               |
-| **Invoke**                     | `Invoke-IdentityLab.ps1 -TenantDomain "<real-domain>"` | Pass — created Chewbacca; created role-assignable `GCP_Admins`; assigned Global Administrator at `/`; added membership |
-| **Verify**                     | `Verify-IdentityLab.ps1`                               | Pass — `FINAL VERIFICATION: PASS`                                                                                      |
-| **Cleanup (earlier same day)** | `Cleanup-IdentityLab.ps1` (Yes on each confirm)        | Pass — role assignment, group, and user removed                                                                        |
+| **Step**                       | **Command / check**                                    | **Result**                                                                                                                       |
+| ------------------------------ | -------------------                                    | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Shell**                      | `pwsh` 7.6.5                                           | Pass                                                                                                                             |
+| **Part A connect**             | `Connect-AzLab.ps1 -SubscriptionId "..."`              | Pass — `AzureCloud`, one Enabled subscription                                                                                    |
+| **Part A test**                | `Test-AzConnectivity.ps1`                              | Pass — resource group `westus` / `Succeeded`                                                                                     |
+| **Part A Python**              | `python python/azure_connectivity_test.py`             | Pass — Python 3.14.7, six gates, one Enabled subscription auto-selected, one resource group in `westus`, `=== TEST COMPLETE ===` |
+| **Graph connect**              | `Connect-LabGraph.ps1`                                 | Pass — `User.ReadWrite.All`, `Group.ReadWrite.All`, `RoleManagement.ReadWrite.Directory`                                         |
+| **Invoke**                     | `Invoke-IdentityLab.ps1 -TenantDomain "<real-domain>"` | Pass — created Chewbacca; created role-assignable `GCP_Admins`; assigned Global Administrator at `/`; added membership           |
+| **Verify**                     | `Verify-IdentityLab.ps1`                               | Pass — `FINAL VERIFICATION: PASS`                                                                                                |
+| **Cleanup (earlier same day)** | `Cleanup-IdentityLab.ps1` (Yes on each confirm)        | Pass — role assignment, group, and user removed                                                                                  |

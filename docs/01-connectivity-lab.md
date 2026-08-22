@@ -2,7 +2,7 @@
 
 > Source: `Gate 1 — Verify the Azure PowerShell Module.md`
 >
-> This is the expanded connectivity walkthrough. The shorter student packet is [**INSTRUCTIONS.md**](../INSTRUCTIONS.md).
+> This is the expanded connectivity walkthrough. The shorter student packet is [**INSTRUCTIONS.md**](../INSTRUCTIONS.md). An optional Python SDK check of the same ARM path is [**python/README.md**](../python/README.md). That script does not replace Graph Part B.
 
 ## **Objective**
 
@@ -191,6 +191,7 @@ You have completed the lab when:
 - [x] You can identify your Azure subscription.
 - [x] The correct subscription is selected.
 - [x] `Get-AzResourceGroup` successfully queries Azure.
+- [x] Optional: `python python/azure_connectivity_test.py` completes with `=== TEST COMPLETE ===`
 
 Evidence:
 
@@ -205,6 +206,10 @@ Evidence:
 - **Context resource group:**
 
     ![Context resource group](../images/03-az-context-resource-group.png)
+
+- **Python ARM check:**
+
+    ![Azure Python connectivity test](../images/05-python-connectivity-test.png)
 
 ---
 

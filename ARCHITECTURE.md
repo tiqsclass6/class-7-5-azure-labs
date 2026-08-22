@@ -1,14 +1,19 @@
 # **Lab 1 Architecture**
 
-Two execution planes share one workstation and one Microsoft Entra tenant. They do **not** share a PowerShell context.
+Two execution planes share one workstation and one Microsoft Entra tenant. They do **not** share a session. Part A can hit ARM from **Az PowerShell** or the **Azure SDK for Python**. Part B is Graph PowerShell only.
 
 ```text
-Local workstation (pwsh 7)
+Local workstation
         |
-        +-- Az PowerShell ---------------> Azure Resource Manager
+        +-- Az PowerShell (pwsh 7) ------> Azure Resource Manager
         |     Connect-AzAccount                |
         |     Get-AzContext                    +-- Subscription
         |     Get-AzResourceGroup              +-- Resource groups (westus)
+        |
+        +-- Azure SDK for Python ------------> Azure Resource Manager
+        |     InteractiveBrowserCredential     |     (same plane as Az, different SDK)
+        |     SubscriptionClient               +-- Subscription
+        |     ResourceManagementClient         +-- Resource groups
         |
         +-- Microsoft Graph PowerShell --> Microsoft Entra ID
               Connect-MgGraph                   |
@@ -21,8 +26,8 @@ Local workstation (pwsh 7)
 
 ## **Design rules**
 
-1. **Authentication is not authorization, and it is not context.** `Connect-AzAccount` proves who you are to Azure. `Get-AzContext` / `Set-AzContext` decide which subscription later `Az` cmdlets hit.
-2. **Az and Graph are separate sessions.** A working Azure Resource Manager login does not grant `User.ReadWrite.All`, `Group.ReadWrite.All`, or `RoleManagement.ReadWrite.Directory`.
+1. **Authentication is not authorization, and it is not context.** `Connect-AzAccount` (or Python `InteractiveBrowserCredential`) proves who you are to Azure. `Get-AzContext` / `Set-AzContext` (or picking a subscription in the Python script) decide which subscription later ARM calls hit.
+2. **ARM and Graph are separate sessions.** A working Azure Resource Manager login — from Az or Python — does not grant `User.ReadWrite.All`, `Group.ReadWrite.All`, or `RoleManagement.ReadWrite.Directory`.
 3. **Privilege is assigned to the group, not the user.** Chewbacca inherits Global Administrator only while Chewbacca is a member of `GCP_Admins`.
 4. **Verify state. Do not trust a silent success.** `New-MgGroupMemberByRef` often returns no output. `Get-MgGroupMember` is the proof.
 
@@ -52,7 +57,28 @@ Azure subscription           <-- Set-AzContext if more than one is visible
 Get-AzResourceGroup          <-- proves ARM access, not identity administration
 ```
 
-What Part A does **not** do:
+Optional equivalent using the Azure SDK for Python (`python/azure_connectivity_test.py`):
+
+```text
+LOCAL COMPUTER
+      |
+      v
+Python 3.9+
+      |
+      v
+azure-identity / azure-mgmt-resource
+      |
+      v
+InteractiveBrowserCredential   <-- ARM token: https://management.azure.com/.default
+      |
+      v
+SubscriptionClient.list()      <-- same subscriptions Az would see
+      |
+      v
+ResourceManagementClient       <-- list resource groups (zero groups is still a pass)
+```
+
+What Part A does **not** do (PowerShell or Python):
 
 - Create users or groups
 - Assign Entra directory roles
@@ -129,15 +155,15 @@ Display names are for humans. Graph targets object IDs.
 
 ## **Az context vs Graph context**
 
-| **Context**                   | **Azure PowerShell (`Az`)**                 | **Microsoft Graph PowerShell**               |
-| ----------------------------- | ------------------------------------------- | -------------------------------------------- |
-| **Sign-in**                   | `Connect-AzAccount`                         | `Connect-MgGraph`                            |
-| **Where am I?**               | `Get-AzContext`                             | `Get-MgContext`                              |
-| **Typical scope**             | Subscription, resource group, ARM resources | Users, groups, directory roles               |
-| **Proof command in this lab** | `Get-AzResourceGroup`                       | `Verify-IdentityLab.ps1` (asserts PASS/FAIL) |
-| **Privileged action**         | None in Part A                              | Global Administrator on `GCP_Admins`         |
+| **Context**                   | **Azure PowerShell (`Az`)**                 | **Azure SDK for Python**                         | **Microsoft Graph PowerShell**               |
+| ----------------------------- | ------------------------------------------- | ------------------------------------------------ | -------------------------------------------- |
+| **Sign-in**                   | `Connect-AzAccount`                         | `InteractiveBrowserCredential`                   | `Connect-MgGraph`                            |
+| **Where am I?**               | `Get-AzContext`                             | Selected subscription after `subscriptions.list` | `Get-MgContext`                              |
+| **Typical scope**             | Subscription, resource group, ARM resources | Same ARM plane as Az                             | Users, groups, directory roles               |
+| **Proof command in this lab** | `Get-AzResourceGroup`                       | `python python/azure_connectivity_test.py`       | `Verify-IdentityLab.ps1` (asserts PASS/FAIL) |
+| **Privileged action**         | None in Part A                              | None in Part A                                   | Global Administrator on `GCP_Admins`         |
 
-Question from the identity lab: why are these two connections different contexts? Because they authenticate to different control planes with different tokens and different permission surfaces. You can be a subscription Owner in Az and still be unable to create users in Graph, or the reverse.
+Question from the identity lab: why are ARM and Graph different contexts? Because they authenticate to different control planes with different tokens and different permission surfaces. You can be a subscription Owner in Az (or Python) and still be unable to create users in Graph, or the reverse. Python is another ARM client, not a Graph client.
 
 ---
 
@@ -156,18 +182,20 @@ Holding one does not automatically grant the other. A Global Administrator can e
 
 ## **Terraform / file map**
 
-This lab is PowerShell-only. There is no Terraform stack and no `build/` package.
+There is no Terraform stack and no `build/` package. Part A is Az PowerShell and an optional Python ARM check. Part B is Graph PowerShell.
 
-| **Path**                          | **Role**                                           |
-| --------------------------------- | -------------------------------------------------- |
-| `INSTRUCTIONS.md`                 | Part A student packet (converted from `readme.md`) |
-| `docs/01-connectivity-lab.md`     | Expanded Az connectivity gates                     |
-| `docs/02-identity-lab.md`         | Chewbacca / `GCP_Admins` gates                     |
-| `scripts/Connect-AzLab.ps1`       | Az sign-in + subscription select                   |
-| `scripts/Connect-LabGraph.ps1`    | Graph sign-in + required scopes                    |
-| `scripts/Invoke-IdentityLab.ps1`  | Create + assign + add member                       |
-| `scripts/Verify-IdentityLab.ps1`  | Independent read-back                              |
-| `scripts/Cleanup-IdentityLab.ps1` | Remove privileged objects                          |
+| **Path**                            | **Role**                                           |
+| ----------------------------------- | -------------------------------------------------- |
+| `INSTRUCTIONS.md`                   | Part A student packet (converted from `readme.md`) |
+| `docs/01-connectivity-lab.md`       | Expanded Az connectivity gates                     |
+| `docs/02-identity-lab.md`           | Chewbacca / `GCP_Admins` gates                     |
+| `python/azure_connectivity_test.py` | Optional Part A ARM check via Azure SDK for Python |
+| `python/README.md`                  | Install, run, gates, redaction for the Python path |
+| `scripts/Connect-AzLab.ps1`         | Az sign-in + subscription select                   |
+| `scripts/Connect-LabGraph.ps1`      | Graph sign-in + required scopes                    |
+| `scripts/Invoke-IdentityLab.ps1`    | Create + assign + add member                       |
+| `scripts/Verify-IdentityLab.ps1`    | Independent read-back                              |
+| `scripts/Cleanup-IdentityLab.ps1`   | Remove privileged objects                          |
 
 ---
 

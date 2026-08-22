@@ -7,10 +7,11 @@ Answers for [**docs/02-identity-lab.md**](docs/02-identity-lab.md). Written from
 ## **0. Why might Azure PowerShell and Microsoft Graph PowerShell be two different contexts?**
 
 - They authenticate to different control planes.
-- `Connect-AzAccount` produces an Azure Resource Manager context: account, tenant, **subscription**, environment. Later `Az` cmdlets run - against that subscription.
+- `Connect-AzAccount` produces an Azure Resource Manager context: account, tenant, **subscription**, environment. Later `Az` cmdlets run against that subscription.
+- The optional Python script (`InteractiveBrowserCredential` + ARM clients) is another ARM client, not a Graph client. It proves the same plane as Az. It does not grant Graph scopes.
 - `Connect-MgGraph` produces a Graph context: account, tenant, **delegated scopes**, auth type. Later `Mg*` cmdlets talk to Microsoft Entra ID.
 
-This lab needs Graph scopes that Az never requests (`User.ReadWrite.All`, `Group.ReadWrite.All`, `RoleManagement.ReadWrite.Directory`). A healthy Part A login does not imply those scopes exist.
+This lab needs Graph scopes that Az and the Python SDK never request (`User.ReadWrite.All`, `Group.ReadWrite.All`, `RoleManagement.ReadWrite.Directory`). A healthy Part A login does not imply those scopes exist.
 
 ---
 
@@ -79,4 +80,4 @@ Standing Global Administrator on a working group violates least privilege. In pr
 - **Global Administrator** is a Microsoft Entra **directory** role. It governs identity: users, groups, app registrations, directory-role assignments.
 - **Owner** is an Azure **RBAC** role on a resource scope (management group, subscription, resource group, or resource). It governs Azure Resource Manager objects: VMs, storage, networks, role assignments on those resources.
 
-Global Administrator does not automatically grant Azure resource access. A Global Administrator can explicitly elevate access and receive User Access Administrator at root scope, but that is still different from holding the Azure RBAC Owner role. Part A used Az against a subscription. Part B used Graph against the directory. That split is the point of the lab.
+Global Administrator does not automatically grant Azure resource access. A Global Administrator can explicitly elevate access and receive User Access Administrator at root scope, but that is still different from holding the Azure RBAC Owner role. Part A used Az (or optionally the Python SDK) against a subscription. Part B used Graph against the directory. That split is the point of the lab.

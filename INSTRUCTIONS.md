@@ -3,6 +3,7 @@
 This file is the original student instruction packet for **Part A — local Azure PowerShell connectivity**.
 
 - Part A deep dive: [**docs/01-connectivity-lab.md**](docs/01-connectivity-lab.md)
+- Optional Python ARM check (same plane, not Graph): [**python/README.md**](python/README.md)
 - Part B identity lab: [**docs/02-identity-lab.md**](docs/02-identity-lab.md)
 - How this run was executed: [**RUNBOOK.md**](RUNBOOK.md)
 - Privilege model: [**ARCHITECTURE.md**](ARCHITECTURE.md)
