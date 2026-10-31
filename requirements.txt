@@ -1,0 +1,4 @@
+# Azure Lab 1 - centralized Python dependencies (Parts 1 and 2)
+azure-identity>=1.17
+requests>=2.31
+dnspython
