@@ -2,14 +2,14 @@
 
 **What this lab does:** It connects a Microsoft Entra tenant to custom domains hosted on Google Cloud and AWS, automates user and domain checks with Python and Microsoft Graph, gives Claude Code read-only Azure access through the Azure MCP server, and finally runs Claude Code on Claude models deployed in Microsoft Foundry. Each identity gets only the access it needs.
 
-![Microsoft Azure](https://img.shields.io/badge/Microsoft%20Azure-0078D4?logo=microsoftazure&logoColor=white)
-![Microsoft Entra ID](https://img.shields.io/badge/Microsoft%20Entra%20ID-0078D4?logo=microsoft&logoColor=white)
-![Microsoft Graph](https://img.shields.io/badge/Microsoft%20Graph-v1.0-0078D4)
-![Microsoft Foundry](https://img.shields.io/badge/Microsoft%20Foundry-Claude%20models-5C2D91)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Claude Code](https://img.shields.io/badge/Claude%20Code-Azure%20MCP%20%7C%20Foundry-D97757)
-![Google Cloud DNS](https://img.shields.io/badge/Google%20Cloud-Cloud%20DNS-4285F4?logo=googlecloud&logoColor=white)
-![Status](https://img.shields.io/badge/Status-All%204%20parts%20passing-2EA44F)
+![Microsoft Azure](https://img.shields.io/badge/Microsoft_Azure-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)
+![Microsoft Entra ID](https://img.shields.io/badge/Microsoft_Entra_ID-0078D4?style=for-the-badge&logo=microsoftentraid&logoColor=white)
+![Microsoft Graph](https://img.shields.io/badge/Microsoft_Graph-v1.0-0078D4?style=for-the-badge&logo=microsoft&logoColor=white)
+![Microsoft Foundry](https://img.shields.io/badge/Microsoft_Foundry-Claude_Models-5C2D91?style=for-the-badge&logo=microsoftazure&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Claude Code](https://img.shields.io/badge/Claude_Code-Azure_MCP_%7C_Foundry-D97757?style=for-the-badge&logo=anthropic&logoColor=white)
+![Google Cloud DNS](https://img.shields.io/badge/Google_Cloud-Cloud_DNS-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
+![Status](https://img.shields.io/badge/Status-All_4_Parts_Passing-2EA44F?style=for-the-badge)
 
 > **Operating procedure:** step-by-step commands, expected output, teardown and troubleshooting are in **[docs/RUNBOOK.md](docs/RUNBOOK.md)**.
 
