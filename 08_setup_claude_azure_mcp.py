@@ -100,6 +100,21 @@ def safe_text(path: Path, content: str) -> str:
     return "created"
 
 
+def merge_mcp(path: Path, name: str, entry: dict) -> str:
+    """Ensure .mcp.json has the expected server entry; preserve other servers (e.g. Atlassian, GitHub)."""
+    if not path.exists():
+        return safe_json(path, {"mcpServers": {name: entry}})
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        raise RuntimeError(f"Existing {path.relative_to(ROOT)} is not valid JSON. Review it before rerunning.") from None
+    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    if not isinstance(servers, dict) or servers.get(name) != entry:
+        raise RuntimeError(f"Existing {path.relative_to(ROOT)} '{name}' entry is missing or differs. Review it before rerunning.")
+    others = len(servers) - 1
+    return "unchanged" + (f" ({name} entry matches; {others} other server(s) preserved)" if others else "")
+
+
 def setup_files(cfg: dict[str, str], tenant: str, sub: str) -> None:
     heading(4, "PROJECT WORKSPACE / GUARDED CONFIGURATION")
     claude_md = f"""# Microsoft Graph and Azure operations — Lab 1
@@ -134,13 +149,13 @@ def setup_files(cfg: dict[str, str], tenant: str, sub: str) -> None:
         "deny": ["Bash(az * delete*)", "Bash(az * purge*)", "Bash(az keyvault secret show *)", "Bash(az ad app credential *)", "Bash(az ad sp credential *)", "Read(./lab1.env)", "Read(./.env)", "Read(./*.pem)", "Read(./*.key)"]
     }}
     # Azure MCP read-only is independent of Claude's prompt-level permissions.
-    mcp = {"mcpServers": {"azure": {"type": "stdio", "command": "npx", "args": ["-y", "@azure/mcp@3.0.0", "server", "start", "--read-only"]}}}
+    azure_mcp = {"type": "stdio", "command": "npx", "args": ["-y", "@azure/mcp@3.0.0", "server", "start", "--read-only"]}
     for path, method, value in (
         (ROOT / "CLAUDE.md", safe_text, claude_md),
         (ROOT / ".claude" / "settings.json", safe_json, settings),
-        (ROOT / ".mcp.json", safe_json, mcp),
     ):
         print(f"{path.relative_to(ROOT)}: {method(path, value)}")
+    print(f".mcp.json: {merge_mcp(ROOT / '.mcp.json', 'azure', azure_mcp)}")
     ignore = ROOT / ".gitignore"
     needed = ["lab1.env", ".env", ".env.*", "!.env.example", "!*.env.example", ".venv/", "__pycache__/", "*.pyc", "*.pem", "*.key", ".claude/settings.local.json"]
     if ignore.exists():
