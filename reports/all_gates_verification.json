@@ -1,0 +1,251 @@
+{
+  "generated": "2026-11-10T02:54:39.729364+00:00",
+  "results": [
+    {
+      "gate": "PRE",
+      "check": "gcloud CLI installed",
+      "status": "PASS",
+      "detail": "C:\\Program Files (x86)\\Google\\Cloud SDK\\google-cloud-sdk\\bin\\gcloud.CMD"
+    },
+    {
+      "gate": "PRE",
+      "check": "Azure CLI installed",
+      "status": "PASS",
+      "detail": "C:\\Program Files\\Microsoft SDKs\\Azure\\CLI2\\wbin\\az.CMD"
+    },
+    {
+      "gate": "PRE",
+      "check": "GCP CLI authentication",
+      "status": "PASS",
+      "detail": "Active account: <GCP_ADMIN_ACCOUNT>"
+    },
+    {
+      "gate": "PRE",
+      "check": "GCP project selected",
+      "status": "PASS",
+      "detail": "class-6-5-tiqs"
+    },
+    {
+      "gate": "PRE",
+      "check": "Azure CLI authentication",
+      "status": "PASS",
+      "detail": "Subscription: tiqs-az-subscription"
+    },
+    {
+      "gate": "PRE",
+      "check": "Azure tenant detected",
+      "status": "PASS",
+      "detail": "<TENANT_ID>"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "GCP VM exists",
+      "status": "PASS",
+      "detail": "seir-crosscloud-01"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "VM status",
+      "status": "PASS",
+      "detail": "RUNNING"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "External IP exists",
+      "status": "PASS",
+      "detail": "<VM_PUBLIC_IP>"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "RDP network tag",
+      "status": "PASS",
+      "detail": "seir-rdp"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "Windows Server 2025 license",
+      "status": "PASS",
+      "detail": "Windows Server 2025 detected."
+    },
+    {
+      "gate": "GATE 1",
+      "check": "Windows Desktop Experience image",
+      "status": "PASS",
+      "detail": "windows-server-2025-dc-v20261026"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "RDP firewall rule exists",
+      "status": "PASS",
+      "detail": "seir-allow-rdp"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "Firewall permits TCP/3389",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "GATE 1",
+      "check": "RDP is not world-open",
+      "status": "PASS",
+      "detail": "<HOME_IP>/32"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "Firewall targets VM tag",
+      "status": "PASS",
+      "detail": "seir-rdp"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "RDP reachable from this workstation",
+      "status": "PASS",
+      "detail": "<VM_PUBLIC_IP>:3389"
+    },
+    {
+      "gate": "GATE 1",
+      "check": "Local bootstrap login",
+      "status": "MANUAL",
+      "detail": "Confirm you successfully logged in using seir-local-admin."
+    },
+    {
+      "gate": "GATE 2",
+      "check": "Microsoft.HybridCompute registered",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "GATE 2",
+      "check": "Microsoft.GuestConfiguration registered",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "GATE 2",
+      "check": "Microsoft.HybridConnectivity registered",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "GATE 2",
+      "check": "Azure Arc machine exists",
+      "status": "PASS",
+      "detail": "seir-crosscloud-01"
+    },
+    {
+      "gate": "GATE 2",
+      "check": "Azure Arc status",
+      "status": "PASS",
+      "detail": "Connected"
+    },
+    {
+      "gate": "GATE 2",
+      "check": "System-assigned managed identity",
+      "status": "PASS",
+      "detail": "SystemAssigned"
+    },
+    {
+      "gate": "GATE 2",
+      "check": "Machine principal ID exists",
+      "status": "PASS",
+      "detail": "ff572c0b-ad36-4207-8740-0ea5c964117f"
+    },
+    {
+      "gate": "GATE 2",
+      "check": "Arc tenant matches Azure CLI tenant",
+      "status": "PASS",
+      "detail": "<TENANT_ID>"
+    },
+    {
+      "gate": "GATE 3",
+      "check": "AADLoginForWindows extension exists",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "GATE 3",
+      "check": "AADLoginForWindows provisioning",
+      "status": "PASS",
+      "detail": "Succeeded"
+    },
+    {
+      "gate": "GATE 3",
+      "check": "Entra device object exists",
+      "status": "PASS",
+      "detail": "1 matching device(s)"
+    },
+    {
+      "gate": "GATE 3",
+      "check": "Entra Device ID",
+      "status": "PASS",
+      "detail": "fc0c20fd-6a96-4d02-a430-49baef6db27c"
+    },
+    {
+      "gate": "GATE 3",
+      "check": "Local dsregcmd confirmation",
+      "status": "MANUAL",
+      "detail": "Inside the Windows VM run: dsregcmd /status and verify AzureAdJoined : YES"
+    },
+    {
+      "gate": "GATE 4",
+      "check": "Custom domain verified",
+      "status": "PASS",
+      "detail": "tiqs.net"
+    },
+    {
+      "gate": "GATE 4",
+      "check": "Entra user exists",
+      "status": "PASS",
+      "detail": "tiqs-devsecops@tiqs.net"
+    },
+    {
+      "gate": "GATE 4",
+      "check": "User UPN is correct",
+      "status": "PASS",
+      "detail": "tiqs-devsecops@tiqs.net"
+    },
+    {
+      "gate": "GATE 4",
+      "check": "User type",
+      "status": "PASS",
+      "detail": "Member"
+    },
+    {
+      "gate": "GATE 4",
+      "check": "User account enabled",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "GATE 4",
+      "check": "User Object ID exists",
+      "status": "PASS",
+      "detail": "0f52a134-d673-43ca-b0b5-82bde364f0c9"
+    },
+    {
+      "gate": "GATE 4",
+      "check": "User/Arc tenant alignment",
+      "status": "PASS",
+      "detail": "<TENANT_ID>"
+    },
+    {
+      "gate": "GATE 4",
+      "check": "No VM login role assigned yet",
+      "status": "PASS",
+      "detail": "Correct Gate 4 state: identity exists, authorization does not."
+    },
+    {
+      "gate": "GATE 4",
+      "check": "Temporary password changed",
+      "status": "MANUAL",
+      "detail": "Confirm the user completed first sign-in and changed the temporary password."
+    },
+    {
+      "gate": "GATE 4",
+      "check": "Normal Entra sign-in works",
+      "status": "MANUAL",
+      "detail": "Confirm the user can authenticate normally to Microsoft Entra."
+    }
+  ]
+}
