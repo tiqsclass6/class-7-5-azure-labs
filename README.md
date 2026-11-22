@@ -90,7 +90,7 @@ RBAC  = PERMISSION   Virtual Machine User Login decides who may sign in
 | **2**    | Connect the server to Azure Arc | `azcmagent show` → `Connected`; system-assigned managed identity         | [**Screenshots**](#gate-2-evidence) |
 | **3**    | Add Entra device identity       | `AADLoginForWindows` → `Succeeded`; `dsregcmd` → `AzureAdJoined : YES`   | [**Screenshots**](#gate-3-evidence) |
 | **4**    | Create the Entra user           | Member user on custom domain `tiqs.net`; no login role yet               | [**Screenshots**](#gate-4-evidence) |
-| **5**    | Direct user authorization       | Role present → allowed; removed → denied; restored → allowed             | [**Screenshots**](#gate-5-evidence) |
+| **5**    | Direct user authorization       | Role present → allowed; restored → allowed; denial proven in Gate 7      | [**Screenshots**](#gate-5-evidence) |
 | **6**    | Group-based authorization       | In group → allowed; out → denied; back in → allowed                      | [**Screenshots**](#gate-6-evidence) |
 | **7**    | Revoke authorization            | Group role removed; fresh login denied; everything else healthy          | [**Screenshots**](#gate-7-evidence) |
 
@@ -130,6 +130,10 @@ covered with solid boxes.
 
 ![gate01-windows-login](evidence/gate01/gate01-windows-login.png)
 
+**Figure 1.4** — Gate 1 verification ([**`scripts/verify-gate1.ps1`**](scripts/verify-gate1.ps1), read-only): project and APIs; VM `RUNNING` on Windows Server 2025; every firewall rule that allows TCP 3389 (`default-allow-rdp` disabled, `seir-allow-rdp` = one /32); TCP 3389 reachable; VM created before Arc
+
+![gate01-verification](evidence/gate01/gate01-verification.png)
+
 ---
 
 ### **Gate 2 evidence**
@@ -152,6 +156,10 @@ covered with solid boxes.
 
 ![gate02-azcmagent-check](evidence/gate02/gate02-azcmagent-check.png)
 
+**Figure 2.5** — Gate 2 verification ([**`scripts/verify-gate2.ps1`**](scripts/verify-gate2.ps1), read-only): sections 1–4: account, resource group and providers; Arc `Connected` with managed identity; Arc and GCP report the same instance; creation order VM → Arc → extension
+
+![gate02-verification](evidence/gate02/gate02-verification.png)
+
 ---
 
 ### **Gate 3 evidence**
@@ -170,6 +178,10 @@ covered with solid boxes.
 
 ![gate03-aad-extension-alternative](evidence/gate03/gate03-aad-extension-alternative.png)
 
+**Figure 3.4** — Gate 3 verification ([**`scripts/verify-gate3.ps1`**](scripts/verify-gate3.ps1), read-only): extension `Succeeded`; Entra device `AzureAd` with the same DeviceId; timeline shows the device existed before any login role
+
+![gate03-verification](evidence/gate03/gate03-verification.png)
+
 ---
 
 ### **Gate 4 evidence**
@@ -184,6 +196,10 @@ covered with solid boxes.
 
 ![gate04-entra-user-alternative](evidence/gate04/gate04-entra-user-alternative.png)
 
+**Figure 4.3** — Gate 4 verification ([**`scripts/verify-gate4.ps1`**](scripts/verify-gate4.ps1), read-only): domain verified; one Member user; same tenant as Arc (IDs hidden); password changed after creation; successful sign-ins; first role assigned after Gate 4
+
+![gate04-verification](evidence/gate04/gate04-verification.png)
+
 ---
 
 ### **Gate 5 evidence**
@@ -197,6 +213,15 @@ covered with solid boxes.
 **Figure 5.2** — VM Security log: successful logons (event 4624) by the Entra user — 03:53–04:03 UTC is Gate 5
 
 ![gate05-login-success](evidence/gate05/gate05-login-success.png)
+
+**Figure 5.3** — Gate 5 verification ([**`scripts/verify-gate5.ps1`**](scripts/verify-gate5.ps1), read-only): infrastructure healthy, role history with `PrincipalType = User`, Entra sign-ins, current state, and the success criteria
+
+![gate05-verification](evidence/gate05/gate05-verification.png)
+
+**Note on the removal test (steps 5.20–5.21):** the role was removed at 04:01:08 UTC and restored at
+04:02:19 UTC. No login was attempted during those ~70 seconds, so Gate 5 has no denial evidence of its
+own. The denial after role removal is proven in Gate 7 (no event 4624 for the user after revocation, with
+every other layer healthy).
 
 ---
 
@@ -219,6 +244,10 @@ covered with solid boxes.
 **Figure 6.4** — VM Security log: logons at 04:11–04:21 UTC came through the group assignment
 
 ![gate06-group-login-success](evidence/gate06/gate06-group-login-success.png)
+
+**Figure 6.5** — Gate 6 verification ([**`scripts/verify-gate6.ps1`**](scripts/verify-gate6.ps1), read-only): group membership audit trail, role history (`PrincipalType = Group`), and Entra sign-ins matched to VM logons — 5 tokens issued while out of the group, no 4624
+
+![gate06-verification](evidence/gate06/gate06-verification.png)
 
 ---
 
@@ -253,6 +282,10 @@ covered with solid boxes.
 **Figure 7.7** — Entra sign-in logs (non-interactive): tokens still issued — authorization, not authentication, was removed
 
 ![gate07-signin-logs-non-interactive](evidence/gate07/gate07-signin-logs-non-interactive.png)
+
+**Figure 7.8** — Gate 7 verification ([**`scripts/verify-gate7.ps1`**](scripts/verify-gate7.ps1), read-only): identities intact, 0 delete events; 0 login roles; revocation at 04:22:59 UTC; 8 Entra tokens after revocation with no 4624 logon
+
+![gate07-verification](evidence/gate07/gate07-verification.png)
 
 ---
 
@@ -354,7 +387,6 @@ Open evidence items are tracked in
 ```text
 cross-cloud-iam-lab/
 ├── deliverables/
-├── deliverables/
 │   ├── discussion.md                            session log, restart checklist, open items
 │   └── instructor-feedback.md                   12 doc/script issues found, with suggested fixes
 ├── evidence/                                    screenshots
@@ -376,6 +408,12 @@ cross-cloud-iam-lab/
 │   ├── final_all_gates_report.json
 │   ├── troubleshooting-index.md
 │   └── troubleshooting-*.md                     8 troubleshooting reports
+├── scripts/                                     read-only PowerShell verification, one per gate
+│   ├── lab-common.ps1                           shared helpers for verify-gate1–4 and 7
+│   ├── verify-gate1.ps1 … verify-gate4.ps1
+│   ├── verify-gate5.ps1                         Figure 5.3
+│   ├── verify-gate6.ps1
+│   └── verify-gate7.ps1
 ├── .gitignore                                   files kept out of the repository
 ├── powershell_homework.md                       PowerShell troubleshooting reference
 ├── README.md                                    this deliverable
@@ -387,6 +425,13 @@ Run the verifiers from the lab root:
 ```bash
 python python/1-4-verify_all_gates.py --user-upn tiqs-devsecops@tiqs.net --report reports/all_gates_verification.json
 python python/verify_final_all_gates.py --user-upn tiqs-devsecops@tiqs.net --report reports/final_all_gates_report.json
+```
+
+Per-gate verification (PowerShell 7, read-only, output safe to screenshot — no IPs, subscription or
+tenant IDs, or admin accounts). Items that can only be checked inside the VM are marked `IN VM`:
+
+```powershell
+pwsh -ExecutionPolicy Bypass -File scripts/verify-gate1.ps1   # one gate at a time: each report clears the screen
 ```
 
 The verifier scripts were corrected to run on Windows and against the current

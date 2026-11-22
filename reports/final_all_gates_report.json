@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-11-17T06:57:34.971588+00:00",
+  "generated_utc": "2026-11-21T21:25:35.841563+00:00",
   "expected_final_state": {
     "compute": "healthy",
     "network": "healthy",
@@ -27,7 +27,7 @@
       "gate": "PRE",
       "check": "GCP authentication",
       "status": "PASS",
-      "detail": "<PERSONAL_EMAIL>"
+      "detail": "<GCP_ADMIN_ACCOUNT>"
     },
     {
       "gate": "PRE",
