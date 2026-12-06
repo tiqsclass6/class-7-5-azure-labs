@@ -1,0 +1,16 @@
+Gate 11 denial transcript (operator terminal output, text capture; account ID masked; encoded failure messages omitted)
+
+Dry-run results against NOT-BALERICA-TEST01 (i-0551bab917bf5f951):
+  start-instances      --dry-run -> UnauthorizedOperation (no identity-based policy allows ec2:StartInstances)
+  stop-instances       --dry-run -> UnauthorizedOperation (no identity-based policy allows ec2:StopInstances)
+  reboot-instances     --dry-run -> UnauthorizedOperation (no identity-based policy allows ec2:RebootInstances)
+  terminate-instances  --dry-run -> UnauthorizedOperation (no identity-based policy allows ec2:TerminateInstances)
+  create-tags          --dry-run -> UnauthorizedOperation (no identity-based policy allows ec2:CreateTags)
+  delete-tags          --dry-run -> UnauthorizedOperation (no identity-based policy allows ec2:DeleteTags)
+
+Real attempt (no dry-run):
+  stop-instances -> UnauthorizedOperation (no identity-based policy allows ec2:StopInstances)
+
+Control state afterward: stopped (describe-instances)
+
+Caller: arn:aws:sts::############:assumed-role/AWSReservedSSO_BalericaBank-Operator_bb70100d7c1eb7dd/scimtest-gate06@theinternationalquietstorm.com

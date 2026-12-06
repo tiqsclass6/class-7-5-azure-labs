@@ -1,0 +1,91 @@
+{
+    "Gate": "Gate 12 - Remove Entra group access and prove AWS revocation",
+    "Date": "2026-12-04",
+    "RevokedUser": "scimtest-gate06@theinternationalquietstorm.com (user decision)",
+    "EntraUserId": "5b3045f1-65eb-4d58-af28-a71951789ae3",
+    "Baseline": {
+        "EntraOperatorsMembership": "true (az ad group member check)",
+        "AwsOperatorsMembership": "present (identity store)",
+        "OperatorAccess": "running (describe-instances succeeded)"
+    },
+    "Change": {
+        "Action": "az ad group member remove from AWS_Balerica_Operators (Entra)",
+        "EntraAfter": "false (az ad group member check)"
+    },
+    "ScimSync": {
+        "Result": "AWS membership removed at about 00:32 (poll every minute; identity store)",
+        "Method": "Automatic cycle; on-demand not used"
+    },
+    "Architecture": {
+        "OperatorsGroup": "AWS_Balerica_Operators exists",
+        "PermissionSet": "BalericaBank-Operator exists",
+        "AccountAssignment": "GROUP 54e8f4a8-0051-70de-f85a-fe3911f8462b still assigned"
+    },
+    "OldSession": {
+        "Action": "aws sso logout --profile balerica-operator",
+        "After": "aws sts get-caller-identity fails: Token for balerica-operator does not exist"
+    },
+    "PendingUserSteps": [],
+    "Criteria": {
+        "BaselineAccessOn": "PASS",
+        "EntraMembershipRemoved": "PASS",
+        "AwsMembershipRemoved": "PASS (SCIM)",
+        "ArchitectureUnchanged": "PASS",
+        "OldSessionEnded": "PASS",
+        "FreshBrowserRevocation": "PASS (screenshot)",
+        "FreshCliRevocation": "PASS (screenshot)",
+        "BalbankUnchanged": "PASS (final health check)",
+        "StudentExplanations": "HELD",
+        "ProvisioningLogShowsUpdate": "PASS"
+    },
+    "OverallStatus": "Gate 12 revocation proven: Entra and AWS membership removed; fresh browser shows no accounts; fresh CLI login gets ForbiddenException; architecture unchanged; BALBANK-APP01 healthy. Student explanations held.",
+    "BrowserRevocation": {
+        "Result": "PASS. Fresh InPrivate sign-in as scimtest-gate06 shows AWS accounts (0): You don't have any AWS accounts.",
+        "Screenshot": "gate12-screenshot-browser-revoked.png (bookmarks blurred)"
+    },
+    "CliRevocation": {
+        "Result": "PASS. aws sso login as balerica-operator succeeded (Entra authentication still works). aws sts get-caller-identity returned ForbiddenException: No access (GetRoleCredentials).",
+        "Screenshot": "gate12-screenshot-cli-revoked.png (authorization URL and prompt masked)"
+    },
+    "FinalHealth": {
+        "State": "running",
+        "Tags": "Project=BalericaBank, Environment=SEIR, Application=BalericaLegacyBank, Name=BALBANK-APP01",
+        "SSM": "Online",
+        "Domain": "Secure channel True; NERR_Success"
+    },
+    "ProvisioningLog": {
+        "Source": "Graph auditLogs/provisioning (read-only)",
+        "Entry": "2026-12-04T08:31:32Z (00:31:32 PST), provisioningAction update, status success, initiatedBy Azure AD Provisioning Service (system)",
+        "Change": "members: f448d428-0011-7043-3458-de1bf032f7ed (scimtest-gate06 AWS user) -> removed",
+        "SourceGroup": "AWS_Balerica_Operators (4e87d2c2-5525-410f-b1c6-9c87e995efe0)",
+        "TargetGroup": "54e8f4a8-0051-70de-f85a-fe3911f8462b"
+    },
+    "MembershipHistoryToday": {
+        "Note": "All changes to scimtest-gate06 in AWS_Balerica_Operators on 2026-12-04 (UTC). Entra actions by <AZURE_ADMIN_UPN> (the account used by the az CLI in this session); the audit log does not show whether a person or a command made each change.",
+        "Events": [
+            {
+                "Time": "04:39:41",
+                "EntraAction": "Added to AWS_Balerica_Operators",
+                "ScimResult": "Added to AWS group (04:49:56 and 04:49:58 cycles)"
+            },
+            {
+                "Time": "05:07:39",
+                "EntraAction": "REMOVED from AWS_Balerica_Operators",
+                "ScimResult": "Removed from AWS group at 05:10:20; the AWS group was without the test user from then until re-add",
+                "Note": "Not a Gate 12 revocation; no record in this conversation of making this change"
+            },
+            {
+                "Time": "05:15:30",
+                "EntraAction": "RE-ADDED to AWS_Balerica_Operators",
+                "ScimResult": "Re-added to AWS group at 05:29:55",
+                "Note": "Restored membership before the Gate 12 revocation"
+            },
+            {
+                "Time": "08:25:06",
+                "EntraAction": "REMOVED from AWS_Balerica_Operators (Gate 12 revocation)",
+                "ScimResult": "Removed from AWS group at 08:31:32 (provisioning log entry; 00:31:32 PST)"
+            }
+        ],
+        "GateRelevance": "Only the 08:25:06 removal is the Gate 12 revocation. The 05:07 removal and 05:15 re-add are recorded as prior membership changes; they are not part of the revocation evidence."
+    }
+}

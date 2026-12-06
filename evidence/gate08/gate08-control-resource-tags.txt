@@ -1,0 +1,20 @@
+Gate 08 - Screenshot 2: Control resource tags (NOT-BALERICA-TEST01, i-0551bab917bf5f951)
+
+Command:
+aws ec2 describe-tags \
+    --region "$AWS_REGION" \
+    --filters "Name=resource-id,Values=$CONTROL_INSTANCE_ID" \
+    --query "Tags[?Key=='Name' || Key=='Project' || Key=='Environment' || Key=='Application'].{Key:Key,Value:Value}" \
+    --output table
+
+Output:
+----------------------------------------
+|             DescribeTags             |
++--------------+-----------------------+
+|      Key     |         Value         |
++--------------+-----------------------+
+|  Application |  ControlResource      |
+|  Environment |  SEIR                 |
+|  Name        |  NOT-BALERICA-TEST01  |
+|  Project     |  OtherProject         |
++--------------+-----------------------+

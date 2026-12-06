@@ -1,0 +1,56 @@
+# Claude Code local state (per-machine settings and locks)
+.claude/
+
+# Local environment files and secrets
+.env
+.env.*
+*.env
+.ds-create*.json
+*.pem
+*.key
+*.pfx
+*.p12
+credentials
+.aws/
+.azure/
+
+# Checker output (generated; kept on disk in reports/)
+reports/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+.terraform.lock.hcl
+
+# Backups and temp files
+*.bak
+*.bak-*
+*.tmp
+*.swp
+*~
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.7z

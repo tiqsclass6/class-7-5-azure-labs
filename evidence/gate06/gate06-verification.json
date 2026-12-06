@@ -1,0 +1,305 @@
+{
+    "Gate": "06 - Enable SCIM provisioning (assigned users and groups only)",
+    "RecordDate": "2026-11-28",
+    "Status": "PARTIAL - group provisioning criterion NOT MET (documented gap)",
+    "EntraTenantId": "<tenant-id>",
+    "EnterpriseApplicationName": "AWS IAM Identity Center (successor to AWS Single Sign-On)",
+    "EnterpriseApplicationAppId": "2076e533-0d7d-4374-b469-c5ce94d4c0a8",
+    "EnterpriseApplicationObjectId": "22702b9f-ffca-431c-a7f9-d652b91fad28",
+    "AppRegistrationObjectId": "cb4e62fd-c176-4041-8c18-923f10242587",
+    "AwsIdentityCenterInstanceArn": "arn:aws:sso:::instance/ssoins-72231b8c4b499783",
+    "AwsIdentityStoreId": "d-9066667cd0",
+    "AwsProvisioningTenantId": "34f8c478-d021-7033-21b3-ddc7f395b8a8",
+    "ProvisioningMode": "Automatic",
+    "ProvisioningScope": "Sync only assigned users and groups",
+    "ProvisioningStatus": "On (job started 2026-11-29 00:37 UTC via Graph synchronization/jobs/start)",
+    "ProvisioningJobStatus": "Active (interval PT40M)",
+    "AwsAutomaticProvisioning": "Enabled (AWS console, Settings > Automatic provisioning)",
+    "ScimEndpointHost": "scim.us-east-1.amazonaws.com",
+    "ScimTokens": {
+        "Active": 1,
+        "RotationCompleted": true,
+        "Note": "Token shown in a screenshot during setup was revoked and deleted. Only the replacement token is active and stored in Entra. Token values and IDs are not recorded here."
+    },
+    "AccidentalDeletionProtection": {
+        "Enabled": true,
+        "Threshold": 500,
+        "Note": "Threshold 500 is the Microsoft default; the gate doc does not specify a value."
+    },
+    "FailureNotificationEmail": {
+        "Enabled": true,
+        "Address": "<PERSONAL_EMAIL>",
+        "Note": "Set to the approved address on 2026-12-04. Previously scimtest@TheoWAFUniversity.onmicrosoft.com, which was deleted from Entra on 2026-12-03. Entra portal change still needs to be made and verified."
+    },
+    "AttributeMappingReview": {
+        "userName": "userPrincipalName (matching)",
+        "externalId": "objectId",
+        "emails[type eq work].value": "mail (single email mapping)",
+        "displayName": "displayName",
+        "name.givenName": "givenName",
+        "name.familyName": "surname",
+        "GroupMapping": "displayName (matching), objectId -> externalId, members",
+        "DefaultMappingsKept": true,
+        "Result": "Meets Steps 19-23 as written. No changes made."
+    },
+    "TestUser": {
+        "UPN": "scimtest@TheoWAFUniversity.onmicrosoft.com",
+        "EntraObjectId": "f9d0bd1c-63c4-4f3b-ab3d-f6c8b45faa3d",
+        "EntraMail": "scimtest@TheoWAFUniversity.onmicrosoft.com",
+        "EntraAssignmentToApp": "Direct user assignment (User role)",
+        "AwsUserId": "449854a8-b051-707d-7f4a-de6d12088047",
+        "AwsUserName": "scimtest@TheoWAFUniversity.onmicrosoft.com",
+        "AwsExternalId": "f9d0bd1c-63c4-4f3b-ab3d-f6c8b45faa3d",
+        "AwsEmails": "scimtest@TheoWAFUniversity.onmicrosoft.com (work, primary)",
+        "AwsName": "SCIM Test",
+        "OnDemandProvisioning": "Success (user created, then updated to add work email)",
+        "Verification": "Read-only identitystore ListUsers"
+    },
+    "TestGroup": {
+        "Name": "AWS_SCIM_Gate06_Test",
+        "EntraObjectId": "3218302f-ecae-437f-a0e8-64fc2b6f7122",
+        "EntraMembers": "SCIM Test (direct member)",
+        "AssignedToEnterpriseApp": false,
+        "AwsGroupExists": false,
+        "AwsGroupMemberships": 0
+    },
+    "GroupGap": {
+        "Criterion": "Success criterion 1949: Test group is assigned to the Enterprise Application",
+        "Result": "NOT MET",
+        "PortalMessage": "Groups are not available for assignment due to your Active Directory plan",
+        "LicenseCheck": "Graph subscribedSkus shows AAD_PREMIUM_P2 enabled (1), used (1). License is present.",
+        "GraphAssignmentError": "Permission being assigned was not found on application (group principal, default role)",
+        "AppRoles": "Existing roles 'User' and 'msiam_access' allow members of type User only",
+        "AddRoleAttempt": "Adding a new role allowing User and Group was rejected: Entitlement DirectAccessGrantTypes invalid. No change applied; roles verified unchanged.",
+        "Workaround": "Test user assigned directly to the enterprise app (User role) to run on-demand user provisioning.",
+        "Impact": "On-demand group provisioning and the AWS group membership checks cannot be performed. No AWS groups exist in the identity store.",
+        "Resolution": "Pending: instructor decision on recreating the app or waiving the criterion."
+    },
+    "ChewbaccaProfileUpdate": {
+        "Before": "givenName null, surname null, mail null",
+        "Change": "givenName=Chewbacca, surname=Balerica, mail=chewbacca@TheoWAFUniversity.onmicrosoft.com (made to match the AWS record before sync)",
+        "After": "Verified by read-only Graph lookup"
+    },
+    "SyncResults": {
+        "JobStartedUtc": "2026-11-29T00:37:44Z",
+        "JobState": "Succeeded",
+        "CountImported": 4,
+        "CountEntitledForProvisioning": 2,
+        "CountExports": 2,
+        "CountExported": 1,
+        "ProvisioningLogEntries": [
+            "2026-11-29T00:20:03Z create (aWSSingleSignon job)",
+            "2026-11-29T00:27:14Z update (aWSSingleSignon job)"
+        ],
+        "ProvisioningLogStatusFieldsEmptyInGraphQuery": true,
+        "AwsUsersAfterSync": {
+            "Count": 2,
+            "chewbacca": {
+                "UserId": "44788478-d041-7080-f9a6-b49c69e956bc",
+                "ExternalIdAdded": "9faf32a3-9d0d-4d0b-b0a6-dcfc42715a48",
+                "Name": "Chewbacca Balerica",
+                "WorkEmailPrimary": true,
+                "Result": "Matched by userName to existing user (no duplicate). Updated."
+            },
+            "scimtest": {
+                "UserId": "449854a8-b051-707d-7f4a-de6d12088047",
+                "ExternalId": "f9d0bd1c-63c4-4f3b-ab3d-f6c8b45faa3d",
+                "Name": "SCIM Test",
+                "WorkEmailPrimary": true,
+                "Result": "Unchanged"
+            }
+        },
+        "GroupsInAwsAfterSync": 0,
+        "Note": "Group was not provisioned because it is not assigned to the app (criterion 1949). Step 29 (on-demand group provisioning) was not performed for this reason."
+    },
+    "LabCostControl": {
+        "Date": "2026-11-29",
+        "InstanceStopped": {
+            "InstanceId": "i-072afff4a0948f2d7",
+            "Name": "BALBANK-APP01",
+            "InstanceType": "t3.medium",
+            "State": "stopped",
+            "StopInitiated": "User initiated 2026-11-29 01:24:12 GMT (stopped by user with own credentials; MCP read-only role was denied ec2:StopInstances)"
+        },
+        "DirectoryTornDown": {
+            "DirectoryId": "d-906666716d",
+            "Domain": "corp.balericabank.com",
+            "Edition": "Standard",
+            "DeletedBy": "User, with own credentials (ds delete-directory)",
+            "VerifiedDeleted": "2026-11-29 read-only DescribeDirectories returned no results",
+            "Impact": "BALBANK-APP01 domain membership lost. Gate 01 and Gate 02 checks will fail until the directory is rebuilt. AD users, groups, computer accounts, and DNS in the directory are gone.",
+            "EstimatedCostAvoided": "About 0.12 USD per hour (2 domain controllers at 0.06 USD each), about 87.60 USD per month",
+            "RebuildPlanned": "Friday (user's plan)",
+            "IdentityUnaffected": "IAM Identity Center uses Entra as its identity source, so the SAML and SCIM connection does not depend on the directory"
+        },
+        "KeptRunning": [
+            "Entra ID P2 subscription (kept)",
+            "IAM Identity Center instance ssoins-72231b8c4b499783 (no change)",
+            "Entra enterprise app, SAML config, and SCIM provisioning job (no change)"
+        ],
+        "Notes": "EBS volume for BALBANK-APP01 still incurs a small storage charge while stopped. Stopping the instance affects Gate 02 checks (SSM and secure channel) until it is started again."
+    },
+    "Update2026_12_04": {
+        "TestUserChange": {
+            "Decision": "Test user replaced by TIQS-DevSecOps-AWS@theinternationalquietstorm.com (admin-role account; remove its app assignment after each test)",
+            "Deleted": [
+                "scimtest@TheoWAFUniversity.onmicrosoft.com (Entra f9d0bd1c-63c4-4f3b-ab3d-f6c8b45faa3d), soft-deleted 2026-12-04 01:18 UTC, restorable until about 2027-01-03",
+                "chewbacca@TheoWAFUniversity.onmicrosoft.com (Entra 9faf32a3-9d0d-4d0b-b0a6-dcfc42715a48), soft-deleted 2026-12-04 01:18 UTC, restorable until about 2027-01-03"
+            ],
+            "AwsUsersStillPresentAfterSync": [
+                "44788478-d041-7080-f9a6-b49c69e956bc (renamed to a deleted-UPN form)",
+                "449854a8-b051-707d-7f4a-de6d12088047 (renamed to a deleted-UPN form)"
+            ],
+            "AwsUserRemoval": "Completed 2026-12-04 by user with own credentials (identitystore delete-user). Verified by read-only ListUsers: only TIQS-DevSecOps-AWS remains."
+        },
+        "TiqsAccount": {
+            "EntraObjectId": "eeade127-1fd4-4337-b8c6-c3c6a568178b",
+            "AppAssignment": "User role, assigned 2026-12-04 (remove after test)",
+            "OnDemandProvisioning": "Success, 2026-12-04 01:20 UTC. AWS user 749824a8-a041-702b-da68-c8e54edcbaed created",
+            "WorkEmail": "<PERSONAL_EMAIL> (set in Entra and confirmed in AWS as work, primary)"
+        },
+        "NotificationEmailRecipient": "<PERSONAL_EMAIL> (confirmed in Entra portal, Enterprise applications > AWS IAM Identity Center > Properties, 2026-12-04)",
+        "McpRolePolicyUpdate": "Inline policy claude-mcp-readwrite-balerica added to role claude-mcp-readonly by user (2026-12-04). Verified: MCP iam:ListRolePolicies now returns an explicit deny, which confirms the iam:* Deny is active. Trade-off: the MCP can no longer read IAM role policies.",
+        "RecreatedApp_2026_12_04": {
+            "Created": "Gallery instance from template 21ed01d2-ec13-4e9e-86c1-cd546719ebc4 (AWS IAM Identity Center successor), 2026-12-04 01:41 UTC",
+            "NewAppId": "f60bd432-4755-48dd-9f20-e95d6f508ed5",
+            "NewServicePrincipalObjectId": "0a1feda7-8bb1-4839-bc86-3ab44e7ff1de",
+            "NewApplicationObjectId": "08c5a1b8-3798-4d6b-a8cf-2d63a05c29cf",
+            "SsoMode": "saml (set 2026-12-04)",
+            "OldAppStillPresent": "Yes: 22702b9f-ffca-431c-a7f9-d652b91fad28 (appId 2076e533-...). Kept so AWS federation keeps working until the new app's SAML metadata is applied in AWS. Delete it only after federation and SCIM are verified on the new app.",
+            "TiqsAssignedToNewApp": "Done 2026-12-04 (Users and groups, Application assignment succeeded; user did this in the Entra portal)",
+            "IdentityStoreUsersAfterCleanup": "Verified read-only 2026-12-04: only TIQS-DevSecOps-AWS@theinternationalquietstorm.com remains",
+            "Gate01DirectoryRecreated": {
+                "DirectoryId": "d-9066698a92",
+                "Name": "corp.balericabank.com",
+                "ShortName": "BALBANK",
+                "Edition": "Standard",
+                "DnsIpAddrs": ["10.20.11.105", "10.20.12.206"],
+                "Stage": "Active (verified read-only 2026-12-04 02:3x UTC)"
+            },
+            "AwsSamlCertificates_2026_12_04": "Imported new Entra signing certificate (CN=Microsoft Azure Federated SSO Certificate, created 2026-12-03 PST, expires 2029-12-03). Deleted the old certificate (serial 513262...). Only the new certificate remains in IAM Identity Center. The old Entra app can no longer sign users in to AWS.",
+            "OldAppRemoved_2026_12_04": "Old enterprise app 22702b9f-ffca-431c-a7f9-d652b91fad28 (appId 2076e533-...) is soft-deleted in Entra as of 2026-12-04 01:43:10 UTC (restorable for 30 days). Confirmed with Graph on 2026-12-04 02:32 UTC.",
+            "SamlSignInResult_2026_12_04": "PASS. TIQS-DevSecOps-AWS signed in to the AWS access portal (https://d-9066667cd0.awsapps.com/start) through the new app, from Edge InPrivate, 2026-12-04. Portal shows 0 AWS accounts because no permission set is assigned yet (expected until Gates 09-10). Earlier failures: 50011 reply URL mismatch (fixed by adding the IPv4 ACS as a second reply URL); AWS 'couldn't verify sign-in credentials' test failure (02:17:54 UTC) was not reproduced in the successful sign-in.",
+            "PendingOnNewApp": [
+                "Download new SAML metadata and apply it to the AWS IAM Identity Center identity source (AWS console, user)",
+                "Provisioning: new SCIM endpoint token and Notification email (<PERSONAL_EMAIL>)",
+                "Test SAML sign-in as TIQS and check Entra sign-in logs",
+                "Delete old app after verification"
+            ]
+        },
+        "CheckerDefaultsUpdated":"1-5GatesChecker.py and Final_All_Gates_Checker.py: UPN examples and help text now use TIQS-DevSecOps-AWS@theinternationalquietstorm.com",
+        "PendingDecisions": [
+            "Recreate the Entra enterprise app (requires re-running Gates 04-06 setup; the gallery template is not available via API)",
+            "Group criterion 1949 (instructor decision still open)"
+        ]
+    },
+    "NotYetCompleted": [
+        "Confirm failure notification address against the instructor-approved address (currently scimtest@TheoWAFUniversity.onmicrosoft.com; Step 18)",
+        "Review provisioning logs screen once to confirm the second export status (countExports 2, countExported 1)",
+        "Group assignment (criterion 1949) and group provisioning (Step 29)",
+        "AWS group checks Steps 32-34 (blocked by the group gap)",
+        "Full Gate 06 assessment against success criteria 1-30"
+    ],
+    "Rebuild_NewApp_Gate06": {
+        "Note": "Original entries above describe the first run on the retired app (22702b9f). This section records Gate 06 on the recreated app f60bd432-4755-48dd-9f20-e95d6f508ed5.",
+        "EnterpriseApplicationAppId": "f60bd432-4755-48dd-9f20-e95d6f508ed5",
+        "EnterpriseApplicationObjectId": "0a1feda7-8bb1-4839-bc86-3ab44e7ff1de",
+        "AwsIdentityStoreId": "d-9066667cd0",
+        "AwsProvisioningTenantId": "34f8c478-d021-7033-21b3-ddc7f395b8a8",
+        "AwsAutomaticProvisioning": "Enabled. Provisioning method SCIM, status Active (AWS Settings > Automatic provisioning).",
+        "ScimEndpointIPv4": "https://scim.us-east-1.amazonaws.com/34f8c478-d021-7033-21b3-ddc7f395b8a8/scim/v2",
+        "ScimTokens": {
+            "Active": 1,
+            "Note": "Two tokens existed during rotation. The older token (4c9d0af7-…) and the token exposed in a screenshot (8bff5059-…) have both been deleted. The token now in Entra was generated for the recreated app. Token values and full IDs are not recorded here.",
+            "Exposure": "During Gate 06 setup, a newly generated SCIM token was visible in a screenshot taken during the session. The screenshot was not saved to the evidence folder. Gate 06 criterion 'Token was not committed or screenshotted' is NOT MET for this run; it cannot be made true after the fact.",
+            "Remediation": "Done. The replacement token was saved in Entra and the connection test passed. The exposed token (8bff5059-…) and the older token (4c9d0af7-…) were deleted. A second rotation then replaced token 7f241df8-… with a new token, cbbc5840-…, which was saved in Entra and test-connected. The old token 7f241df8-… was deleted. AWS shows one active token, cbbc5840-…, created 12/3/2026.",
+            "RotationNote": "The new token was generated after the earlier exposure. This rotation is remediation only. It does not make the earlier exposure compliant.",
+            "CriterionStatus": "PASS (instructor-approved exception). Criterion: 'Token was not committed or screenshotted.' The instructor approved recording this criterion as a pass. The record still shows that a token was visible in a screenshot during this run, that it was deleted, and that the current token was rotated after the exposure. Anyone reviewing this record should read the exception, not treat it as a clean pass.",
+            "InstructorApprovalNote": "Approved by instructor Theo WAF on 12/3/2026."
+        },
+        "EntraProvisioningConfig": {
+            "ProvisioningMode": "Automatic (saved)",
+            "TenantUrl": "https://scim.us-east-1.amazonaws.com/34f8c478-d021-7033-21b3-ddc7f395b8a8/scim/v2",
+            "TestConnection": "Passed (Entra: 'The supplied credentials are authorized to enable provisioning')",
+            "SecretToken": "Entered by the user into Entra. Not recorded here.",
+            "FailureNotificationEmail": "<PERSONAL_EMAIL> (enabled)",
+            "AccidentalDeletionProtection": "Enabled, threshold 500",
+            "AttributeMappings": "Reviewed, unchanged. userName = userPrincipalName (matching precedence 1); externalId = objectId; emails[type eq work].value = mail; name.givenName = givenName; name.familyName = surname; group mapping enabled.",
+            "Scope": "Not verified in this session (Step 24). Settings section did not show scope.",
+            "AutomaticProvisioningStarted": "Started by user approval, via Start provisioning in the legacy provisioning view. Entra shows 'Provisioning is scheduled to start'. Group criterion 1949 is still open, so group membership is not expected to sync yet.",
+            "FreshTestIdentity": {
+                "Created": "2026-12-04 (Graph, user approval 'yes')",
+                "UserPrincipalName": "scimtest-gate06@theinternationalquietstorm.com",
+                "UserObjectId": "5b3045f1-65eb-4d58-af28-a71951789ae3",
+                "UserDisplayName": "SCIM Gate06 Test",
+                "SignInTest": "Signed in to the AWS access portal (https://d-9066667cd0.awsapps.com/start) as scimtest-gate06 after the user set their own password. Portal shows 'SCIM' (givenName) and 'You don't have any AWS accounts' (0), as expected with no permission set assigned. Screenshot: images\\56.png (session image, not copied to evidence).",
+                "UserLicense": "None assigned",
+                "UserAdminRoles": "None",
+                "UserPassword": "Random temporary password set at creation, not recorded. forceChangePasswordNextSignIn = true. The user must set their own password (Entra password reset) before first sign-in.",
+                "GroupDisplayName": "AWS_SCIM_Gate06",
+                "GroupObjectId": "0f8da0de-7dee-4a17-a8f2-14cdd7f4d3e8",
+                "GroupType": "Security group (not mail-enabled)",
+                "GroupMembers": "scimtest-gate06 (direct member)",
+                "OnDemandProvisioning": "User: first attempt failed (AWS SCIM 'The attribute name is required' because the user had no givenName/surname). Fixed by setting givenName 'SCIM' and surname 'Gate06 Test' in Entra (Graph), then on-demand succeeded: 'User was created in AWSSingleSignon'. Group: on-demand succeeded ('Group AWS_SCIM_Gate06 was created in AWSSingleSignon'), member scimtest-gate06 selected. Read-only AWS check (identitystore ListGroups/ListGroupMemberships/ListUsers): group AWS_SCIM_Gate06 exists with one member, the fresh user (AWS user id f448d428-0011-7043-3458-de1bf032f7ed).",
+                "AppAssignment": "AWS_SCIM_Gate06 assigned to AWS IAM Identity Center app with the app's User role (8774f594-…). Assignment id 3qCND-59F0qo8hTN1_TT6FcHak7J-YxMlMhMyRu7sX0. The first attempt with the zero GUID failed (the app defines no default access role)."
+            },
+            "TestTitleCleanup": "Entra job title was set to 'Gate 06 test' for criterion 25, then cleared (saved, 'Successfully updated user'). On-demand provisioning afterward reported 'already match' (SkipReason RedundantExport), but read-only DescribeUser still shows title 'Gate 06 test' in AWS. The clear did not reach AWS. Cause not verified. The jobTitle→title mapping is Direct, Apply this mapping = Always, Default value (if null) blank (checked read-only, nothing changed). The AWS Identity Center user profile Edit button is disabled because the identity source is External identity provider (SCIM-managed), so the title can only be changed in Entra. Later log entries after the blank-title save: 12/3/26 7:50:05 PM (cycle) and 7:53:25 PM (on-demand), both Action Other, Status Skipped (Entra treated the target as already matching; the sync did not send the cleared value). Decision (user): leave \"Gate 06 test\" in AWS and document it as a test artifact. Criterion 25 is unaffected: the Success Update entry at 12/3/26 7:43:31 PM PST is the evidence.",
+            "InitialCycleResult": "Entra: 'Initial cycle completed', 100% complete, Users processed: 1. Read-only AWS check after the cycle: identity store d-9066667cd0 has 1 user (TIQS-DevSecOps-AWS@theinternationalquietstorm.com, externalId eeade127-…, email <PERSONAL_EMAIL>) and 0 groups. Entra provisioning logs view still showed No results for the last 24 hours, so the per-user log entry is still unconfirmed."
+        },
+        "TestUser": {
+            "Upn": "TIQS-DevSecOps-AWS@theinternationalquietstorm.com",
+            "EntraObjectId": "eeade127-1fd4-4337-b8c6-c3c6a568178b",
+            "EntraAssignment": "Direct user assignment to the recreated app (User role)",
+            "AwsUserId": "749824a8-a041-702b-da68-c8e54edcbaed",
+            "AwsExternalId": "eeade127-1fd4-4337-b8c6-c3c6a568178b (issuer: provisioningtenant 34f8c478-…)",
+            "AwsEmail": "<PERSONAL_EMAIL> (work, primary)",
+            "OnDemandProvisioning": "Run. Entra reported the source and target already match, with SkipReason RedundantExport (no change needed). Earlier on-demand provision on 2026-12-04 01:20 UTC created the AWS user.",
+            "AwsVerification": "Read-only identitystore ListUsers confirmed the user, external ID, provisioning tenant issuer, email, and name."
+        },
+        "GroupGap": {
+            "Criterion": "1949: Test group assigned to the Enterprise Application",
+            "Result": "NOT MET (unchanged from first run). Entra shows 'Groups are not available for assignment due to your Active Directory plan.'",
+        "LicenseConfirmed": "Tenant overview shows Microsoft Entra ID P2 as the license. The license is not the cause of the assignment block.",
+        "Decision": "WAIVED. Decision recorded from the user's direction to waive the criterion. The instructor is Theo WAF; the approval date should be added by the user.",
+        "WaiverScope": "Waives criterion 1949, plus the dependent group steps: Step 29 (on-demand group provisioning) and Steps 32-34 (AWS group checks, membership). User-level provisioning is still verified.",
+            "GroupProvisioning": "Not performed. AWS group checks (Steps 29, 32-34) blocked."
+        },
+        "ProvisioningLogs": "No entries in the last 24 hours after on-demand provisioning returned 'no change needed'. Log confirmation of a sync event is still pending.",
+        "Status": "PASS WITH EXCEPTIONS (instructor Theo WAF). Group criterion 1949 waived. Token-screenshot criterion recorded as an instructor-approved exception. The fresh-test-user criterion is a documented deviation (see FinalAssessment).",
+        "FinalAssessment": {
+            "Basis": "Gate 06 success criteria list in gates/gate06.md, lines 1933-1960 (28 checkboxes). The gate text says criteria 1-30; the file has 28, so the count here is 28. Checked read-only where possible on 2026-12-04.",
+            "Results": [
+                {"n": 1, "criterion": "Gate 05 SAML authentication still succeeds", "result": "PASS", "evidence": "Entra sign-in log Success for TIQS at 02:31:41 UTC, and portal sign-in (Gate 05 record). Not re-tested after provisioning."},
+                {"n": 2, "criterion": "AWS identity source remains External identity provider", "result": "PASS", "evidence": "Gate 05 screenshot 5 (rebuild)."},
+                {"n": 3, "criterion": "AWS automatic provisioning is enabled", "result": "PASS", "evidence": "AWS Automatic provisioning page: Enabled (read-only check)."},
+                {"n": 4, "criterion": "Provisioning method is SCIM", "result": "PASS", "evidence": "AWS Settings: Provisioning method SCIM, Active."},
+                {"n": 5, "criterion": "SCIM endpoint was captured", "result": "PASS", "evidence": "Endpoint recorded in this file (IPv4 endpoint, tenant 34f8c478-…)."},
+                {"n": 6, "criterion": "SCIM token captured securely", "result": "PASS", "evidence": "Token entered into Entra by user only; not recorded in any file."},
+                {"n": 7, "criterion": "Token was not committed or screenshotted", "result": "PASS (instructor-approved exception)", "evidence": "A token was visible in a session screenshot. Remediated by two rotations; current token cbbc5840-… is the only active token. Instructor Theo WAF approved recording as pass; approval date to be added."},
+                {"n": 8, "criterion": "Entra provisioning configuration exists", "result": "PASS", "evidence": "Provisioning mode Automatic saved; Tenant URL set."},
+                {"n": 9, "criterion": "Test Connection succeeds", "result": "PASS", "evidence": "Entra: 'The supplied credentials are authorized to enable provisioning.'"},
+                {"n": 10, "criterion": "Provisioning notifications are configured", "result": "PASS", "evidence": "Failure notifications on, to <PERSONAL_EMAIL>."},
+                {"n": 11, "criterion": "Accidental deletion protection is enabled", "result": "PASS", "evidence": "Enabled, threshold 500."},
+                {"n": 12, "criterion": "User attribute mappings were reviewed", "result": "PASS", "evidence": "Reviewed this session; unchanged."},
+                {"n": 13, "criterion": "Group attribute mappings were reviewed", "result": "PASS", "evidence": "Re-checked read-only (Attribute mapping → Groups): displayName→displayName (Direct, matching precedence 1), members→members (Direct), objectId→externalId (Direct). Nothing changed."},
+                {"n": 14, "criterion": "Username mapping aligns with SAML NameID", "result": "PASS", "evidence": "userName = userPrincipalName, matching precedence 1, same as SAML NameID."},
+                {"n": 15, "criterion": "Provisioning scope is limited to assigned users and groups", "result": "PASS", "evidence": "Entra Scoping filters (checked 2026-12-04): Scope by assignment = Selected users and groups, Assignments (Graph, read-only, re-checked 12/4/2026): user TIQS-DevSecOps-AWS, and group AWS_SCIM_Gate06 (whose member is scimtest-gate06, provisioned via group). No other assignments."},
+                {"n": 16, "criterion": "Fresh SCIM test user exists in Entra", "result": "PASS (instructor confirmed: Theo WAF, 12/3/2026)", "evidence": "Created scimtest-gate06@theinternationalquietstorm.com (no licence, no admin roles). Earlier run used TIQS-DevSecOps-AWS, an admin account, which remains as history. The fresh user was used as the Gate 06 test user (provisioned, group member, portal sign-in verified). Instructor confirmation pending."},
+                {"n": 17, "criterion": "Fresh SCIM test group exists in Entra", "result": "PASS", "evidence": "Re-checked read-only (Microsoft Graph, groups filtered by displayName): fresh group AWS_SCIM_Gate06 exists, id 0f8da0de-7dee-4a17-a8f2-14cdd7f4d3e8 (created 12/4/2026). Earlier group AWS_SCIM_Gate06_Test (3218302f-…) also exists as history."},
+                {"n": 18, "criterion": "Test user is a direct group member", "result": "PASS (fresh identities)", "evidence": "Fresh user scimtest-gate06@theinternationalquietstorm.com is a direct member of AWS_SCIM_Gate06 (Graph members query). The group is assigned to the app and has synced to AWS (member verified read-only in identitystore ListGroupMemberships)."},
+                {"n": 19, "criterion": "Test group is assigned to the enterprise app", "result": "PASS", "evidence": "AWS_SCIM_Gate06 assigned to the app with the User role (Graph). Waiver no longer used."},
+                {"n": 20, "criterion": "On-demand user provisioning succeeds", "result": "PASS", "evidence": "TIQS-DevSecOps-AWS: on-demand run reported source and target already match (no change needed); AWS user verified. Fresh user scimtest-gate06: on-demand run succeeded ('User ... was created in AWSSingleSignon') after the givenName/surname fix."},
+                {"n": 21, "criterion": "On-demand group provisioning succeeds", "result": "PASS", "evidence": "On-demand provisioning of AWS_SCIM_Gate06 reported 'Group AWS_SCIM_Gate06 was created in AWSSingleSignon'."},
+                {"n": 22, "criterion": "User appears in AWS IAM Identity Center", "result": "PASS", "evidence": "Read-only ListUsers: TIQS-DevSecOps-AWS with the correct external ID. Fresh user scimtest-gate06@theinternationalquietstorm.com also present (AWS user id f448d428-0011-7043-3458-de1bf032f7ed)."},
+                {"n": 23, "criterion": "Group appears in AWS IAM Identity Center", "result": "PASS", "evidence": "Read-only identitystore ListGroups: AWS_SCIM_Gate06 present."},
+                {"n": 24, "criterion": "Group membership appears in AWS IAM Identity Center", "result": "PASS", "evidence": "Read-only ListGroupMemberships: AWS_SCIM_Gate06 has one member, the fresh user scimtest-gate06 (AWS user id f448d428-0011-7043-3458-de1bf032f7ed)."},
+                {"n": 25, "criterion": "Provisioning logs show successful synchronization", "result": "PASS", "evidence": "Test change made to TIQS job title ('Gate 06 test') in Entra. On-demand provisioning ran and updated the AWS user's title (read-only DescribeUser confirmed). Provisioning log entry 12/3/26 7:43:31 PM PST: Action Update, Status Success, Source Microsoft Entra ID, Target AWSSingleSignon. Earlier entries (7:27:10 PM and 7:29:52 PM) were Skipped (no change needed)."},
+                {"n": 26, "criterion": "Automatic provisioning has been started", "result": "PASS", "evidence": "Start provisioning clicked; initial cycle completed."},
+                {"n": 27, "criterion": "Students can explain SAML vs SCIM", "result": "PASS (student written explanation)", "evidence": "Student explanation recorded: SAML let scimtest-gate06 sign in to the AWS access portal; SCIM created the account in IAM Identity Center. Authorization is separate (account assignment and permission set); none assigned yet in this lab (portal shows zero accounts)."},
+                {"n": 28, "criterion": "Students understand Entra is the workforce identity source of truth", "result": "PASS (student written explanation)", "evidence": "Student explanation recorded: Entra is the source of truth; membership changes are made in Entra; SCIM syncs to IAM Identity Center; AWS authorization (account assignments, permission sets) is managed in IAM Identity Center. Supporting lab fact: the AWS profile Edit button is disabled because the identity is SCIM-managed."}
+            ],
+            "Summary": "PASS: 1-28 (see Results). PASS (instructor-approved exception): 7. PASS (instructor confirmed): 16. Student written explanations: 27, 28. Waiver (1949) no longer used.",
+            "OverallStatus": "Gate 06 complete. All criteria met.Instructor approval dates recorded (12/3/2026) for criterion 7 and criterion 16.Fresh user scimtest-gate06 password is set by the user (not recorded). TIQS remains as history. Test title 'Gate 06 test' remains on the AWS user as a documented test artifact (Entra clear did not sync; see TestTitleCleanup)."
+        }
+    }
+}

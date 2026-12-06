@@ -1,0 +1,82 @@
+{
+    "EntraTenantId": "<tenant-id>",
+    "AwsIdentityStoreId": "d-9066667cd0",
+    "AwsIdentityCenterInstanceArn": "arn:aws:sso:::instance/ssoins-72231b8c4b499783",
+    "EnterpriseApplicationAppId": "f60bd432-4755-48dd-9f20-e95d6f508ed5",
+    "EnterpriseApplicationObjectId": "0a1feda7-8bb1-4839-bc86-3ab44e7ff1de",
+    "TestUserNote": "Gate 07 test user is scimtest-gate06 (per user instruction, 12/4/2026). The gate doc's chewbacca reference maps to this user for Gate 07 steps.",
+    "Groups": {
+        "AWS_Balerica_ReadOnly": {
+            "EntraObjectId": "f5ec195b-ff4f-4fd4-b684-dac77ee6c39b",
+            "AwsGroupId": "04a82488-c0a1-7058-320f-94cb9f0e1521",
+            "EntraMembers": "None",
+            "AwsMembers": "None",
+            "AssignedToApp": "Yes (User role)"
+        },
+        "AWS_Balerica_Operators": {
+            "EntraObjectId": "4e87d2c2-5525-410f-b1c6-9c87e995efe0",
+            "AwsGroupId": "54e8f4a8-0051-70de-f85a-fe3911f8462b",
+            "EntraMembers": "TIQS-DevSecOps-AWS (direct, added as Option A), scimtest-gate06 (direct)",
+            "AwsMembers": "scimtest-gate06 (AWS user id f448d428-0011-7043-3458-de1bf032f7ed). TIQS not yet visible in AWS at last check.",
+            "AssignedToApp": "Yes (User role)"
+        },
+        "AWS_Balerica_Admins": {
+            "EntraObjectId": "4aaaf166-316f-42bb-8514-c1162e239b35",
+            "AwsGroupId": "f428f458-2051-70f8-03ec-0294e7543de4",
+            "EntraMembers": "None",
+            "AwsMembers": "None",
+            "AssignedToApp": "Yes (User role)"
+        }
+    },
+    "Users": {
+        "scimtest-gate06@theinternationalquietstorm.com": {
+            "EntraObjectId": "5b3045f1-65eb-4d58-af28-a71951789ae3",
+            "AwsUserId": "f448d428-0011-7043-3458-de1bf032f7ed",
+            "Membership": "Operators: YES; ReadOnly: NO; Admins: NO (Entra and AWS, read-only check)"
+        },
+        "TIQS-DevSecOps-AWS@theinternationalquietstorm.com": {
+            "EntraObjectId": "eeade127-1fd4-4337-b8c6-c3c6a568178b",
+            "AwsUserId": "749824a8-a041-702b-da68-c8e54edcbaed",
+            "Membership": "Operators: YES in Entra (direct); not yet visible in AWS at last check. Not a member of ReadOnly or Admins."
+        }
+    },
+    "DirectAssignmentRemoval": "TIQS-DevSecOps-AWS direct app assignment removed after Operators group assignment verified (Option A, Step 17-18). Remaining app assignments: AWS_SCIM_Gate06 (group), AWS_Balerica_ReadOnly, AWS_Balerica_Operators, AWS_Balerica_Admins (groups).",
+    "SamlStep19": "PASS. TIQS signed in to the AWS access portal after removing the direct assignment (portal showed 'You don't have any AWS accounts', expected with no permission sets).",
+    "MembershipTestPart9": "OPEN. scimtest-gate06 removed from Operators in Entra, on-demand provisioning reported 'already match' and AWS still listed the user as a member. Restored in Entra. The removal and TIQS addition have not yet been seen in AWS. Re-checked read-only (AWS identitystore ListGroupMemberships, 8:57 PM window): Operators now has TIQS (749824a8-…) and scimtest-gate06 (f448d428-…). The Part 9 removal of scimtest was never sent (on-demand 8:39 PM Skipped, 'already match'). The Entra provisioning log at the re-check showed no new Operators Update after 8:39 PM. The later sync brought the group to the Entra state (TIQS and scimtest members). Removal-and-restore is therefore not demonstrated end to end. Test result: PARTIAL.\nRecheck at 8:58 PM (AWS identitystore ListGroupMemberships): Operators = TIQS (749824a8-…) and scimtest-gate06 (f448d428-…), matching Entra. Provisioning log: Operators Update entries Success at 8:49:54–8:49:58 PM; entries at 8:49:56 and 8:49:58 show members set to TIQS (749824a8-…) in Modified Properties. Scimtest removal was not identified as an individual change in the entries reviewed. Test result: PARTIAL (TIQS add confirmed; removal not confirmed).\nPart 9 removal run at 9:07 PM PST (12/3/2026): scimtest-gate06 removed from AWS_Balerica_Operators in Entra. Synced to AWS: read-only ListGroupMemberships at about 9:23 PM shows Operators = TIQS (749824a8-…) only, so the removal reached AWS. scimtest-gate06 then restored in Entra (both members in Entra). AWS re-add confirmed at about 9:35 PM (read-only ListGroupMemberships: Operators = TIQS and scimtest-gate06). Part 9 test: COMPLETE (removal and restore both synced).",
+    "ProvisioningNote": "Groups were created in AWS by the automatic sync cycle after assignment (on-demand not needed). AWS_Balerica_ReadOnly and AWS_Balerica_Admins exist in AWS with no members.",
+    "Screenshots": {
+        "1_EntraGroups": "gate07-screenshot-1-entra-groups.jpg (three AWS_Balerica groups listed with object IDs)",
+        "2_OperatorsMembership": "gate07-screenshot-2-operators-membership.jpg (members: SCIM Gate06 Test and TIQS-DevSecOps-AWS, substituted for Chewbacca)",
+        "3_AppAssignments": "gate07-screenshot-3-app-assignments.jpg (ReadOnly, Operators, Admins groups assigned with User role; AWS_SCIM_Gate06 group also listed)",
+        "4_DirectAssignmentRemoved": "gate07-screenshot-4-direct-assignment-removed.jpg (copy of screenshot 3: no direct user rows; access comes through the groups)",
+        "5_ProvisioningSuccess": "gate07-screenshot-5-provisioning-success.jpg (filtered provisioning log: Create Success for ReadOnly, Operators, Admins at 8:30 PM)",
+        "6_AwsIdentityStoreGroups": "gate07-screenshot-6-aws-identity-store-groups.jpg (IAM Identity Center Groups: Admins None, ReadOnly None, Operators 2 users, AWS_SCIM_Gate06 1 user). Captured in the AWS console by the user's session.",
+        "7_AwsOperatorsMembership": "gate07-screenshot-7-aws-operators-membership.jpg (AWS_Balerica_Operators users: scimtest-gate06 and TIQS-DevSecOps-AWS, both Enabled). Captured in the AWS console by the user's session.",
+        "8_AwsCliVerification": "gate07-screenshot-8-aws-cli-verification.png (terminal: aws identitystore list-group-memberships for AWS_Balerica_Operators, output lists 749824a8-… (TIQS) and f448d428-… (scimtest-gate06))."
+    },
+    "NoAwsPermissionsAssigned": "Confirmed: no permission sets or account assignments created in Gate 07.",
+    "Criteria": {
+        "Gate06ScimHealthy":"Gate 06 SCIM remains healthy (sync cycles complete)",
+        "ReadOnlyExistsEntra": "PASS",
+        "OperatorsExistsEntra": "PASS",
+        "AdminsExistsEntra": "PASS",
+        "GroupObjectIdsRecorded": "PASS",
+        "TestUserDirectMemberOperators": "PASS (scimtest-gate06)",
+        "TestUserNotAdmins": "PASS",
+        "TestUserNotInitiallyReadOnly": "PASS",
+        "AllThreeGroupsAssignedToApp": "PASS",
+        "DirectAssignmentRemoved": "PASS (TIQS direct assignment removed)",
+        "SamlSucceedsThroughGroupAssignment": "PASS (TIQS portal sign-in, step 19)",
+        "ScimCreatesReadOnlyInAws": "PASS",
+        "ScimCreatesOperatorsInAws": "PASS",
+        "ScimCreatesAdminsInAws": "PASS",
+        "TestUserInAwsOperators": "PASS (scimtest-gate06)",
+        "TestUserNotInAwsAdmins": "PASS",
+        "TestUserNotInAwsReadOnly": "PASS",
+        "ProvisioningLogsSuccess": "PASS. Operators Update entries with Status Success at 8:30 PM, 8:49 PM, and during the Part 9 removal/restore; ReadOnly and Admins Create Success at 8:30 PM.",
+        "StudentUnderstandsNotYetAuthorization": "PASS (student written explanation). Group existence is confirmed in AWS and scimtest-gate06 signs in, but the portal shows zero accounts because no account assignment or permission set exists yet; Gate 09 adds them.",
+        "StudentUnderstandsEntraSourceOfTruth": "PASS (student written explanation). Membership changes are made in Entra; SCIM syncs them; the AWS identity store was checked to match (Part 9 removal and restore).",
+        "StudentUnderstandsDirectVsNested": "PASS (student written explanation). scimtest-gate06 is a direct Operators member (screenshot 2); a nested-only membership would not be followed by Entra provisioning."
+    },
+    "OverallStatus": "Gate 07 complete. All success criteria met; student explanations recorded; Part 9 optional test complete; all eight screenshots captured in evidence/gate07."
+}

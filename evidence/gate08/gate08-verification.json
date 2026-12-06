@@ -1,0 +1,205 @@
+{
+    "AwsAccountId": "############",
+    "AwsRegion": "us-east-1",
+    "CanonicalTags": {
+        "Project": "BalericaBank",
+        "Environment": "SEIR",
+        "Application": "BalericaLegacyBank"
+    },
+    "PrimaryResource": {
+        "Name": "BALBANK-APP01",
+        "InstanceId": "i-0bc02a010860d4064",
+        "State": "running",
+        "Type": "t3.medium",
+        "TagsBefore": "Name, Project, Environment, Application already present (verified with describe-tags)",
+        "TagsAfter": "Project=BalericaBank, Environment=SEIR, Application=BalericaLegacyBank",
+        "Change": "No change needed; tags already matched the canonical values"
+    },
+    "AttachedVolumes": {
+        "Volumes": [
+            {
+                "VolumeId": "vol-01de19f89a3ad19a5",
+                "TagsBefore": "none",
+                "Action": "Tagged with the three canonical tags (create-tags)",
+                "Verified": "describe-tags shows all three tags"
+            }
+        ]
+    },
+    "NetworkResources": {
+        "Dedicated": [
+            {
+                "Type": "VPC",
+                "Name": "balerica-vpc",
+                "Id": "vpc-048e1a2ca56bf9993",
+                "Cidr": "10.20.0.0/16",
+                "Reason": "Only Balerica resources were found in the VPC: BALBANK-APP01, its NAT gateway (nat-0921ae8114e5694b9), and the network interfaces of the Balerica Managed AD directory (d-9066698a92)",
+                "Action": "Tagged with the three canonical tags",
+                "Verified": "describe-tags shows all three tags"
+            },
+            {
+                "Type": "Subnet",
+                "Name": "balerica-private1-a",
+                "Id": "subnet-094f88fb476fe9d57",
+                "Cidr": "10.20.11.0/24",
+                "AvailabilityZone": "us-east-1a",
+                "Reason": "Hosts BALBANK-APP01 and a directory network interface",
+                "Action": "Tagged with the three canonical tags",
+                "Verified": "describe-tags shows all three tags"
+            },
+            {
+                "Type": "SecurityGroup",
+                "Name": "balerica-web-sg",
+                "Id": "sg-0c34a64467f178623",
+                "Reason": "Its only attached network interface is BALBANK-APP01's",
+                "Action": "Tagged with the three canonical tags",
+                "Verified": "describe-tags shows all three tags"
+            }
+        ],
+        "DedicatedSubnetsAddedAfterReview": [
+            {
+                "Type": "Subnet",
+                "Name": "balerica-public-a",
+                "Id": "subnet-084c468610d8844bd",
+                "Reason": "Hosts the VPC's only NAT gateway. All 9 subnets in the VPC are Balerica-named; no other workload found.",
+                "Action": "Tagged with the three canonical tags (user approval, applied from the user's shell)",
+                "Verified": "gate08-subnet-tags.txt"
+            },
+            {
+                "Type": "Subnet",
+                "Name": "balerica-private1-b",
+                "Id": "subnet-0db59c2273c779a34",
+                "Reason": "Shares a route table with balerica-private1-a and holds the Balerica directory's network interface",
+                "Action": "Tagged with the three canonical tags (user approval, applied from the user's shell)",
+                "Verified": "gate08-subnet-tags.txt"
+            }
+        ],
+        "NotTagged": [
+            {
+                "Type": "SecurityGroup",
+                "Name": "default (VPC default)",
+                "Reason": "AWS-created default group for the VPC, not Balerica-owned"
+            },
+            {
+                "Type": "SecurityGroup",
+                "Name": "d-9066698a92_controllers",
+                "Reason": "Created by AWS Managed Microsoft AD, not Balerica-owned. The directory itself is Balerica infrastructure, but the group is AWS-managed."
+            }
+        ]
+    },
+    "ControlResource": {
+        "Name": "NOT-BALERICA-TEST01",
+        "InstanceId": "i-0551bab917bf5f951",
+        "Option": "B (created; no safe existing control resource in the account)",
+        "InstanceType": "t3.micro",
+        "Image": "ami-0ba6f88277b01a779 (Amazon Linux 2023, latest found)",
+        "SubnetId": "subnet-094f88fb476fe9d57",
+        "VpcId": "vpc-048e1a2ca56bf9993",
+        "SecurityGroup": "sg-0ff61ea0d843095d4 (VPC default group)",
+        "PublicIp": "none (launched with --no-associate-public-ip-address)",
+        "State": "stopped",
+        "Tags": {
+            "Name": "NOT-BALERICA-TEST01",
+            "Project": "OtherProject",
+            "Environment": "SEIR",
+            "Application": "ControlResource"
+        },
+        "Caveat": "The control instance sits in the Balerica VPC and subnet. Gate 11 depends on its Project tag, not its network placement, so this is acceptable for the lab. Record it as a known difference from an isolated control."
+    },
+    "Inventory": {
+        "Method": "Read-only AWS queries in us-east-1 (Resource Groups Tagging API, EC2, S3, Lambda, Secrets Manager, RDS, DynamoDB)",
+        "EC2": {
+            "InstancesInAccount": 1,
+            "Note": "Only BALBANK-APP01 exists before the control instance was created"
+        },
+        "S3": {
+            "BucketsFound": 14,
+            "BalericaBuckets": 0,
+            "Action": "No buckets tagged. Unrelated buckets were not touched."
+        },
+        "Lambda": {
+            "FunctionsFound": 2,
+            "Names": [
+                "KinesisDataGeneratorCognitoSetup",
+                "tiqs-ec2-tagging-lambda"
+            ],
+            "BalericaFunctions": 0,
+            "Action": "None tagged"
+        },
+        "SecretsManager": {
+            "SecretsFound": 7,
+            "BalericaSecrets": 0,
+            "Note": "Metadata only. No secret values were read or printed. Secrets not tagged because none were confirmed as Balerica-owned.",
+            "Action": "None tagged"
+        },
+        "RDS": {
+            "InstancesFound": 0,
+            "Action": "None"
+        },
+        "DynamoDB": {
+            "TablesFound": 0,
+            "Action": "None"
+        },
+        "TaggingApiBeforeControlTagging": {
+            "Query": "Project=BalericaBank and Environment=SEIR",
+            "Results": [
+                "arn:aws:ec2:us-east-1:############:instance/i-072afff4a0948f2d7",
+                "arn:aws:ec2:us-east-1:############:instance/i-0bc02a010860d4064",
+                "arn:aws:ec2:us-east-1:############:vpc/vpc-048e1a2ca56bf9993",
+                "arn:aws:ec2:us-east-1:############:subnet/subnet-094f88fb476fe9d57",
+                "arn:aws:ec2:us-east-1:############:security-group/sg-0c34a64467f178623",
+                "arn:aws:ec2:us-east-1:############:volume/vol-01de19f89a3ad19a5"
+            ]
+        },
+        "StaleEntry": {
+            "Id": "i-072afff4a0948f2d7",
+            "Status": "Terminated (EC2 returns Reservations: [] with exit=0)",
+            "TaggingApiStillLists": true,
+            "Treatment": "Counted as a stale tagging-API entry, not a live Balerica resource. The Tagging API keeps the old tags after termination; no action taken.",
+            "Evidence": "gate08-terminated-instance-check.txt"
+        },
+        "LiveBalericaResourceCount": 7
+    },
+    "Screenshots": {
+        "1_BalbankApp01Tags": "gate08-screenshot-1-balbank-app01-tags.png (cropped from the terminal capture)",
+        "2_ControlResourceTags": "gate08-control-resource-tags.txt (describe-tags text output; shows Name, Project=OtherProject, Environment=SEIR, Application=ControlResource)",
+        "3_CliPositiveResource": "gate08-screenshot-3-cli-positive-resource.png (cropped from the terminal capture)",
+        "4_CliNegativeResource": "gate08-screenshot-4-cli-negative-resource.png (cropped from the terminal capture)",
+        "5_BalericaInventory": "gate08-screenshot-5-inventory.png (Tagging API output; the terminated instance appears in the list)",
+        "5b_TerminatedInstanceCheck": "gate08-terminated-instance-check.txt (text output, not a screenshot)"
+    },
+    "Criteria": {
+        "AwsAuthenticationWorks": "PASS (STS and EC2 queries succeeded from the user's profile)",
+        "BalbankApp01Located": "PASS (i-0bc02a010860d4064)",
+        "BalbankApp01ProjectTag": "PASS",
+        "BalbankApp01EnvironmentTag": "PASS",
+        "BalbankApp01ApplicationTag": "PASS",
+        "AttachedEbsVolumesTagged": "PASS (vol-01de19f89a3ad19a5)",
+        "DedicatedNetworkResourcesIdentified": "PASS (balerica-vpc, balerica-private1-a, balerica-web-sg)",
+        "SharedResourcesNotFalselyLabeled": "PASS (default SG, directory SG, and the two unreviewed subnets were not tagged)",
+        "DatabaseResourcesInventoried": "PASS (RDS 0, DynamoDB 0). The lab includes no database; the instructor confirmed this, so no EC2-hosted database check is required.",
+        "S3ResourcesInventoried": "PASS (14 buckets, 0 Balerica)",
+        "LambdaResourcesInventoried": "PASS (2 functions, 0 Balerica)",
+        "SecretsManagerResourcesInventoried": "PASS (7 secrets, 0 Balerica; metadata only)",
+        "ApplicableResourcesConsistentlyTagged": "PASS (all identified dedicated resources carry the three canonical tags)",
+        "ControlResourceExists": "PASS (i-0551bab917bf5f951, NOT-BALERICA-TEST01)",
+        "ControlProjectTagOtherProject": "PASS",
+        "ControlDistinguishableFromBalerica": "PASS (Project=OtherProject; Application=ControlResource)",
+        "StudentUnderstandsTagsDoNotCreatePermissions": "PASS (student written explanation, see StudentExplanations.TagsAndPermissions)",
+        "StudentUnderstandsNotAllApisSupportTagConditions": "PASS (student written explanation, see StudentExplanations.TagConditionsAndApis)",
+        "StudentUnderstandsAuthorizationTagsProtected": "PASS (student written explanation, see StudentExplanations.ProtectingAuthorizationTags)",
+        "BalericaResourceInventoryRecorded": "PASS (this file; live count 5; 1 stale entry)"
+    },
+    "StudentExplanations": {
+        "TagsAndPermissions": "Tags and permissions. In Gate 09, the AWS account assignment gives AWS_Balerica_Operators access to the account through the BalericaBank-Operator permission set. The policy allows Operators to start or stop instances that have both Project=BalericaBank and Environment=SEIR, like BALBANK-APP01.",
+        "TagConditionsAndApis": "Tag conditions and APIs. StartInstances and StopInstances can check an instance's tags, while DescribeInstances requires Resource: \"*\". That's why an Operator can see NOT-BALERICA-TEST01 in the list and still be denied when trying to start or stop it. Its Project=OtherProject tag falls outside the policy's allowed scope.",
+        "ProtectingAuthorizationTags": "Protecting authorization tags. I'd leave CreateTags and DeleteTags out of BalericaBank-Operator because the policy checks the instance's current tags. If an Operator could change the control instance's Project tag to BalericaBank, it would meet both tag conditions because it already has Environment=SEIR.",
+        "Note": "Submitted text contained a trailing citation label ('Service Authorization Reference') that was not recorded."
+    },
+    "OpenItems": [],
+    "PostCloseCheck": {
+        "Date": "12/3/2026",
+        "Method": "Read-only Resource Groups Tagging API query, Project=BalericaBank",
+        "Result": "7 ARNs, all live: BALBANK-APP01, vol-01de19f89a3ad19a5, vpc-048e1a2ca56bf9993, subnet-094f88fb476fe9d57, subnet-084c468610d8844bd, subnet-0db59c2273c779a34, sg-0c34a64467f178623. The terminated instance i-072afff4a0948f2d7 is no longer listed; AWS purged its stale entry."
+    },
+    "OverallStatus": "Gate 08 complete. All success criteria met: tagging, inventory, control resource, subnet tagging, screenshots, terminated-instance check, control tags, and three student explanations. No open items."
+}

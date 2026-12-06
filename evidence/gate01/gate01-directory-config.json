@@ -1,0 +1,22 @@
+{
+    "DirectoryId": "d-906666716d",
+    "Name": "corp.balericabank.com",
+    "ShortName": "BALBANK",
+    "Edition": "Standard",
+    "Stage": "Active",
+    "VpcId": "vpc-048e1a2ca56bf9993",
+    "SubnetIds": [
+        "subnet-094f88fb476fe9d57",
+        "subnet-0db59c2273c779a34"
+    ],
+    "AvailabilityZones": [
+        "us-east-1a",
+        "us-east-1b"
+    ],
+    "DnsServers": [
+        "10.20.11.132",
+        "10.20.12.160"
+    ],
+    "Region": "us-east-1",
+    "AccountId": "############"
+}

@@ -1,0 +1,16 @@
+[
+    {
+        "ENI": "eni-0a83657dd919b3081",
+        "PrivateIP": "10.20.11.132",
+        "Subnet": "subnet-094f88fb476fe9d57",
+        "AZ": "us-east-1a",
+        "Description": "AWS created network interface for directory d-906666716d"
+    },
+    {
+        "ENI": "eni-03ceac166dc86a406",
+        "PrivateIP": "10.20.12.160",
+        "Subnet": "subnet-0db59c2273c779a34",
+        "AZ": "us-east-1b",
+        "Description": "AWS created network interface for directory d-906666716d"
+    }
+]

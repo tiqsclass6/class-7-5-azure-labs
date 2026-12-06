@@ -1,0 +1,17 @@
+Gate 08 - Terminated instance check (i-072afff4a0948f2d7)
+
+Command:
+aws ec2 describe-instances \
+    --region "$AWS_REGION" \
+    --instance-ids i-072afff4a0948f2d7 \
+    --output json; echo "exit=$?"
+
+Output:
+{
+    "Reservations": []
+}
+
+exit=0
+
+Result: EC2 returns no instance for i-072afff4a0948f2d7. The instance is absent.
+Note: the Resource Groups Tagging API still lists this ARN with the old Balerica tags (Project=BalericaBank, Environment=SEIR, Application=BalericaLegacyBank, Name=BALBANK-APP01). Count it as a stale tagging-API entry, not a live Balerica resource.

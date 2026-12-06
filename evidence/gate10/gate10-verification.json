@@ -1,0 +1,61 @@
+{
+    "Gate": "Gate 10 - Positive authorization test (scimtest-gate06, per user instruction)",
+    "Date": "2026-12-03",
+    "AwsAccountId": "############ (masked in text evidence)",
+    "AwsRegion": "us-east-1",
+    "TestUser": "scimtest-gate06@theinternationalquietstorm.com",
+    "Profile": "balerica-operator (renamed from BalericaBank-Operator-############; backup at ~/.aws/config.bak-gate10)",
+    "Instance": {
+        "Name": "BALBANK-APP01",
+        "InstanceId": "i-0bc02a010860d4064",
+        "PrivateIp": "10.20.11.30"
+    },
+    "Criteria": {
+        "EntraOperatorsMembership": "PASS (az ad group member list: scimtest-gate06 direct member)",
+        "AwsIdentityStoreMembership": "PASS (scimtest-gate06 in AWS_Balerica_Operators)",
+        "AccountVisibleInPortal": "PASS (screenshot 2)",
+        "PermissionSetVisibleInPortal": "PASS (screenshot 2)",
+        "CliProfileConfigured": "PASS (balerica-operator)",
+        "FederatedCliIdentity": "PASS (assumed-role AWSReservedSSO_BalericaBank-Operator_bb70100d7c1eb7dd)",
+        "InstanceDiscovered": "PASS (running, Name=BALBANK-APP01)",
+        "DryRunStop": "PASS (DryRunOperation)",
+        "DryRunStart": "PASS (DryRunOperation)",
+        "DryRunReboot": "PASS (DryRunOperation)",
+        "ControlDeniedOnStop": "PASS (UnauthorizedOperation on NOT-BALERICA-TEST01, dry-run only)",
+        "StopSucceeded": "PASS (running -> stopping -> stopped)",
+        "StartSucceeded": "PASS (stopped -> pending -> running)",
+        "SsmOnline": "PASS (PingStatus Online; read with the admin profile)",
+        "TagsSurvivedRestart": "PASS (Project=BalericaBank, Environment=SEIR, Application=BalericaLegacyBank, Name)",
+        "WindowsDomainHealth": "PASS (secure channel True; NERR_Success; PartOfDomain True)",
+        "BalericaBankTagPresent": "PASS (screenshot 10)",
+        "InstanceReachesStopped": "PASS (screenshot 6b; stop re-run for evidence, instance restarted to running at 10.20.11.30)"
+    },
+    "Screenshots": {
+        "1_EntraOperatorsMembership": "gate10-screenshot-1-entra-operators-membership.png (terminal, redacted)",
+        "2_AwsAccessPortal": "gate10-screenshot-2-aws-access-portal.png (redacted)",
+        "3_FederatedCliIdentity": "gate10-screenshot-3-federated-cli-identity.png (terminal, account ID masked); gate10-screenshot-3-console-federated-identity.png (console, redacted)",
+        "4_Discovery": "gate10-screenshot-4-discovery.png (terminal, corrected query showing Name=BALBANK-APP01)",
+        "5_DryRun": "gate10-screenshot-5-dry-run.png (terminal: start, reboot dry-runs and the control denial; account ID masked)",
+        "6_Stop": "gate10-screenshot-6-stop.png (terminal, redacted)",
+        "7_Start": "gate10-screenshot-7-start.png (terminal, redacted)",
+        "8_SsmHealth": "gate10-screenshot-8-ssm-health.png (terminal, redacted)",
+        "9_DomainHealth": "gate10-screenshot-9-domain-health.png (terminal, redacted)",
+        "10_Tags": "gate10-screenshot-10-tags.png (terminal, prompt masked; Application, Environment=SEIR, Name, Project=BalericaBank)",
+        "6b_StoppedState": "gate10-screenshot-6b-stopped-state.png (terminal, prompt masked; describe-instances shows stopped)"
+    },
+    "RebootEvidence": {
+        "Source": "CloudTrail lookup-events EventName=RebootInstances (default profile, read-only)",
+        "Events": [
+            "2026-12-03T23:15:49-08:00 scimtest-gate06 RebootInstances i-0bc02a010860d4064 (earlier run; before the stop/start)",
+            "2026-12-03T23:56:06-08:00 scimtest-gate06 RebootInstances i-0bc02a010860d4064 (after the start; matches the reboot command in the terminal image)"
+        ],
+        "Note": "A separate RebootInstances at 2026-12-03T18:56:42-08:00 by AWSCLI targeted i-0dd8d686501a57663, which is not a Balerica resource in the Gate 08 inventory. Not investigated or changed."
+    },
+    "OpenItems": [
+        "Remove the test user app and group assignments after the test, if the instructor requires it. Not done."
+    ],
+    "OverallStatus": "Gate 10 technical checks pass with image evidence, including the stopped state. Pending: the authentication-vs-authorization explanation (student) and the optional cleanup decision.",
+    "StopStartRerun": {
+        "Note": "Second stop/start of BALBANK-APP01 run at user request to capture the stopped state. Stop, wait, describe showed stopped; start, wait, describe showed running at 10.20.11.30."
+    }
+}

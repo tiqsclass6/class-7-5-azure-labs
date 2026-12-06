@@ -1,0 +1,30 @@
+Gate 08 - Subnet tagging (dedicated Balerica subnets)
+
+Basis: all 9 subnets in vpc-048e1a2ca56bf9993 are named balerica-*. The VPC's only NAT gateway (nat-0921ae8114e5694b9) sits in balerica-public-a. balerica-private1-b shares a route table with the app subnet and holds the Balerica directory's network interface. No other workload was found in the VPC.
+
+Commands (run from the user's shell):
+aws ec2 create-tags \
+    --region "$AWS_REGION" \
+    --resources subnet-084c468610d8844bd subnet-0db59c2273c779a34 \
+    --tags \
+        Key=Project,Value=BalericaBank \
+        Key=Environment,Value=SEIR \
+        Key=Application,Value=BalericaLegacyBank
+
+Verification output:
+--------------------------------------------------------------------
+|                           DescribeTags                           |
++---------------------------+--------------+-----------------------+
+|            ID             |     Key      |         Value         |
++---------------------------+--------------+-----------------------+
+|  subnet-084c468610d8844bd |  Application |  BalericaLegacyBank   |
+|  subnet-084c468610d8844bd |  Environment |  SEIR                 |
+|  subnet-084c468610d8844bd |  Name        |  balerica-public-a    |
+|  subnet-084c468610d8844bd |  Project     |  BalericaBank         |
+|  subnet-0db59c2273c779a34 |  Application |  BalericaLegacyBank   |
+|  subnet-0db59c2273c779a34 |  Environment |  SEIR                 |
+|  subnet-0db59c2273c779a34 |  Name        |  balerica-private1-b  |
+|  subnet-0db59c2273c779a34 |  Project     |  BalericaBank         |
++---------------------------+--------------+-----------------------+
+
+Note: an earlier tagging attempt through the AWS MCP tool failed with UnauthorizedOperation. That role (claude-mcp-readonly) is read-only. The tags above were applied from the user's shell.

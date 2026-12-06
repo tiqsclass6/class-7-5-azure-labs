@@ -1,0 +1,59 @@
+{
+    "Gate": "Gate 11 - Negative authorization test (deny access to non-Balerica resource)",
+    "Date": "2026-12-04",
+    "AwsAccountId": "############ (masked in text evidence)",
+    "AwsRegion": "us-east-1",
+    "TestUser": "scimtest-gate06@theinternationalquietstorm.com (per user decision, same user as Gate 10)",
+    "Profile": "balerica-operator",
+    "Identity": "AWSReservedSSO_BalericaBank-Operator_bb70100d7c1eb7dd (confirmed with sts get-caller-identity)",
+    "Resources": {
+        "Positive": {
+            "Name": "BALBANK-APP01",
+            "InstanceId": "i-0bc02a010860d4064",
+            "Tags": "Project=BalericaBank, Environment=SEIR",
+            "StateAtTest": "running"
+        },
+        "Negative": {
+            "Name": "NOT-BALERICA-TEST01",
+            "InstanceId": "i-0551bab917bf5f951",
+            "Tags": "Project=OtherProject, Environment=SEIR, Application=ControlResource",
+            "StateAtTest": "stopped"
+        }
+    },
+    "Results": {
+        "Discovery": "Both instances visible to the Operator (describe-instances)",
+        "NegativeDryRunStart": "UnauthorizedOperation",
+        "NegativeDryRunStop": "UnauthorizedOperation",
+        "NegativeDryRunReboot": "UnauthorizedOperation",
+        "NegativeDryRunTerminate": "UnauthorizedOperation",
+        "NegativeDryRunCreateTags": "UnauthorizedOperation (Project=BalericaBank on control)",
+        "NegativeDryRunDeleteTags": "UnauthorizedOperation (Project on control)",
+        "ControlUnchanged": "Stopped; tags still Application=ControlResource, Environment=SEIR, Name=NOT-BALERICA-TEST01, Project=OtherProject",
+        "RealDenialAttempt": "PERFORMED. aws ec2 stop-instances (no dry-run) on NOT-BALERICA-TEST01 returned UnauthorizedOperation: no identity-based policy allows ec2:StopInstances. Control state afterward: stopped (unchanged).",
+        "BalbankHealthy": "running at 10.20.11.30; tags present (verified earlier this session)"
+    },
+    "Criteria": {
+        "SameIdentityAsGate10": "PASS",
+        "AuthenticationStillWorks": "PASS (sts get-caller-identity returned the Operator role)",
+        "BothResourcesVisible": "PASS",
+        "PositiveControlStillAllowed": "PASS (Gate 10 dry-run DryRunOperation; BALBANK-APP01 running)",
+        "NegativeStartDenied": "PASS (dry-run UnauthorizedOperation)",
+        "NegativeStopDenied": "PASS (dry-run UnauthorizedOperation)",
+        "NegativeRebootDenied": "PASS (dry-run UnauthorizedOperation)",
+        "NegativeTerminateDenied": "PASS (dry-run UnauthorizedOperation)",
+        "NegativeTagChangeDenied": "PASS (create-tags and delete-tags dry-runs UnauthorizedOperation)",
+        "ControlResourceUnchanged": "PASS",
+        "StudentExplainsImplicitDeny": "PENDING (student explanation not yet recorded)",
+        "ScreenshotEvidence": "PASS (images saved)"
+    },
+    "Screenshots": {
+        "DryRunDenials": "gate11-denials-dryrun.png (terminal: start, stop, reboot, terminate, create-tags, delete-tags dry-runs and their UnauthorizedOperation results; account ID masked)",
+        "RealStopDenial": "gate11-stop-denial-real.png (terminal: real stop-instances on NOT-BALERICA-TEST01 returned UnauthorizedOperation; control still stopped; account ID and prompt masked)",
+        "TextTranscript": "gate11-denial-transcript.txt (text record of the same results)"
+    },
+    "OpenItems": [
+        "Student explanation of implicit deny (PENDING).",
+        "Screenshots of the denial dry-runs, if required."
+    ],
+    "OverallStatus": "Gate 11 technical checks PASS. Pending: the student explanation. Screenshots only if the instructor requires them."
+}

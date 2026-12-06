@@ -1,0 +1,106 @@
+{
+    "EntraTenantId": "<tenant-id>",
+    "EnterpriseApplicationName": "AWS IAM Identity Center (successor to AWS Single Sign-On)",
+    "EnterpriseApplicationAppId": "2076e533-0d7d-4374-b469-c5ce94d4c0a8",
+    "EnterpriseApplicationObjectId": "22702b9f-ffca-431c-a7f9-d652b91fad28",
+    "AwsIdentityCenterInstanceArn": "arn:aws:sso:::instance/ssoins-72231b8c4b499783",
+    "AwsIdentityStoreId": "d-9066667cd0",
+    "TestUserUpn": "chewbacca@TheoWAFUniversity.onmicrosoft.com",
+    "TestUserEntraObjectId": "9faf32a3-9d0d-4d0b-b0a6-dcfc42715a48",
+    "TestUserEntraType": "Member",
+    "TestUserAwsUserId": "44788478-d041-7080-f9a6-b49c69e956bc",
+    "IdentityCenterUsername": "chewbacca@TheoWAFUniversity.onmicrosoft.com",
+    "NameIdMatchesUsername": true,
+    "EntraAssignmentToApp": "Chewbacca Test (assigned, Part 1 Step 3)",
+    "AwsIdentitySourceBefore": "Identity Center directory",
+    "AwsIdentitySourceAfter": "External identity provider (Microsoft Entra ID)",
+    "AwsIdentitySourceChangedAt": "2026-11-28 (wizard confirmed with ACCEPT)",
+    "ProvisioningMethod": "Manual (SCIM not enabled until Gate 06)",
+    "SamlSignOnMode": "saml",
+    "SamlIdentifier": "https://us-east-1.signin.aws.amazon.com/platform/saml/d-9066667cd0",
+    "SamlReplyUrls": [
+        "https://us-east-1.signin.aws/platform/saml/acs/4941442dde1ecdb3-82a2-4ecd-9fe0-437f9fa90dc4",
+        "https://us-east-1.sso.signin.aws/platform/saml/acs/4941442dde1ecdb3-82a2-4ecd-9fe0-437f9fa90dc4"
+    ],
+    "SamlSignOnUrl": "https://ssoins-72231b8c4b499783.portal.us-east-1.app.aws",
+    "EntraSigningCertThumbprint": "33738D871F10230F7FC6AF2DDD09C6CC8314EE68",
+    "SpMetadataFile": "2026-10-28_15-023_d-9066667cd0_dualstack_sp_saml_metadata.xml",
+    "IdpMetadataFile": "AWS IAM Identity Center (successor to AWS Single Sign-On).xml",
+    "SamlTestResult": "Success",
+    "EntraSignInLog": {
+        "Date": "11/28/2026 3:52:05 PM (local, PST)",
+        "RequestId": "d3576c95-4773-4fb0-b915-401a96940500",
+        "Status": "Success",
+        "Application": "AWS IAM Identity Center (successor to AWS Single Sign-On)",
+        "AuthenticationRequirement": "Multifactor authentication",
+        "UserType": "Member"
+    },
+    "AwsPortalResult": "Signed in as Chewbacca; zero AWS accounts (expected at Gate 05)",
+    "ExplainSamlAuthenticationVsAwsAuthorization": "SAML answers who the user is: Entra proved the user's identity and sent a signed assertion to AWS. Authorization answers what the user may do in AWS, which is decided by permission sets and account assignments. Gate 05 proves authentication only. The successful login with zero accounts shows the user was authenticated but not authorized to any resource. Entra assignment to the app controls who may use the SAML application, not which AWS resources they can operate.",
+    "Part20Gate02Regression": "Test-ComputerSecureChannel = True on BALBANK-APP01 (i-072afff4a0948f2d7)",
+    "Notes": [
+        "Graph auditLogs/signIns did not return the test user's entries. The Entra portal sign-in log is the record of truth for this gate.",
+        "Passkey attempts earlier that day hit AWS's own sign-in page, before the redirect to Entra was working. The successful login followed a password reset on the test user.",
+        "Admin account TIQS-DevSecOps has Global Administrator and was used to run the Gate 05 configuration steps."
+    ],
+    "EvidenceFiles": [
+        "gate05-screenshot-6-aws-portal-authenticated.png",
+        "gate05-screenshot-7-entra-signin-basic-info.png",
+        "gate05-screenshot-7b-entra-signin-app-details.png",
+        "gate05-screenshot-7c-entra-signin-user-agent.png",
+        "gate05-part20-balbank-app01-secure-channel.png"
+    ],
+    "Rebuild_2026_12_04": {
+        "Note": "Original entries above are the first run (test user chewbacca, app 22702b9f, instance i-072afff4a0948f2d7), now removed. This section records the Gate 05 pass on the rebuilt lab.",
+        "EntraTenantId": "<tenant-id>",
+        "EnterpriseApplicationName": "AWS IAM Identity Center (successor to AWS Single Sign-On)",
+        "EnterpriseApplicationAppId": "f60bd432-4755-48dd-9f20-e95d6f508ed5",
+        "EnterpriseApplicationObjectId": "0a1feda7-8bb1-4839-bc86-3ab44e7ff1de",
+        "EnterpriseApplicationCreatedFrom": "Gallery template 21ed01d2-ec13-4e9e-86c1-cd546719ebc4 (recreated 2026-12-03/04)",
+        "AwsIdentityCenterInstanceArn": "arn:aws:sso:::instance/ssoins-72231b8c4b499783",
+        "AwsIdentityStoreId": "d-9066667cd0",
+        "TestUserUpn": "TIQS-DevSecOps-AWS@theinternationalquietstorm.com",
+        "TestUserEntraObjectId": "eeade127-1fd4-4337-b8c6-c3c6a568178b",
+        "TestUserEntraType": "Member",
+        "TestUserAwsUserId": "749824a8-a041-702b-da68-c8e54edcbaed",
+        "IdentityCenterUsername": "TIQS-DevSecOps-AWS@theinternationalquietstorm.com",
+        "NameIdMatchesUsername": true,
+        "EntraAssignmentToApp": "TIQS assigned directly to the new app (on-demand provisioning used in Gate 06)",
+        "AwsIdentitySourceCurrent": "External identity provider (Microsoft Entra ID)",
+        "ProvisioningMethod": "SCIM enabled for Gate 06 (see Gate 06 record). The Gate 05 criterion 'Provisioning remains manual' does not apply after Gate 06 was enabled.",
+        "SamlSignOnMode": "saml",
+        "SamlIdentifier": "https://us-east-1.signin.aws.amazon.com/platform/saml/d-9066667cd0",
+        "SamlReplyUrls": [
+            "https://us-east-1.sso.signin.aws/platform/saml/acs/4941442dde1ecdb3-82a2-4ecd-9fe0-437f9fa90dc4",
+            "https://us-east-1.signin.aws/platform/saml/acs/4941442dde1ecdb3-82a2-4ecd-9fe0-437f9fa90dc4"
+        ],
+        "SamlSignOnUrl": "Blank (IdP-initiated; the AWS access portal URL is used as the start point)",
+        "AwsAccessPortalUrls": {
+            "DualStack": "https://ssoins-72231b8c4b499783.portal.us-east-1.app.aws",
+            "IPv4Only": "https://d-9066667cd0.awsapps.com/start"
+        },
+        "EntraSigningCertThumbprint": "2CB1C4F3C41A5866E50D2E63582264CFB6878035 (expires 2029-12-03)",
+        "SamlTestResult": "Success",
+        "EntraSignInLog": {
+            "Date": "2026-12-04T02:31:41Z (UTC)",
+            "RequestId": "Partially visible in screenshot (5a96aa59-3b...). Full ID not captured.",
+            "Status": "Success",
+            "Application": "AWS IAM Identity Center (successor to AWS Single Sign-On)",
+            "UserPrincipalName": "tiqs-devsecops-aws@th..."
+        },
+        "AwsPortalResult": "Signed in as TIQS; zero AWS accounts (expected at Gate 05)",
+        "Screenshots": {
+            "1_AwsWizardServiceProviderMetadata": "gate05-rebuild-screenshot-1-aws-sp-metadata.png (IPv4-only tab, sign-in URL, ACS URL, issuer URL)",
+            "2_EntraBasicSamlConfiguration": "gate05-rebuild-screenshot-2-3-entra-basic-saml-and-claims.jpg",
+            "3_EntraAttributesAndClaims": "Same file as 2. Unique User Identifier and NameID map to user.userprincipalname.",
+            "4_EntraFederationMetadataXml": "gate05-rebuild-screenshot-4-entra-federation-metadata.jpg",
+            "5_AwsIdentitySource": "gate05-rebuild-screenshot-5-aws-identity-source.jpg (External identity provider)",
+            "6_AwsPortalAuthenticated": "gate05-rebuild-screenshot-6-aws-portal-tiqs.png (signed in as TIQS, zero accounts)",
+            "7_EntraSignInLog": "gate05-rebuild-screenshot-7-entra-signin-log.jpg (TIQS sign-in, Success)"
+        },
+        "Gate02Regression_NewInstance": "nltest /sc_verify:corp.balericabank.com on i-0bc02a010860d4064 returned NERR_Success for the trusted DC connection and the trust verification.",
+        "TiqsAdminRoles": "TIQS holds Cloud Application Administrator and AI Administrator. Remove the app assignment after Gate 06 testing.",
+        "ExplainSamlAuthenticationVsAwsAuthorization": "SAML answers who the user is. Entra authenticated TIQS and sent a signed assertion to AWS. The zero-account portal result shows authentication without any AWS authorization. Permission sets and account assignments decide what TIQS may do in AWS.",
+        "Result": "PASS (authentication only). All seven screenshots are in this folder with the gate05-rebuild- prefix. The earlier unprefixed files are from the original run and are kept as history."
+    }
+}

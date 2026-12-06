@@ -1,0 +1,22 @@
+{
+    "Region": "us-east-1",
+    "AccountId": "############",
+    "OrganizationId": "o-ds6qnkasew",
+    "ManagementAccountId": "############",
+    "OrganizationFeatureSet": "ALL",
+    "InstanceType": "Organization instance",
+    "InstanceArn": "arn:aws:sso:::instance/ssoins-72231b8c4b499783",
+    "IdentityStoreId": "d-9066667cd0",
+    "OwnerAccountId": "############",
+    "Status": "ACTIVE",
+    "PrimaryRegion": "us-east-1",
+    "PermissionSetsEnabled": true,
+    "EncryptionAtRest": "AWS owned key",
+    "IdentitySource": "Identity Center directory",
+    "ProvisioningMethod": "Direct",
+    "AuthenticationMethod": "Password",
+    "AccessPortalUrlIPv4": "https://d-9066667cd0.awsapps.com/start",
+    "AccessPortalUrlDualStack": "https://ssoins-72231b8c4b499783.portal.us-east-1.app.aws",
+    "IssuerUrl": "https://identitycenter.amazonaws.com/ssoins-72231b8c4b499783",
+    "NotesOnIdentityStoreId": "Identity Store ID (d-9066667cd0) is distinct from the Managed AD Directory ID (d-906666716d)."
+}

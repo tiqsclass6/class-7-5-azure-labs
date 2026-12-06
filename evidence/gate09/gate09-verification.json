@@ -1,0 +1,101 @@
+{
+    "AwsAccountId": "############",
+    "AwsRegion": "us-east-1",
+    "SsoInstanceArn": "arn:aws:sso:::instance/ssoins-72231b8c4b499783",
+    "IdentityStoreId": "d-9066667cd0",
+    "PermissionSet": {
+        "Name": "BalericaBank-Operator",
+        "Arn": "arn:aws:sso:::permissionSet/ssoins-72231b8c4b499783/ps-72234a56fed61a62",
+        "SessionDuration": "PT1H",
+        "Description": "Operational access to tagged Balerica Bank SEIR resources",
+        "CreatedWith": "CLI (create-permission-set), user's shell"
+    },
+    "InlinePolicy": {
+        "File": "policies/balerica_operator_policy.json",
+        "Verified": "get-inline-policy-for-permission-set returned content matching the file",
+        "AllowEC2Discovery": "Describe actions on Resource *",
+        "OperateBalericaBankInstances": "Start, Stop, Reboot on instance/* only with aws:ResourceTag/Project=BalericaBank and aws:ResourceTag/Environment=SEIR",
+        "NotGranted": [
+            "ec2:TerminateInstances",
+            "ec2:CreateTags",
+            "ec2:DeleteTags",
+            "AdministratorAccess"
+        ]
+    },
+    "Assignment": {
+        "Principal": "AWS_Balerica_Operators",
+        "PrincipalId": "54e8f4a8-0051-70de-f85a-fe3911f8462b",
+        "PrincipalType": "GROUP",
+        "TargetAccount": "############",
+        "CreationStatus": "SUCCEEDED",
+        "Verified": "list-account-assignments shows the Operators group with the BalericaBank-Operator permission set"
+    },
+    "ProvisionedRole": {
+        "Name": "AWSReservedSSO_BalericaBank-Operator_bb70100d7c1eb7dd",
+        "Verified": "iam list-roles shows the role"
+    },
+    "ProvisioningStatus": {
+        "Status": "PROVISIONED (evidenced by the provisioned role; request history is empty)",
+        "Note": "list-permission-set-provisioning-status returns an empty list with and without the SUCCEEDED filter. AWS prunes old provisioning requests, so an empty list is not evidence of failure. The provisioned role exists, and the portal test confirms visibility."
+    },
+    "PortalTest": {
+        "TestUser": "scimtest-gate06@theinternationalquietstorm.com",
+        "Expected": "AWS Account appears with BalericaBank-Operator role",
+        "Status": "PASS (fresh InPrivate window; portal shows one account with BalericaBank-Operator)",
+        "Screenshot": "gate09-screenshot-8-aws-access-portal-scim-test-user.png (account ID, name, email, bookmarks blurred)",
+        "Note": "An earlier portal screenshot showed TIQS signed in. That session is not the designated test user and is not saved as evidence."
+    },
+    "Screenshots": {
+        "1_PermissionSet": "gate09-screenshot-1-permission-set.png (Chrome; Provisioned, 1 hour, no AWS managed policies; header blurred)",
+        "2_InlinePolicy": "gate09-screenshot-2-inline-policy.png (Chrome; discovery and operational statements with Project/Environment conditions; account ID blurred)",
+        "3_OperatorsGroupAssignment": "gate09-screenshot-3-operators-group-assignment.png (Chrome; AWS_Balerica_Operators to BalericaBank-Operator; name, ID, email blurred)",
+        "4_ProvisionedAccount": "gate09-screenshot-4-provisioned-account.png (Chrome; Up to date; account name, ID, email blurred)",
+        "5_CliDescribePermissionSet": "gate09-screenshot-5-cli-describe-permission-set.png (terminal screenshot; prompt masked)",
+        "6_CliAccountAssignments": "gate09-screenshot-6-cli-account-assignments.png (terminal screenshot; account ID and prompt masked)",
+        "7_AwsReservedSsoRole": "gate09-screenshot-7-awsreservedsso-role.png (Chrome; AWSReservedSSO_BalericaBank-Operator_bb70100d7c1eb7dd listed; account IDs in trust entities blurred; not edited)",
+        "8_AwsAccessPortal": "gate09-screenshot-8-aws-access-portal-scim-test-user.png (scimtest-gate06 portal view)"
+    },
+    "StudentExplanations": {
+        "EntraGroupPermissionSetIamRole": "Entra group, permission set, and IAM role. An Entra group is a group of users managed in Microsoft Entra ID. A permission set defines what those users can do in the AWS account their group is assigned to. The IAM role is the role they assume in that account to use those permissions with temporary credentials.",
+        "ViewingAndModifyingInstances": "Viewing and modifying instances. DescribeInstances lets an Operator see both BALBANK-APP01 and NOT-BALERICA-TEST01. Start, stop, and reboot use a separate permission that checks for Project=BalericaBank and Environment=SEIR.",
+        "ImplicitDeny": "Implicit deny. The Gate 08 DescribeTags output for NOT-BALERICA-TEST01 (i-0551bab917bf5f951) shows Project=OtherProject. If an Operator tries to stop that instance, the tag fails the policy condition. AWS denies the request because no Allow applies. See evidence/gate08/gate08-control-resource-tags.txt",
+        "Note": "Submitted by the student, who confirmed in chat that these are their own words."
+    },
+    "Criteria": {
+        "Gate07Healthy": "PASS (live re-check; see LiveRecheck.Gate07Health)",
+        "Gate08TagsCorrect": "PASS (re-verified live before Gate 09)",
+        "OperatorsGroupExists": "PASS",
+        "PermissionSetExists": "PASS",
+        "SessionDurationDefined": "PASS (PT1H)",
+        "EC2DiscoveryPermissionsExist": "PASS (inline policy)",
+        "EC2StartPermissionExists": "PASS (inline policy)",
+        "EC2StopPermissionExists": "PASS (inline policy)",
+        "EC2RebootPermissionExists": "PASS (inline policy)",
+        "OperationalRequiresProject": "PASS (inline policy)",
+        "OperationalRequiresEnvironment": "PASS (inline policy)",
+        "TerminateNotGranted": "PASS (inline policy)",
+        "CreateTagsNotGranted": "PASS (inline policy)",
+        "DeleteTagsNotGranted": "PASS (inline policy)",
+        "AdministratorAccessNotAttached": "PASS (no AWS managed policies attached; screenshot 1)",
+        "OperatorsGroupAssigned": "PASS",
+        "PermissionSetAssignedToAccount": "PASS",
+        "AccountAssignmentSucceeded": "PASS",
+        "PermissionSetProvisioned": "PASS (provisioned role exists; request history empty, see ProvisioningStatus)",
+        "ProvisionedRoleExists": "PASS",
+        "TestUserSeesPermissionSetInPortal": "PASS (scimtest-gate06 signed in; BalericaBank-Operator visible on the account; screenshot 8)",
+        "StudentExplainsEntraGroupPermissionSetIamRole": "PASS (student-confirmed wording)",
+        "StudentExplainsDescribeVsModification": "PASS (student-confirmed wording)",
+        "StudentExplainsImplicitDeny": "PASS (student-confirmed wording)"
+    },
+    "LiveRecheck": {
+        "Date": "2026-12-03",
+        "Method": "Read-only AWS CLI and console checks",
+        "Groups": "AWS_Balerica_Admins, AWS_SCIM_Gate06, AWS_Balerica_Operators, AWS_Balerica_ReadOnly exist (membership and SCIM health not re-checked)",
+        "ManagedPoliciesOnPermissionSet": "None (AdministratorAccess not attached)",
+        "InlinePolicy": "Matches policies/balerica_operator_policy.json",
+        "AccountAssignment": "SUCCEEDED (request 9ca15f15-c876-4d4b-99fe-ff461771bdaa)",
+        "Gate08Tags": "Seven live Balerica resources carry Project=BalericaBank; control i-0551bab917bf5f951 has Project=OtherProject, Environment=SEIR, Application=ControlResource",
+        "Gate07Health": "PASS. Live check matches evidence/gate07/gate07-verification.json. Operators has scimtest-gate06 and TIQS-DevSecOps-AWS in Entra and AWS; ReadOnly and Admins are empty in both. Test user substitution (scimtest-gate06 for chewbacca) accepted by the user."
+    },
+    "OverallStatus": "Gate 09 complete. All criteria recorded, including screenshots 1-8 (1-4 and 7 in Chrome, 5-6 as text) and the three student explanations."
+}

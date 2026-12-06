@@ -1,0 +1,80 @@
+{
+    "Region": "us-east-1",
+    "AccountId": "############",
+    "InstanceId": "i-072afff4a0948f2d7",
+    "InstanceNameTag": "BALBANK-APP01",
+    "WindowsHostname": "EC2AMAZ-IOTV6R5",
+    "InstanceType": "t3.medium",
+    "AMI": "ami-03447ea9a0de98592",
+    "AvailabilityZone": "us-east-1a",
+    "SubnetId": "subnet-094f88fb476fe9d57",
+    "SecurityGroupId": "sg-0c34a64467f178623",
+    "PrivateIp": "10.20.11.111",
+    "PublicIp": null,
+    "State": "running",
+    "IamInstanceProfile": "arn:aws:iam::############:instance-profile/BalericaLegacyBankEC2Role",
+    "IamRole": "BalericaLegacyBankEC2Role",
+    "AttachedRolePolicies": [
+        "AmazonSSMManagedInstanceCore",
+        "AmazonSSMDirectoryServiceAccess"
+    ],
+    "SSMPingStatus": "Online",
+    "SSMPlatform": "Microsoft Windows Server 2025 Datacenter",
+    "SSMAgentVersion": "3.3.5700.0",
+    "DomainJoinAssociationId": "f91da3eb-f114-44c7-96dd-9efe41c3b607",
+    "DirectoryId": "d-906666716d",
+    "Domain": "corp.balericabank.com",
+    "PartOfDomain": true,
+    "SecureChannel": true,
+    "DomainController": "IP-C613017C.corp.balericabank.com (10.20.11.132)",
+    "DnsServers": [
+        "10.20.11.132",
+        "10.20.12.160"
+    ],
+    "Rebuild_2026_12_04": {
+        "Note": "Original entries above are the first run (instance i-072afff4a0948f2d7 and directory d-906666716d, both removed). The lab was rebuilt on 2026-12-04 with the values below.",
+        "InstanceId": "i-0bc02a010860d4064",
+        "InstanceNameTag": "BALBANK-APP01",
+        "WindowsHostname": "EC2AMAZ-VF1U4TO",
+        "InstanceType": "t3.medium",
+        "AMI": "ami-0d47ddb3cc1033525 (Windows Server 2022 Datacenter, AWS-published)",
+        "AvailabilityZone": "us-east-1a",
+        "SubnetId": "subnet-094f88fb476fe9d57",
+        "SecurityGroupId": "sg-0c34a64467f178623",
+        "PrivateIp": "10.20.11.30",
+        "PublicIp": null,
+        "KeyPair": "mybank",
+        "State": "running",
+        "IamRole": "BalericaLegacyBankEC2Role",
+        "SSMPingStatus": "Online",
+        "SSMAgentVersion": "3.3.5700.0",
+        "SSMComputerName": "EC2AMAZ-VF1U4TO.corp.balericabank.com",
+        "DirectoryId": "d-9066698a92",
+        "Domain": "corp.balericabank.com",
+        "DirectoryStage": "Active",
+        "DirectoryDnsServers": [
+            "10.20.11.105",
+            "10.20.12.206"
+        ],
+        "DomainJoin": {
+            "Document": "AWS-JoinDirectoryServiceDomain",
+            "CommandId": "b64120bf-8c9b-49cb-872e-fad630ecc400",
+            "Status": "Success (aws:domainJoin)",
+            "RunBy": "User, with own credentials (MCP role lacks ssm:SendCommand on this instance)"
+        },
+        "NetworkNote": "SSM required a NAT path. NAT gateway nat-0921ae8114e5694b9 (EIP 18.235.144.175) in subnet-084c468610d8844bd; default route in rtb-0d20e5defdc32875e points to it.",
+        "InstanceChecks_2026_12_04": {
+            "Method": "SSM Session Manager (browser shell), PowerShell",
+            "Hostname": "EC2AMAZ-VF1U4TO",
+            "DomainMembership": "corp.balericabank.com",
+            "SecureChannel": "nltest /sc_verify:corp.balericabank.com: Trusted DC \\\\IP-C6130184.corp.balericabank.com, Trusted DC Connection Status 0x0 NERR_Success, Trust Verification Status 0x0 NERR_Success, command completed successfully",
+            "DomainController": "nltest /dsgetdc: DC \\\\IP-C6130184.corp.balericabank.com, Address 10.20.11.105, Dc Site Default-First-Site-Name, Flags PDC GC DS LDAP KDC TIMESERV WRITABLE DNS_DC DNS_DOMAIN DNS_FOREST CLOSE_SITE",
+            "DnsResolution": "Resolve-DnsName corp.balericabank.com returns 10.20.11.105 and 10.20.12.206",
+            "PortTests": "Test-NetConnection 10.20.11.105: 389 True, 88 True, 445 True (source 10.20.11.30)",
+            "Result": "PASS (secure channel and DC reachability verified)"
+        },
+        "NotVerifiedYet": [
+            "Screenshots saved to evidence/gate02 (user to save the nltest and port-test screenshots)"
+        ]
+    }
+}
