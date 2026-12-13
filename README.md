@@ -414,6 +414,34 @@ cross-cloud-iam-lab/
 │   ├── verify-gate5.ps1                         Figure 5.3
 │   ├── verify-gate6.ps1
 │   └── verify-gate7.ps1
+├── terraform/                                   Terraform version of the lab (see terraform/README.md)
+│   ├── 0-authentication.tf                      Terraform and provider versions; GCP and Azure sign-in
+│   ├── 1-backend.tf                             state location (GCS) for the VM side
+│   ├── 2-variables.tf                           project, subscription, tenant, RDP address, names
+│   ├── 3-locals.tf                              region and RDP network tag
+│   ├── 4-firewall.tf                            RDP rule for one address (Gate 1)
+│   ├── 5-compute.tf                             Windows Server 2025 VM (Gate 1)
+│   ├── 6-azure.tf                               Azure resource group for Arc (Gate 2)
+│   ├── 7-outputs.tf                             VM address and next steps
+│   ├── 8-import.tf                              takes over a hand-built VM, when switched on
+│   ├── README.md                                how to run it, what stays manual, troubleshooting
+│   ├── terraform.tfvars.example                 example settings for the VM side
+│   ├── identity/                                identity side, with its own state
+│   │   ├── 0-authentication.tf                  Azure and Entra provider versions and sign-in
+│   │   ├── 1-backend.tf                         state location (GCS) for the identity side
+│   │   ├── 2-variables.tf                       gate number, user, group, and Arc names
+│   │   ├── 3-arc-machine.tf                     reads the Arc machine (Gate 2)
+│   │   ├── 4-login-extension.tf                 AADLoginForWindows extension (Gate 3)
+│   │   ├── 5-entra-user.tf                      Entra user (Gate 4)
+│   │   ├── 6-entra-group.tf                     security group and membership (Gate 6)
+│   │   ├── 7-login-access.tf                    login role: user, group, or nobody (Gates 5 to 7)
+│   │   ├── 8-outputs.tf                         current gate, who can sign in, object IDs
+│   │   ├── 9-import.tf                          takes over a hand-built group and extension
+│   │   └── terraform.tfvars.example             example settings for the identity side
+│   └── scripts/                                 helper scripts
+│       ├── connect_arc.ps1                      run in the VM: installs the Arc agent and connects
+│       └── preflight.sh                         read-only checks before apply
+├── .gitattributes                               LF line endings for shell scripts
 ├── .gitignore                                   files kept out of the repository
 ├── powershell_homework.md                       PowerShell troubleshooting reference
 ├── README.md                                    this deliverable
@@ -433,6 +461,10 @@ tenant IDs, or admin accounts). Items that can only be checked inside the VM are
 ```powershell
 pwsh -ExecutionPolicy Bypass -File scripts/verify-gate1.ps1   # one gate at a time: each report clears the screen
 ```
+
+A Terraform version of the lab is in [**`terraform/`**](terraform/README.md). It was written after the lab was
+completed by hand, so none of the evidence above comes from it. It can build a new lab or take over an
+existing one, and it now manages this one.
 
 The verifier scripts were corrected to run on Windows and against the current
 Azure CLI; see

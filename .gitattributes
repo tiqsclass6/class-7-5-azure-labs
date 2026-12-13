@@ -1,0 +1,2 @@
+# CRLF breaks shell scripts under bash.
+*.sh text eol=lf

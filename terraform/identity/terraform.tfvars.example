@@ -1,0 +1,22 @@
+# Copy to terraform.tfvars, which .gitignore excludes. Do not commit real values.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+
+# Raise this one gate at a time, and run terraform apply after each change.
+# 3 = login extension and Entra device    4 = Entra user, no access
+# 5 = role on the user                    6 = role on the group
+# 7 = role removed, everything else kept
+gate = 3
+
+user_upn          = "chewbacca@example.com"
+user_display_name = "Chewbacca"
+
+# Set to false if the user already exists.
+create_user = true
+
+# Gate 6 test: true, then false, then true again.
+user_in_group = true
+
+# Set to true to take over a lab that was built by hand.
+# The first time, also set gate = 7 and create_user = false.
+import_existing = false

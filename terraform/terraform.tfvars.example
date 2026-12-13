@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars, which .gitignore excludes. Do not commit real values.
+project_id      = "your-gcp-project-id"
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+
+# Your workstation's public IP address.
+rdp_source_cidr = "203.0.113.25/32"
+
+# Set to false to stop the VM between sessions.
+vm_running = true
+
+# Blocks deletion of the VM. Set to false and apply before a destroy.
+protect_vm = true
+
+# Set to true to take over a lab that was built by hand, instead of building a new one.
+import_existing = false
