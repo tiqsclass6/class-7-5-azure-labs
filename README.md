@@ -369,7 +369,7 @@ Screenshots are named `gateNN-screenshot-<N><letter>-<description>`, where `N` i
 
 The two checkers write JSON reports to `reports/`. The lab was rebuilt three times with `make deploy`, twice on 2026-12-05 (UTC) and once on 2026-12-12, each time recreating the network, directory, and instances. The first three tables come from the first rebuild, and the last one from the second. The third rebuild matched the before-revocation table. The full reports are not published here, because they contain account, tenant, and user identifiers. `reports/` is excluded by `.gitignore`.
 
-[**1-5GatesChecker.py (Gates 01–05)**](/reports/gates_1_5_report.json), generated 2026-12-05 02:10 UTC on the first rebuild. This checker always skips the Gate 02 Windows checks.
+**1-5GatesChecker.py (Gates 01–05)** (`reports/gates_1_5_report.json`, kept on the lab computer only), generated 2026-12-05 02:10 UTC on the first rebuild. This checker always skips the Gate 02 Windows checks.
 
 | **Gate**    | **PASS** | **FAIL** | **ERROR** | **MANUAL** |
 |-------------|----------|----------|-----------|------------|
@@ -438,7 +438,7 @@ The two checkers write JSON reports to `reports/`. The lab was rebuilt three tim
 
 **Result by gate (second rebuild, after revocation).** Every gate has 0 `FAIL` and 0 `ERROR`, so all twelve pass. Gates 10 and 11 show 0 `PASS` in this report because it ran after revocation: the removed user cannot get Operator credentials, so the dry-runs cannot run. Their passing results come from the run before revocation (`make check`: Gate 10 had 4 `PASS`, Gate 11 had 6). Each checker run overwrites the JSON, so that run is recorded in [**gate12-rebuild-checker-before-revocation.txt**](evidence/gate12/gate12-rebuild-checker-before-revocation.txt) (same counts, first rebuild) and in the Gate 10 and Gate 11 verification records.
 
-**Third rebuild (2026-12-12).** `make check` returned 105 PASS, 0 FAIL, 0 ERROR, 10 MANUAL, exit 0, with the same count in every gate as the before-revocation table above. The report, generated 21:50 UTC, is the one now in [**reports/**](/reports/balerica_all_gates_report.json). Revocation was not repeated on this build, and no new evidence files were captured.
+**Third rebuild (2026-12-12).** `make check` returned 105 PASS, 0 FAIL, 0 ERROR, 10 MANUAL, exit 0, with the same count in every gate as the before-revocation table above. The report, generated 21:50 UTC, is the one now in `reports/balerica_all_gates_report.json`, which stays on the lab computer because it holds real account IDs. Revocation was not repeated on this build, and no new evidence files were captured.
 
 **Checks marked `MANUAL` in the after-revocation runs, and the evidence for each**
 
