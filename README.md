@@ -2,6 +2,18 @@
 
 ## **GCP + Azure Arc + Microsoft Entra ID + Azure RBAC**
 
+![Google Cloud: Compute Engine VM](https://img.shields.io/badge/Google%20Cloud-Compute%20Engine%20VM-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
+![Azure Arc: Connected Server](https://img.shields.io/badge/Azure%20Arc-Connected%20Server-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D&logoColor=white)
+![Microsoft Entra ID: Device and User Identity](https://img.shields.io/badge/Microsoft%20Entra%20ID-Device%20and%20User%20Identity-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D&logoColor=white)
+![Azure RBAC: VM User Login](https://img.shields.io/badge/Azure%20RBAC-VM%20User%20Login-5C2D91?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D&logoColor=white)
+![Windows Server: 2025](https://img.shields.io/badge/Windows%20Server-2025-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D&logoColor=white)
+![Terraform: 1.10+](https://img.shields.io/badge/Terraform-1.10%2B-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)
+![Python: stdlib only](https://img.shields.io/badge/Python-stdlib%20only-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![PowerShell: 7](https://img.shields.io/badge/PowerShell-7-5391FE?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjMiPjxwYXRoIGQ9Ik00IDVsOCA3LTggN00xMyAxOWg4Ii8%2BPC9zdmc%2B&logoColor=white)
+![SEIR-1: Cross-Cloud IAM](https://img.shields.io/badge/SEIR--1-Cross--Cloud%20IAM-6E40C9?style=for-the-badge)
+![Verifier: 49 PASS and 0 FAIL](https://img.shields.io/badge/Verifier-49%20PASS%20%7C%200%20FAIL-2EA44F?style=for-the-badge)
+![STATUS: GATES 1–7 COMPLETE](https://img.shields.io/badge/STATUS-GATES%201%E2%80%937%20COMPLETE-2EA44F?style=for-the-badge)
+
 **Submitted by:** TIQS-DevSecOps
 **Completed:** 2026-11-09 / 2026-11-10
 **Lab instructions:** [**`gates/readme-lab-instructions.md`**](gates/readme-lab-instructions.md)
