@@ -6,6 +6,8 @@ CLAUDE.local.md
 # --- Verifier output written to the lab root (keep the copies in reports/) -
 /all_gates_verification.json
 /final_all_gates_report.json
+/evidence/all_gates_verification.json
+/evidence/final_all_gates_report.json
 
 # --- Secrets and credentials ------------------------------------------------
 .env
