@@ -6,8 +6,8 @@
 
 | Field        | Value                                                    |
 | ------------ | -------------------------------------------------------- |
-| Version      | 1.1                                                      |
-| Last updated | 2026-11-22                                               |
+| Version      | 1.2                                                      |
+| Last updated | 2026-12-13                                               |
 | Owner        | T.I.Q.S.                                                 |
 | Status       | All five parts verified live on 2026-10-25 to 2026-11-22 |
 

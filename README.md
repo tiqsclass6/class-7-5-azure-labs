@@ -15,6 +15,8 @@
 
 > **Operating procedure:** step-by-step commands, expected output, teardown and troubleshooting are in **[docs/RUNBOOK.md](docs/RUNBOOK.md)**.
 
+**Other labs in this repository:** each lab has its own branch. [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1), [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab), [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab).
+
 ---
 
 ## **Table of Contents**
@@ -547,3 +549,4 @@ Not applicable. The lab runs on Windows 11 (Git Bash and PowerShell) against man
 | **1.0**     | 2026-10-27 | All four parts passing; settings moved to `lab1.env`; README and RUNBOOK                                                      |
 | **1.1**     | 2026-10-31 | Screenshots added under each step; generated config files git-ignored                                                         |
 | **1.2**     | 2026-11-22 | Part 5: read-only AWS and GCP MCP servers at user scope; shell guardrails; Foundry launch isolated with `--strict-mcp-config` |
+| **1.3**     | 2026-12-13 | Text, commit history and screenshots reviewed for private details before publishing; links to the other labs added            |
