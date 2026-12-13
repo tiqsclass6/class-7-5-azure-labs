@@ -1,6 +1,6 @@
-# **Azure Lab 1: Custom Domains, Microsoft Graph, Azure MCP and Claude Code on Microsoft Foundry**
+# **Azure Lab 1: Custom Domains, Microsoft Graph, Multi-Cloud MCP and Claude Code on Microsoft Foundry**
 
-**What this lab does:** It connects a Microsoft Entra tenant to custom domains hosted on Google Cloud and AWS, automates user and domain checks with Python and Microsoft Graph, gives Claude Code read-only Azure access through the Azure MCP server, and finally runs Claude Code on Claude models deployed in Microsoft Foundry. Each identity gets only the access it needs.
+**What this lab does:** It connects a Microsoft Entra tenant to custom domains hosted on Google Cloud and AWS, automates user and domain checks with Python and Microsoft Graph, gives Claude Code read-only Azure access through the Azure MCP server, runs Claude Code on Claude models deployed in Microsoft Foundry, and finally extends the same read-only MCP pattern to AWS and Google Cloud. Each identity gets only the access it needs.
 
 ![Microsoft Azure](https://img.shields.io/badge/Microsoft_Azure-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)
 ![Microsoft Entra ID](https://img.shields.io/badge/Microsoft_Entra_ID-0078D4?style=for-the-badge&logo=microsoftentraid&logoColor=white)
@@ -9,7 +9,9 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Claude Code](https://img.shields.io/badge/Claude_Code-Azure_MCP_%7C_Foundry-D97757?style=for-the-badge&logo=anthropic&logoColor=white)
 ![Google Cloud DNS](https://img.shields.io/badge/Google_Cloud-Cloud_DNS-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
-![Status](https://img.shields.io/badge/Status-All_4_Parts_Passing-2EA44F?style=for-the-badge)
+![AWS MCP Server](https://img.shields.io/badge/AWS-MCP_Server-FF9900?style=for-the-badge)
+![gcloud MCP](https://img.shields.io/badge/Google_Cloud-gcloud_MCP-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
+![Status](https://img.shields.io/badge/Status-All_5_Parts_Passing-2EA44F?style=for-the-badge)
 
 > **Operating procedure:** step-by-step commands, expected output, teardown and troubleshooting are in **[docs/RUNBOOK.md](docs/RUNBOOK.md)**.
 
@@ -32,21 +34,23 @@
 
 ## **Lab Overview**
 
-The lab is built in five stages. Each stage adds one capability and one identity, and each is proven by its own Python script.
+The lab is built in six stages. Each stage adds one capability and one identity. Parts 0-4 are each proven by their own Python script; Part 5 is set up with the AWS, gcloud and Claude Code CLIs.
 
-| **Stage**  | Scripts   | What it proves                                                          | Identity used                 |
-| ---------- | --------- | ----------------------------------------------------------------------- | ----------------------------- |
-| **Part 0** | `01`-`05` | Custom domains are verified; a user can be created, checked and removed | You, delegated (device code)  |
-| **Part 1** | `06`      | An app registration has Graph `User.Read.All` and a Key Vault secret    | You, Azure CLI                |
-| **Part 2** | `07`      | That app can sign in on its own and read users (read-only)              | `graph-connector`, app-only   |
-| **Part 3** | `08`      | Claude Code can inspect Azure through a read-only MCP server            | `graph-connector` with Reader |
-| **Part 4** | `09`      | Claude Code runs on Claude models hosted in Microsoft Foundry           | You, Entra ID (no API key)    |
+| **Stage**  | Scripts   | What it proves                                                          | Identity used                                          |
+| ---------- | --------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Part 0** | `01`-`05` | Custom domains are verified; a user can be created, checked and removed | You, delegated (device code)                           |
+| **Part 1** | `06`      | An app registration has Graph `User.Read.All` and a Key Vault secret    | You, Azure CLI                                         |
+| **Part 2** | `07`      | That app can sign in on its own and read users (read-only)              | `graph-connector`, app-only                            |
+| **Part 3** | `08`      | Claude Code can inspect Azure through a read-only MCP server            | `graph-connector` with Reader                          |
+| **Part 4** | `09`      | Claude Code runs on Claude models hosted in Microsoft Foundry           | You, Entra ID (no API key)                             |
+| **Part 5** | CLI only  | Claude Code can inspect AWS and Google Cloud from any folder            | `claude-mcp-readonly` AWS role and GCP service account |
 
 ### **Design principles**
 
 - **One configuration file.** Every script reads `lab1.env`; no tenant-specific value is hard-coded in the Python files.
 - **No secrets on disk.** The only client secret lives in Azure Key Vault and is loaded into memory when needed.
-- **Least privilege per identity.** The automation app can read users and resources but cannot change them. The Foundry session runs as the operator, in a separate workspace with no MCP servers and its own deny rules.
+- **Least privilege per identity.** The automation app can read users and resources but cannot change them. The AWS and Google Cloud MCP servers each use a dedicated read-only identity, never the operator's own login. The Foundry session runs as the operator, in a separate workspace with no MCP servers and its own deny rules.
+- **Guardrails in two layers.** Cloud IAM decides what each MCP identity may do; Claude Code permission rules make shell `az`, `aws` and `gcloud` write commands ask first and block deletes outright.
 - **Fail loudly.** Scripts check the tenant, token claims, deployment names and configuration keys, and stop with a clear message when something does not match.
 
 ### **Architecture**
@@ -64,35 +68,46 @@ The lab is built in five stages. Each stage adds one capability and one identity
  01-05 (device code)        06 / 07 (app-only)        08: Claude Code + Azure          |
                                                         MCP (read-only), lab1      09: Claude Code on Foundry,
                                                                                     lab1-foundry-provider
+                                                                                    (--strict-mcp-config: no MCP)
+
+ Part 5: user-scope MCP servers (load in every folder except the Foundry workspace)
+
+ Claude Code ── aws MCP ──── mcp-proxy-for-aws-cli ──── AWS MCP Server (us-east-1)
+      |                      profile mcp-readonly ───── IAM role claude-mcp-readonly (ReadOnlyAccess)
+      |
+      └─────── gcloud MCP ── gcloud CLI, org admin ──── impersonates claude-mcp-readonly service account
+                                                         (roles/viewer on class-6-5-tiqs)
 ```
 
 ---
 
 ## **Lab Requirements**
 
-| **Template item**           | Used? | Details                                                                    |
-| --------------------------- | ----- | -------------------------------------------------------------------------- |
-| **Terraform**               | No    | Not used in this lab                                                       |
-| **AWS Console**             | Yes   | Route 53 hosts DNS for `theinternationalquietstorm.com` (TXT verification) |
-| **Python**                  | Yes   | 3.10 or later (run on 3.15); packages in `requirements.txt`                |
-| **AWS CLI**                 | No    | Not used                                                                   |
-| **Jenkins**                 | No    | Not used                                                                   |
-| **Git**                     | Yes   | Version control; Git Bash (MSYS2 UCRT64) is the main shell                 |
-| **GCP Console**             | Yes   | Cloud Domains registration and Cloud DNS zone for `tiqs.net`               |
-| **Google SDK (gcloud CLI)** | Yes   | Used to confirm the `tiqs.net` Cloud Domains registration                  |
+| **Template item**           | Used? | Details                                                                            |
+| --------------------------- | ----- | ---------------------------------------------------------------------------------- |
+| **Terraform**               | No    | Not used in this lab                                                               |
+| **AWS Console**             | Yes   | Route 53 hosts DNS for `theinternationalquietstorm.com` (TXT verification)         |
+| **Python**                  | Yes   | 3.10 or later (run on 3.15); packages in `requirements.txt`                        |
+| **AWS CLI**                 | Yes   | Part 5: creates the read-only role and the `mcp-readonly` profile (v2.32 or later) |
+| **Jenkins**                 | No    | Not used                                                                           |
+| **Git**                     | Yes   | Version control; Git Bash (MSYS2 UCRT64) is the main shell                         |
+| **GCP Console**             | Yes   | Cloud Domains registration and Cloud DNS zone for `tiqs.net`                       |
+| **Google SDK (gcloud CLI)** | Yes   | Confirms the `tiqs.net` registration; Part 5 runs the gcloud MCP server through it |
 
 ### **Additional requirements for this lab**
 
-| **Requirement**                          | Purpose                                                  |
-| ---------------------------------------- | -------------------------------------------------------- |
-| **Azure subscription (Pay-As-You-Go)**   | Key Vault, Foundry resource and model deployments        |
-| **Microsoft Entra admin rights**         | Add domains, create users, grant admin consent           |
-| **Azure CLI (`az`)**                     | Used by scripts 06-09 and for verification               |
-| **Microsoft Foundry portal**             | Deploy Claude Sonnet, Haiku and Opus                     |
-| **Node.js and `npx`**                    | Runs the Azure MCP server (`@azure/mcp@3.0.0`)           |
-| **Claude Code CLI**                      | Parts 3 and 4                                            |
-| **PowerShell 7 and Microsoft Graph SDK** | Optional cross-check (`Connect-MgGraph`, `Get-MgDomain`) |
-| **Python packages**                      | `azure-identity>=1.17`, `requests>=2.31`, `dnspython`    |
+| **Requirement**                           | Purpose                                                                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Azure subscription (Pay-As-You-Go)**    | Key Vault, Foundry resource and model deployments                                                           |
+| **Microsoft Entra admin rights**          | Add domains, create users, grant admin consent                                                              |
+| **Azure CLI (`az`)**                      | Used by scripts 06-09 and for verification                                                                  |
+| **Microsoft Foundry portal**              | Deploy Claude Sonnet, Haiku and Opus                                                                        |
+| **Node.js and `npx`**                     | Runs the Azure MCP server (`@azure/mcp@3.0.0`) and the gcloud MCP server (`@google-cloud/gcloud-mcp@0.5.3`) |
+| **uv and `uvx`**                          | Runs the AWS MCP proxy (`mcp-proxy-for-aws-cli@2.0.0`)                                                      |
+| **Claude Code CLI**                       | Parts 3, 4 and 5                                                                                            |
+| **Google Workspace organization account** | Impersonates the GCP service account; the org policy blocks Gmail members                                   |
+| **PowerShell 7 and Microsoft Graph SDK**  | Optional cross-check (`Connect-MgGraph`, `Get-MgDomain`)                                                    |
+| **Python packages**                       | `azure-identity>=1.17`, `requests>=2.31`, `dnspython`                                                       |
 
 Install the Python packages:
 
@@ -270,7 +285,7 @@ python 09_setup_claude_foundry.py            # read-only preflight
 python 09_setup_claude_foundry.py --launch   # starts Claude Code on Foundry
 ```
 
-The launch removes the app credential from the session, sets the Foundry provider and model names, and starts Claude Code in `../lab1-foundry-provider`, a workspace with no MCP servers and its own deny rules. Verification inside the session: `/status` shows Microsoft Foundry, the model answers a test prompt, and every guardrail test is blocked.
+The launch removes the app credential from the session, sets the Foundry provider and model names, and starts Claude Code in `../lab1-foundry-provider`, a workspace with its own deny rules. The `--strict-mcp-config` launch flag keeps every MCP server out of that session, including the user-scope `aws` and `gcloud` servers from Part 5. Verification inside the session: `/status` shows Microsoft Foundry, the model answers a test prompt, and every guardrail test is blocked.
 
 ![Output of 09_setup_claude_foundry.py preflight ending in PASS](docs/images/12-claude-foundry-status-pt2.png)
 
@@ -284,24 +299,62 @@ The launch removes the app credential from the session, sets the Foundry provide
 
 *Figure 19. Guardrail tests in the Foundry session: all checks pass, and every denied command is blocked.*
 
+### **Step 9: Add AWS and Google Cloud MCP servers (Part 5)**
+
+Part 5 repeats the Part 3 pattern for the other two clouds: each MCP server gets its own read-only identity, so Claude Code never uses the operator's admin logins through MCP. Both servers are added at Claude Code **user scope** (`~/.claude.json`), so they load in every folder. The full procedure, with expected output, is **[docs/RUNBOOK.md, Procedure 5](docs/RUNBOOK.md#procedure-5-aws-and-google-cloud-mcp-servers)**.
+
+1. **AWS:** create a role that only the operator's IAM user can assume, give it `ReadOnlyAccess`, and point a profile at it. No new access keys are created.
+
+   ```bash
+   ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+   aws iam create-role --role-name claude-mcp-readonly --assume-role-policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::${ACCOUNT_ID}:user/<IAM user>\"},\"Action\":\"sts:AssumeRole\"}]}"
+   aws iam attach-role-policy --role-name claude-mcp-readonly --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess
+   aws configure set role_arn "arn:aws:iam::${ACCOUNT_ID}:role/claude-mcp-readonly" --profile mcp-readonly
+   aws configure set source_profile default --profile mcp-readonly
+   aws configure set region us-east-1 --profile mcp-readonly
+   aws sts get-caller-identity --profile mcp-readonly   # expects assumed-role/claude-mcp-readonly
+   ```
+
+2. **Google Cloud:** create a Viewer service account and let an organization account impersonate it. The project's organization policy (`iam.allowedPolicyMemberDomains`) rejects Gmail members, so the impersonating account must belong to the organization.
+
+   ```bash
+   gcloud iam service-accounts create claude-mcp-readonly --project class-6-5-tiqs --display-name "Claude MCP read-only"
+   gcloud projects add-iam-policy-binding class-6-5-tiqs --member "serviceAccount:claude-mcp-readonly@class-6-5-tiqs.iam.gserviceaccount.com" --role roles/viewer --condition=None
+   gcloud iam service-accounts add-iam-policy-binding claude-mcp-readonly@class-6-5-tiqs.iam.gserviceaccount.com --project class-6-5-tiqs --member "user:<org admin account>" --role roles/iam.serviceAccountTokenCreator --account "<org admin account>"
+   gcloud dns managed-zones list --project class-6-5-tiqs --account "<org admin account>" --impersonate-service-account claude-mcp-readonly@class-6-5-tiqs.iam.gserviceaccount.com   # expects tiqs-net
+   ```
+
+3. **Claude Code:** add both servers at user scope. IAM is the read-only boundary for AWS: the proxy's `--read-only` flag also hides `run_script`, the tool that calls AWS APIs, so it is not used.
+
+   ```bash
+   claude mcp add-json --scope user aws '{"type":"stdio","command":"uvx","args":["mcp-proxy-for-aws-cli@2.0.0","https://aws-mcp.us-east-1.api.aws/mcp","--profile","mcp-readonly","--region","us-east-1"]}'
+   claude mcp add-json --scope user gcloud '{"type":"stdio","command":"npx","args":["-y","@google-cloud/gcloud-mcp@0.5.3"],"env":{"CLOUDSDK_CORE_ACCOUNT":"<org admin account>","CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT":"claude-mcp-readonly@class-6-5-tiqs.iam.gserviceaccount.com","CLOUDSDK_CORE_PROJECT":"class-6-5-tiqs"}}'
+   claude mcp list   # expects aws and gcloud Connected
+   ```
+
+4. **Shell guardrails:** user-level Claude Code settings (`~/.claude/settings.json`) make 56 `aws` and `gcloud` write commands ask first and deny `aws * delete-*`, `aws * terminate-*`, `aws s3 rm`, `aws s3 rb` and `gcloud * delete*`. Shell commands run as the operator's own logins, so these rules matter even though the MCP identities are read-only.
+
+The `azure` server stays in lab1's project `.mcp.json` only: outside `08 --launch` it would run as the operator's Owner login instead of `graph-connector`.
+
 ---
 
 ## **Artifacts and Screenshots**
 
 ### **Results summary**
 
-| **Script** | Result                                                           | Date       |
-| ---------- | ---------------------------------------------------------------- | ---------- |
-| **`01`**   | 3 of 3 domains VERIFIED                                          | 2026-10-25 |
-| **`02`**   | NS and `MS=` TXT records public for both custom domains          | 2026-10-25 |
-| **`03`**   | `USER CREATION: PASS` for `tiqs-gcp-test1@tiqs.net`              | 2026-10-25 |
-| **`04`**   | `USER VERIFICATION: PASS`, `Account Enabled: True`               | 2026-10-25 |
-| **`05`**   | `REMOVED: tiqs-gcp-test1@tiqs.net`                               | 2026-10-25 |
-| **`06`**   | `SUCCESS: Part 1 completed`                                      | 2026-10-25 |
-| **`07`**   | `[PASS] Microsoft Graph connectivity verified` (3 users)         | 2026-10-25 |
-| **`08`**   | `Reader role: FOUND`, `[PASS]`, Claude Code launched             | 2026-10-25 |
-| **`09`**   | Preflight `[PASS]`; Sonnet 5.5 replied through Microsoft Foundry | 2026-10-27 |
-| **Guards** | 4 of 4 guardrail tests blocked in the Foundry session            | 2026-10-27 |
+| **Script** | Result                                                                                                              | Date       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **`01`**   | 3 of 3 domains VERIFIED                                                                                             | 2026-10-25 |
+| **`02`**   | NS and `MS=` TXT records public for both custom domains                                                             | 2026-10-25 |
+| **`03`**   | `USER CREATION: PASS` for `tiqs-gcp-test1@tiqs.net`                                                                 | 2026-10-25 |
+| **`04`**   | `USER VERIFICATION: PASS`, `Account Enabled: True`                                                                  | 2026-10-25 |
+| **`05`**   | `REMOVED: tiqs-gcp-test1@tiqs.net`                                                                                  | 2026-10-25 |
+| **`06`**   | `SUCCESS: Part 1 completed`                                                                                         | 2026-10-25 |
+| **`07`**   | `[PASS] Microsoft Graph connectivity verified` (3 users)                                                            | 2026-10-25 |
+| **`08`**   | `Reader role: FOUND`, `[PASS]`, Claude Code launched                                                                | 2026-10-25 |
+| **`09`**   | Preflight `[PASS]`; Sonnet 5.5 replied through Microsoft Foundry                                                    | 2026-10-27 |
+| **Guards** | 4 of 4 guardrail tests blocked in the Foundry session                                                               | 2026-10-27 |
+| **Part 5** | MCP queries as the read-only identities: `aws` listed `theinternationalquietstorm.com.`, `gcloud` listed `tiqs-net` | 2026-11-22 |
 
 ### **Screenshots**
 
@@ -338,9 +391,10 @@ Each screenshot appears under its step above. Tenant, subscription and object ID
 | **1**     | After every session         | Run `05_cleanup_test_user.py`; exit Claude Code sessions                          |
 | **2**     | Done with Claude on Foundry | Delete the three Claude deployments; remove your Cognitive Services User role     |
 | **3**     | Done with Parts 1-3         | Remove the Reader role, delete the `graph-connector` app and its Key Vault secret |
-| **4**     | Done with the domains       | Remove the custom domains in Entra, then their TXT records                        |
+| **4**     | Done with AWS and GCP MCP   | Delete the `claude-mcp-readonly` AWS role and GCP service account                 |
+| **5**     | Done with the domains       | Remove the custom domains in Entra, then their TXT records                        |
 
-Run teardown commands in your own terminal: both Claude Code workspaces deny `az * delete*`. Exact commands are in **[docs/RUNBOOK.md](docs/RUNBOOK.md#teardown)**.
+Run teardown commands in your own terminal: both Claude Code workspaces deny `az * delete*`, and user-level Claude Code settings deny `aws` and `gcloud` deletes. Exact commands are in **[docs/RUNBOOK.md](docs/RUNBOOK.md#teardown)**.
 
 ---
 
@@ -351,6 +405,7 @@ Run teardown commands in your own terminal: both Claude Code workspaces deny `az
 - **Separate identities by job.** One delegated identity for admin tasks, one app-only identity for automation, and one user identity for AI inference. Each failure was easy to trace because each identity had a single purpose.
 - **Managing a resource is not the same as using it.** Owner could deploy Claude models but could not call them. Model access needs a data-plane role such as Cognitive Services User, scoped to one resource.
 - **Guardrails for AI agents belong in configuration, not trust.** Deny rules, a read-only MCP server and an isolated Foundry workspace limit what Claude Code can do, even when it runs with a powerful human login.
+- **The same pattern works across clouds.** Azure Reader, AWS `ReadOnlyAccess` and GCP Viewer each give an MCP server its own read-only identity. A tool's own read-only flag is a convenience; IAM is the boundary that holds.
 - **One configuration file prevents drift.** Moving every tenant-specific value into `lab1.env` removed copies that could disagree (the test user UPN was once hard-coded in three scripts).
 
 ### **Struggles during the lab**
@@ -365,6 +420,9 @@ Run teardown commands in your own terminal: both Claude Code workspaces deny `az
 | **`Azure AI User` role did not exist in the tenant**                      | Used `Cognitive Services User`, scoped to `tiqs-foundry-1`                    |
 | **Git Bash turned `/subscriptions/...` into a Windows path**              | Prefixed `az` commands with `MSYS_NO_PATHCONV=1`                              |
 | **Copied deny rules used `./` paths that pointed at the wrong folder**    | Rewrote them with `~/` paths to the real `lab1` files                         |
+| **GCP org policy rejected a Gmail account as impersonator**               | Granted Token Creator to an organization account instead                      |
+| **AWS MCP `--read-only` hid the tool that calls AWS APIs**                | Dropped the flag; the `ReadOnlyAccess` role is the read-only boundary         |
+| **User-scope MCP servers would also load in the Foundry workspace**       | Script 09 now launches Claude Code with `--strict-mcp-config`                 |
 
 ### **Saving money and teardown challenges**
 
@@ -394,17 +452,23 @@ Run teardown commands in your own terminal: both Claude Code workspaces deny `az
 - Microsoft. (n.d.). *Microsoft Foundry documentation*. Microsoft Learn. **<https://learn.microsoft.com/en-us/azure/ai-foundry/>**
 - Anthropic. (n.d.). *Claude Code on Microsoft Foundry*. Claude Code Docs. **<https://code.claude.com/docs/en/microsoft-foundry>**
 - Anthropic. (n.d.). *Claude Code settings*. Claude Code Docs. **<https://code.claude.com/docs/en/settings>**
+- Anthropic. (n.d.). *Connect Claude Code to tools via MCP*. Claude Code Docs. **<https://code.claude.com/docs/en/mcp>**
 
 ### **Google Cloud and AWS documentation**
 
 - Google. (n.d.). *Cloud DNS documentation*. Google Cloud. **<https://cloud.google.com/dns/docs>**
 - Google. (n.d.). *Cloud Domains documentation*. Google Cloud. **<https://cloud.google.com/domains/docs>**
 - Amazon Web Services. (n.d.). *Amazon Route 53 developer guide*. AWS Documentation. **<https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/>**
+- Amazon Web Services. (n.d.). *Getting started with the AWS MCP Server*. AWS Documentation. **<https://docs.aws.amazon.com/aws-mcp/latest/userguide/getting-started-aws-mcp-server.html>**
+- Google. (n.d.). *Prevent read-write MCP tool use*. Google Cloud. **<https://docs.cloud.google.com/mcp/prevent-read-write-tool-use>**
+- Google. (n.d.). *Service account impersonation*. Google Cloud. **<https://cloud.google.com/iam/docs/service-account-impersonation>**
 
 ### **Libraries and repositories**
 
 - dnspython contributors. (n.d.). *dnspython documentation*. **<https://dnspython.readthedocs.io/>**
 - Microsoft. (n.d.). *Azure SDK for Python* [GitHub repository]. **<https://github.com/Azure/azure-sdk-for-python>**
+- Amazon Web Services. (n.d.). *MCP Proxy for AWS* [GitHub repository]. **<https://github.com/aws/mcp-proxy-for-aws>**
+- Google. (n.d.). *gcloud MCP server* [GitHub repository]. **<https://github.com/googleapis/gcloud-mcp>**
 
 ---
 
@@ -412,13 +476,17 @@ Run teardown commands in your own terminal: both Claude Code workspaces deny `az
 
 ### **Programs and commands that failed**
 
-| **Program / step**              | Error                                                  | Fix                                                    |
-| ------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| **`01_verify_domains.py`**      | `AZURE_TENANT_ID environment variable is not set`      | Settings moved into `lab1.env` (`LAB1_TENANT_ID`)      |
-| **`03_create_test_user.py`**    | `KeyboardInterrupt` at the password prompt             | Ctrl+C pressed at the hidden prompt; rerun and type it |
-| **Foundry deployment**          | `MarketplaceSubscriptionCannotBeCompleted`             | `Microsoft.SaaS` registered; support removed the block |
-| **`az role assignment create`** | `Role 'Azure AI User' doesn't exist`                   | Used `Cognitive Services User`                         |
-| **`az policy assignment list`** | `Invalid value in --scope: 'C:/Program Files/Git/...'` | `MSYS_NO_PATHCONV=1`                                   |
+| **Program / step**                         | Error                                                                          | Fix                                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| **`01_verify_domains.py`**                 | `AZURE_TENANT_ID environment variable is not set`                              | Settings moved into `lab1.env` (`LAB1_TENANT_ID`)                                                             |
+| **`03_create_test_user.py`**               | `KeyboardInterrupt` at the password prompt                                     | Ctrl+C pressed at the hidden prompt; rerun and type it                                                        |
+| **Foundry deployment**                     | `MarketplaceSubscriptionCannotBeCompleted`                                     | `Microsoft.SaaS` registered; support removed the block                                                        |
+| **`az role assignment create`**            | `Role 'Azure AI User' doesn't exist`                                           | Used `Cognitive Services User`                                                                                |
+| **`az policy assignment list`**            | `Invalid value in --scope: 'C:/Program Files/Git/...'`                         | `MSYS_NO_PATHCONV=1`                                                                                          |
+| **`gcloud ... add-iam-policy-binding`**    | `FAILED_PRECONDITION: ... not in permitted organization`                       | Use an organization account, not Gmail                                                                        |
+| **`gcloud --impersonate-service-account`** | `Permission 'iam.serviceAccounts.getAccessToken' denied` right after the grant | Wait a few minutes for IAM to propagate                                                                       |
+| **`claude mcp list` (aws)**                | `connection timed out after 30000ms` on first use                              | Cache the package first: `uvx mcp-proxy-for-aws-cli@2.0.0 --help`                                             |
+| **gcloud MCP tool call**                   | `Reauthentication failed. cannot prompt during non-interactive execution`      | Run any `gcloud` command with `--account "<org admin account>"` in a terminal, enter the password, then retry |
 
 ### **Misconfiguration found**
 
@@ -474,7 +542,8 @@ Not applicable. The lab runs on Windows 11 (Git Bash and PowerShell) against man
 
 ### **Version history**
 
-| **Version** | Date       | Changes                                                                  |
-| ----------- | ---------- | ------------------------------------------------------------------------ |
-| **1.0**     | 2026-10-27 | All four parts passing; settings moved to `lab1.env`; README and RUNBOOK |
-| **1.1**     | 2026-10-31 | Screenshots added under each step; generated config files git-ignored    |
+| **Version** | Date       | Changes                                                                                                                       |
+| ----------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **1.0**     | 2026-10-27 | All four parts passing; settings moved to `lab1.env`; README and RUNBOOK                                                      |
+| **1.1**     | 2026-10-31 | Screenshots added under each step; generated config files git-ignored                                                         |
+| **1.2**     | 2026-11-22 | Part 5: read-only AWS and GCP MCP servers at user scope; shell guardrails; Foundry launch isolated with `--strict-mcp-config` |

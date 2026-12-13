@@ -209,10 +209,12 @@ def main() -> int:
     if project_mcp.exists():
         raise RuntimeError(f"Refusing to launch: {project_mcp} exists. Review MCP identity isolation first.")
     print(f"Foundry-only workspace: {workspace}")
-    print("Existing lab1 Azure MCP tools are intentionally not loaded for this Foundry provider test.")
+    print("No MCP servers are loaded for this Foundry provider test (project or user scope).")
     print("Launching Claude Code using Microsoft Foundry. This may change the model billing provider.")
     print("No API key, client secret, or token is printed or saved.")
-    code = subprocess.call([shutil.which("claude")], cwd=workspace, env=launch_env)
+    # User-scope MCP servers (~/.claude.json) load in every folder; with no
+    # --mcp-config given, --strict-mcp-config starts the session with none.
+    code = subprocess.call([shutil.which("claude"), "--strict-mcp-config"], cwd=workspace, env=launch_env)
     return code
 
 
