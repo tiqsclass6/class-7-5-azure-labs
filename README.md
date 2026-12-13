@@ -14,6 +14,8 @@ For a short, non-technical version, read the [**Executive Summary**](docs/EXECUT
 
 **Other labs in this repository:** each lab has its own branch. [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1), [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs), [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab).
 
+![Network Diagram](docs/images/diagram.svg)
+
 ---
 
 ## **Table of Contents**
@@ -124,7 +126,8 @@ balerica-bank/
 │   ├── EXECUTIVE_SUMMARY.md                                                One-page summary for non-technical readers
 │   ├── RUNBOOK.md                                                          Step-by-step build, test, revocation, and teardown procedure
 │   └── images/                                                             Images for the documents
-│       └── diagram.png                                                     Architecture diagram: the three identity planes and access revocation
+│       ├── diagram.png                                                     Still version of the architecture diagram, for print and slides
+│       └── diagram.svg                                                     Animated architecture diagram: access granted, then revoked
 ├── evidence/                                                               Per-gate screenshots, checker transcripts, and verification records
 │   ├── gate01/                                                             Gate 01: Managed Microsoft AD
 │   │   ├── gate01-directory-config.json                                    Directory settings recorded at build

@@ -32,7 +32,8 @@ balerica-bank/
 │   ├── EXECUTIVE_SUMMARY.md         # One-page, non-technical summary of results, risks, and next steps
 │   ├── RUNBOOK.md                   # Build, test, revocation, evidence, teardown procedure
 │   └── images/                      # Images for the documents
-│       └── diagram.png              # Architecture diagram: the three identity planes and access revocation
+│       ├── diagram.png              # Still version of the architecture diagram
+│       └── diagram.svg              # Animated version shown in README.md (CSS only, no scripts); change both together
 ├── terraform/                       # Terraform version of the lab (infrastructure)
 │   ├── 0-authentication.tf          # Terraform and provider versions; AWS account check
 │   ├── 1-backend.tf                 # Local state for the infrastructure
