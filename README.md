@@ -11,6 +11,8 @@
 
 For a short, non-technical version, read the [**Executive Summary**](docs/EXECUTIVE_SUMMARY.md). Operational steps are in [**RUNBOOK.md**](docs/RUNBOOK.md), and a Terraform version of the lab is in [**terraform/**](terraform/README.md). This README explains the design, the evidence, and the results.
 
+**Other labs in this repository:** each lab has its own branch. [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1), [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs), [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab).
+
 ---
 
 ## **Table of Contents**
@@ -361,7 +363,7 @@ Result counts such as "24 of 24 criteria" come from the Success Criteria checkli
 
 ## **5. Artifacts and Screenshots**
 
-"Show your work": every gate has a JSON verification record in `evidence/gateNN/`. The screenshots below are the key artifacts. Full listings are in section 5.3. The evidence covers the screenshot lists in the gate documents for Gates 01–12, and its text records were masked on 2026-12-05.
+"Show your work": every gate has a JSON verification record in `evidence/gateNN/`. The screenshots below are the key artifacts. Full listings are in section 5.3. The evidence covers the screenshot lists in the gate documents for Gates 01–12, and every image and text record was reviewed and masked by 2026-12-13, before the repository was made public (section 5.3).
 
 Screenshots are named `gateNN-screenshot-<N><letter>-<description>`, where `N` is the "Screenshot N" number in the gate document and a letter marks a second view of the same item. Files from the original build have no prefix. `gateNN-rebuild-…` files come from the first rebuild, and `gateNN-rebuild2-…` files from the second (both on 2026-12-05 UTC). Checker output is kept as `.txt` transcripts. How to capture and mask evidence, and which items need the running lab, is in [**RUNBOOK.md, section 8.1**](docs/RUNBOOK.md#81-evidence-capture-before-teardown).
 
@@ -638,6 +640,7 @@ Review each image and text record before you publish this repository.
 - **Revocation can disable the user instead of removing the membership.** The test user's only path to the app was `AWS_Balerica_Operators`. Removing them put them out of SCIM scope, so the next cycle disabled the user in AWS and left the AWS group membership in place. Running Provision on demand on the group, not the user, sent the membership removal. A fresh browser sign-in then failed with AADSTS50105. On the second rebuild SCIM removed the membership by itself, so check the AWS group before reaching for Provision on demand.
 - **Partial redaction is easy to miss.** Several captures left part of the account ID visible at the end of a line. Mask by checking the image again after each edit.
 - **Text records need masking too, and the placeholder matters.** Screenshots were masked at capture, but the JSON records and checker transcripts still held the account ID or tenant ID until a later review. The first bulk mask ran in PowerShell and changed nothing, because it needed bash. The second used `<tenant-id>` everywhere, which broke the SAML metadata XML, since XML reads angle brackets as markup. The fix was `TENANT-ID-REDACTED` in XML, and every masking pass now ends with an ID search and a JSON and XML parse.
+- **Mask before the first push.** A review before publishing found private details that were already in earlier commits. A new commit does not remove them from the history, and old commits can stay reachable by their ID. The commits had to be rebuilt and the repository recreated before it could be made public.
 - **Teardown must keep the connections.** `make cleanup` removes only billing resources, so the next deployment can reuse the network. `make teardown` also removes the network and the EC2 role, and clears the state file so the next deployment rebuilds them. Neither touches Entra, SAML, SCIM, or Identity Center.
 
 ### **6.3 Cost**
@@ -691,5 +694,5 @@ Checker output: `make check USER_UPN=<test-user-upn>`. Exit code 0 means no FAIL
 | **Cloud Platform** | Azure                                                                     |
 | **Lab**            | SEIR-1 AWS Connectivity: Module 1                                         |
 | **Project**        | Balerica Bank: Cross-Cloud Workforce Identity and Tag-Based Authorization |
-| **Version**        | 1.5                                                                       |
-| **Last Updated**   | December 12, 2026                                                         |
+| **Version**        | 1.6                                                                       |
+| **Last Updated**   | December 13, 2026                                                         |

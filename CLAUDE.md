@@ -138,6 +138,8 @@ Gates must be completed in order; each is validated before moving on.
 
 - This folder is a git repository. Remote `origin` is `tiqsclass6/class-7-5-azure-labs` (one lab per branch, unrelated histories); this lab is the orphan branch `cross-cloud-iam-azure-to-aws-lab`. Do not merge it with the other branches.
 - Commit or push only when the user asks. Before each commit, scan the staged files for the real account and tenant IDs and for secrets. `policies/balerica_operator_policy.json` keeps `<AWS_ACCOUNT_ID>` as a placeholder; never commit the real ID there.
+- The repository has been **public** since 2026-12-13, so a push publishes at once. Before each push, also search text, binary files, and commit details for personal emails, the user's full name (they appear as `T.I.Q.S.`), the Windows username and PC name, and `AROA` role IDs, and look at every new image.
+- A ruleset blocks force-pushes and deletion on all four branches, including for the owner. Do not turn it off unless the user asks. Secret scanning and push protection are on.
 - `.gitattributes` keeps `*.sh` and the `Makefile` in LF, because CRLF breaks them under bash.
 
 ## Terraform (`terraform/`)
