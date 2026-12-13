@@ -4,6 +4,8 @@ This folder builds the same lab as the gate documents, with the same names, so t
 
 **Status (2026-12-12):** both configurations pass `terraform validate` and `terraform plan`, and they match the lab that was built by hand apart from the differences listed below. On the same date, both took over that lab. Each apply reported 3 imported, 0 added, 1 changed, 0 destroyed, and a plan afterward showed no changes. A later apply removed the VM's GCP service account. **A new build has not been applied**, so building from scratch, `connect_arc.ps1`, and `terraform destroy` are untested.
 
+**Current state (2026-12-13):** paused until grading is done, with the VM stopped (`vm_running = false`) and deletion protection on (`protect_vm = true`). Do not remove the lab before then: a rebuild gets new IDs that would not match the existing evidence.
+
 > **Already built the lab by hand?** Take it over instead of building a second one. See [Take over a hand-built lab](#take-over-a-hand-built-lab). A new build uses the same names, so it fails while the old lab exists.
 
 ---

@@ -49,8 +49,10 @@ Verifier results:
 | **`python/1-4-verify_all_gates.py`**   | 37 PASS / 0 FAIL / 4 MANUAL | `reports/all_gates_verification.json` |
 | **`python/verify_final_all_gates.py`** | 49 PASS / 0 FAIL / 5 MANUAL | `reports/final_all_gates_report.json` |
 
-**Current infrastructure state:** the VM is **STOPPED** (`TERMINATED`, not
-deleted) to avoid compute charges. Its ephemeral external IP was released.
+**Current infrastructure state (2026-12-13):** the VM is **STOPPED** (`TERMINATED`, not
+deleted) and protected from deletion, so only its disk is billed. Its ephemeral external
+IP was released. The lab stays paused until grading is done. Terraform has managed it since
+2026-12-12, when the VM's GCP service account was also removed.
 
 ---
 
@@ -84,25 +86,30 @@ Arc resource ID:
 Do not confuse the lab user with the pre-existing similar accounts:
 `<AZURE_ADMIN_UPN>`,
 `TIQS-DevSecOps-AWS@theinternationalquietstorm.com`,
-`TIQS-DevSecOps-GCP@tiqs.net`. Always select by UPN or object ID.
+and `<GCP_ADMIN_UPN>`. Always select by UPN or object ID.
 
 ---
 
 ## **Restart Checklist**
 
-1. Start the VM and get its new IP:
+Terraform manages the VM, the firewall rule, and the login role, so change them there. A change
+made with `gcloud`, `az`, or a portal is put back by the next apply.
 
-   ```bash
-   gcloud compute instances start seir-crosscloud-01 --zone=us-central1-a
-   gcloud compute instances describe seir-crosscloud-01 --zone=us-central1-a \
-       --format="value(networkInterfaces[0].accessConfigs[0].natIP)"
-   ```
-
-2. If your home IP changed, update the firewall rule:
+1. Check your home IP:
 
    ```bash
    curl -sS --ssl-no-revoke https://api.ipify.org; echo
-   gcloud compute firewall-rules update seir-allow-rdp --source-ranges=<NEW_HOME_IP>/32
+   ```
+
+2. In `terraform/terraform.tfvars`, set `vm_running = true`. If your home IP changed, also set
+   `rdp_source_cidr` to `<NEW_HOME_IP>/32`. Then start the VM and get its new IP:
+
+   ```bash
+   cd terraform
+   terraform workspace select root
+   terraform plan     # expect 0 to add and 0 to destroy
+   terraform apply
+   terraform output -raw external_ip
    ```
 
 3. Update the hosts entry (Administrator PowerShell, workstation):
@@ -131,19 +138,21 @@ Use the local account instead — `mstsc`, web-account sign-in **off**, user
 `.\seir-local-admin`. Lost password:
 `gcloud compute reset-windows-password seir-crosscloud-01 --zone=us-central1-a --user=seir-local-admin`.
 
-**To restore Entra login after grading** (Gate 6 state), re-assign the role to
-the **group**, not the user:
+**To show a working Entra login** (Gate 6 state), set `gate = 6` in
+`terraform/identity/terraform.tfvars` and apply. This gives the role back to the **group**,
+not the user:
 
 ```bash
-az() { MSYS_NO_PATHCONV=1 command az "$@"; }
-az role assignment create \
-    --assignee-object-id "4effd135-e7d9-48da-9eb8-5024365ef87b" \
-    --assignee-principal-type Group \
-    --role "Virtual Machine User Login" \
-    --scope "/subscriptions/<SUBSCRIPTION_ID>/resourceGroups/SEIR-ARC-RG/providers/Microsoft.HybridCompute/machines/seir-crosscloud-01"
+cd terraform/identity
+terraform workspace select identity
+terraform plan     # expect 1 to add and 0 to destroy
+terraform apply
 ```
 
-This breaks the Gate 7 checks in the final verifier.
+This breaks the Gate 7 checks in the final verifier. Set `gate = 7` and apply again afterward.
+
+**When you are finished,** set `vm_running = false` in `terraform/terraform.tfvars` and apply
+again to stop the VM.
 
 ---
 
@@ -188,6 +197,6 @@ That folder is temporary and may be cleaned up by the system.
 | **Item**                                                                   | **Where**                                       |
 |----------------------------------------------------------------------------|-------------------------------------------------|
 | **~~`50206`~~ resolved 2026-11-16: first-connection consent prompt**       | `reports/troubleshooting-gate5-aadsts293004.md` |
-| **~~Screenshots~~ done 2026-11-17: 26 images, redacted for a public repo** | `evidence/`                                     |
+| **~~Screenshots~~ done 2026-11-17, reviewed again 2026-12-13: 33 images** | `evidence/`                                     |
 | **~~Report doc/script bugs~~ done 2026-11-17**                             | `deliverables/instructor-feedback.md`           |
 | **Final cleanup (only when done): hosts entry, VM, Arc, user, group**      | Not started — do not delete before grading      |

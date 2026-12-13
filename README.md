@@ -6,6 +6,8 @@
 **Completed:** 2026-11-09 / 2026-11-10
 **Lab instructions:** [**`gates/readme-lab-instructions.md`**](gates/readme-lab-instructions.md)
 
+**Other labs in this repository:** each lab has its own branch. [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1), [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs), [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab).
+
 ---
 
 ## **Summary**
@@ -112,7 +114,7 @@ Login access was granted without administrator rights — least privilege.
 ## **Screenshot Evidence**
 
 Sensitive values (home IP, subscription and tenant IDs, workstation name, admin account) are
-covered with solid boxes.
+covered with solid boxes. All 33 images were reviewed again on 2026-12-13, before the repository was made public.
 
 ### **Gate 1 evidence**
 
@@ -362,7 +364,7 @@ Full list: [**`reports/troubleshooting-index.md`**](reports/troubleshooting-inde
 | **Item**                                     | **Status**                 | **Location**                                             |
 |----------------------------------------------|----------------------------|----------------------------------------------------------|
 | **Gates 1–7 completed**                      | Done                       | Gate Results above                                       |
-| **Required screenshots captured**            | Done (26 images)           | `evidence/`                                              |
+| **Required screenshots captured**            | Done (33 images)           | `evidence/`                                              |
 | **No secrets visible in screenshots**        | Done (redacted 2026-11-17) | Sensitive values covered with solid boxes                |
 | **Troubleshooting exercise completed**       | Done                       | `reports/troubleshooting-*.md`                           |
 | **Gates 1–4 verifier output**                | Done                       | `reports/all_gates_verification.json`                    |
@@ -474,7 +476,12 @@ Azure CLI; see
 
 ## **Current State**
 
-The GCP VM is **stopped** (not deleted) to avoid compute charges. Its
-ephemeral external IP was released. Before any live re-verification, start the
-VM and follow the restart checklist in
+**As of 2026-12-13, the lab is paused until grading is done.** The GCP VM is
+**stopped** (not deleted) and protected from deletion, so only its 50 GB disk is
+billed. Its ephemeral external IP was released. Azure Arc shows the server as
+`Disconnected` while the VM is stopped, which is expected.
+
+Terraform now manages the lab, so start, change, and remove it through
+[**`terraform/`**](terraform/README.md). Before any live re-verification, follow the
+restart checklist in
 [**`deliverables/discussion.md`**](deliverables/discussion.md#restart-checklist).
