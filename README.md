@@ -3,11 +3,12 @@
 ![AWS](https://img.shields.io/badge/AWS-IAM%20Identity%20Center-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white)
 ![Microsoft Entra ID](https://img.shields.io/badge/Microsoft%20Entra%20ID-SAML%20%26%20SCIM-0078D4?style=for-the-badge&logo=microsoft&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-stdlib%20only-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-1.10%2B-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)
 ![Bash](https://img.shields.io/badge/Bash-scripts-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)
 ![SEIR-1](https://img.shields.io/badge/SEIR--1-Module%201-6E40C9?style=for-the-badge)
 ![Status](https://img.shields.io/badge/STATUS-GATES%2001--12%20COMPLETE-2EA44F?style=for-the-badge)
 
-**What this lab is supposed to do:** prove that a person's AWS access can be granted and revoked entirely from Microsoft Entra ID, with no change to the application server, its IAM role, or the AWS authorization policy. It also proves that authorization is decided per resource by tags, so the same user can operate one instance and be denied on another.
+**What is this lab supposed to do?** Prove that a person's AWS access can be granted and revoked entirely from Microsoft Entra ID, with no change to the application server, its IAM role, or the AWS authorization policy. It also proves that authorization is decided per resource by tags, so the same user can operate one instance and be denied on another.
 
 For a short, non-technical version, read the [**Executive Summary**](docs/EXECUTIVE_SUMMARY.md). Operational steps are in [**RUNBOOK.md**](docs/RUNBOOK.md), and a Terraform version of the lab is in [**terraform/**](terraform/README.md). This README explains the design, the evidence, and the results.
 
@@ -17,10 +18,17 @@ For a short, non-technical version, read the [**Executive Summary**](docs/EXECUT
 
 ## **Table of Contents**
 
-- [**1. Overview**](#1-overview)
-- [**2. Requirements**](#2-requirements)
-- [**3. Project Structure**](#3-project-structure)
-- [**4. Steps Used to Complete the Lab**](#4-steps-used-to-complete-the-lab)
+- [**1. Lab Overview**](#1-lab-overview)
+- [**2. Lab Requirements**](#2-lab-requirements)
+- [**3. Project Folder Structure**](#3-project-folder-structure)
+- [**4. Steps Used to Complete This Lab**](#4-steps-used-to-complete-this-lab)
+  - [**4.1 Sign in and set the variables**](#41-sign-in-and-set-the-variables)
+  - [**4.2 Build the infrastructure (Gates 01, 02, 07, and 08)**](#42-build-the-infrastructure-gates-01-02-07-and-08)
+  - [**4.3 Connect Entra ID to AWS (Gates 03 to 06, by hand)**](#43-connect-entra-id-to-aws-gates-03-to-06-by-hand)
+  - [**4.4 Grant access (Gates 07 and 09)**](#44-grant-access-gates-07-and-09)
+  - [**4.5 Test what is allowed and denied (Gates 10 and 11)**](#45-test-what-is-allowed-and-denied-gates-10-and-11)
+  - [**4.6 Revoke access and prove it (Gate 12)**](#46-revoke-access-and-prove-it-gate-12)
+  - [**4.7 Results by gate**](#47-results-by-gate)
 - [**5. Artifacts and Screenshots**](#5-artifacts-and-screenshots)
   - [**5.1 Checker reports**](#51-checker-reports)
   - [**5.2 Key screenshots**](#52-key-screenshots)
@@ -29,6 +37,7 @@ For a short, non-technical version, read the [**Executive Summary**](docs/EXECUT
     - [**Gate 03: IAM Identity Center organization instance**](#gate-03-iam-identity-center-organization-instance)
     - [**Gate 04: Entra gallery app for AWS IAM Identity Center**](#gate-04-entra-gallery-app-for-aws-iam-identity-center)
     - [**Gate 05: SAML federation**](#gate-05-saml-federation)
+    - [**Gate 06: SCIM provisioning**](#gate-06-scim-provisioning)
     - [**Gate 07: groups and assignments**](#gate-07-groups-and-assignments)
     - [**Gate 08: resource tags and classification**](#gate-08-resource-tags-and-classification)
     - [**Gate 09: permission set and inline policy**](#gate-09-permission-set-and-inline-policy)
@@ -36,19 +45,25 @@ For a short, non-technical version, read the [**Executive Summary**](docs/EXECUT
     - [**Gate 11: negative authorization test (control resource)**](#gate-11-negative-authorization-test-control-resource)
     - [**Gate 12: revocation proof in fresh sessions**](#gate-12-revocation-proof-in-fresh-sessions)
   - [**5.3 All evidence files**](#53-all-evidence-files)
-- [**6. Lessons Learned**](#6-lessons-learned)
-  - [**6.1 What relates to a real customer**](#61-what-relates-to-a-real-customer)
-  - [**6.2 Struggles**](#62-struggles)
-  - [**6.3 Cost**](#63-cost)
-- [**7. References**](#7-references)
-  - [**7.1 Vendor documentation**](#71-vendor-documentation)
-  - [**7.2 Course and repository**](#72-course-and-repository)
-- [**8. Troubleshooting**](#8-troubleshooting)
-- [**9. Author and Contributors**](#9-author-and-contributors)
+- [**6. Teardown**](#6-teardown)
+- [**7. Lessons Learned**](#7-lessons-learned)
+  - [**7.1 What is relatable to the customer**](#71-what-is-relatable-to-the-customer)
+  - [**7.2 Struggles during the lab**](#72-struggles-during-the-lab)
+  - [**7.3 Saving money and teardown challenges**](#73-saving-money-and-teardown-challenges)
+- [**8. References**](#8-references)
+  - [**8.1 AWS documentation**](#81-aws-documentation)
+  - [**8.2 Microsoft documentation**](#82-microsoft-documentation)
+  - [**8.3 Terraform documentation**](#83-terraform-documentation)
+  - [**8.4 Repositories and course material**](#84-repositories-and-course-material)
+- [**9. Troubleshooting**](#9-troubleshooting)
+  - [**9.1 Commands and checks that failed**](#91-commands-and-checks-that-failed)
+  - [**9.2 Misconfigurations**](#92-misconfigurations)
+  - [**9.3 Commands used to troubleshoot**](#93-commands-used-to-troubleshoot)
+- [**10. Author and Contributors**](#10-author-and-contributors)
 
 ---
 
-## **1. Overview**
+## **1. Lab Overview**
 
 Balerica Bank runs a legacy Windows application, `BALBANK-APP01`, inside AWS. Its operators sign in through a corporate identity provider and should be able to start, stop, and reboot only the Balerica Bank instances.
 
@@ -80,49 +95,36 @@ The gates build this in order:
 
 ---
 
-## **2. Requirements**
+## **2. Lab Requirements**
 
-| **Tool or service**                          | **Needed for**                | **Notes**                                                           |
-|----------------------------------------------|-------------------------------|---------------------------------------------------------------------|
-| **AWS account with Organizations access**    | Gates 01–12                   | Identity Center must be enabled as an **organization** instance     |
-| **Microsoft Entra ID tenant (admin rights)** | Gates 04–07, 10, 12           | Gallery app creation, groups, provisioning                          |
-| **AWS CLI v2**                               | Gates 02, 03, 08–12, checkers | Profiles use `aws sso login`                                        |
-| **Azure CLI**                                | Gates 04–07, 10, 12           | Graph access for groups and provisioning logs                       |
-| **Python 3 (standard library only)**         | Checkers                      | `python/Final_All_Gates_Checker.py` and `python/1-5GatesChecker.py` |
-| **Bash (Git Bash on Windows is fine)**       | `scripts/`                    | `make` runs the scripts under bash                                  |
-| **GNU make**                                 | Build, role, cleanup, checks  | `make help` lists `deploy`, `role`, `cleanup`, and the checkers     |
-| **Web browser with a private window**        | Gates 05, 09, 10, 12          | Revocation tests must use fresh sessions                            |
-| **Terraform 1.10 or later**                  | Optional                      | Alternative to `make deploy`; see `terraform/README.md`             |
-| **Jenkins**                                  | Not used                      |                                                                     |
-| **Git**                                      | Publishing the lab            | Branch `cross-cloud-iam-azure-to-aws-lab` holds only this lab       |
-| **GCP console and gcloud CLI**               | Not used                      |                                                                     |
-
-Set these before the first run, with values for your own account and tenant:
-
-```bash
-export EXPECTED_ACCOUNT_ID=<12-digit-account-id>
-export EXPECTED_TENANT_ID=<entra-tenant-id>
-export AWS_REGION=us-east-1
-```
-
-From the repo root:
-
-```bash
-make help
-make deploy
-make role
-make cleanup
-make teardown
-make check USER_UPN=<test-user-upn>
-make test
-```
+| **Tool or service**                          | **Needed for**                | **Notes**                                                                                                    |
+|----------------------------------------------|-------------------------------|--------------------------------------------------------------------------------------------------------------|
+| **Terraform 1.10 or later**                  | Optional build                | AWS provider 6.x and AzureAD provider 3.x. Not applied yet; see [`terraform/README.md`](terraform/README.md) |
+| **AWS account with Organizations access**    | Gates 01–12                   | Identity Center must be enabled as an **organization** instance                                              |
+| **AWS Console**                              | Gates 01–03, 05, 06, 08–10    | Identity Center setup, SCIM, permission set, and screenshots                                                 |
+| **Microsoft Entra ID tenant (admin rights)** | Gates 04–07, 10, 12           | Gallery app creation, groups, provisioning                                                                   |
+| **Python 3 (standard library only)**         | Checkers                      | `python/Final_All_Gates_Checker.py` and `python/1-5GatesChecker.py`                                          |
+| **AWS CLI v2**                               | Gates 02, 03, 08–12, checkers | Profiles use `aws sso login`                                                                                 |
+| **Azure CLI**                                | Gates 04–07, 10, 12           | Graph access for groups and provisioning logs                                                                |
+| **Git**                                      | Publishing the lab            | Branch `cross-cloud-iam-azure-to-aws-lab` holds only this lab                                                |
+| **Bash (Git Bash on Windows is fine)**       | `scripts/`                    | `make` runs the scripts under bash                                                                           |
+| **GNU make**                                 | Build, role, teardown, checks | `make help` lists every target                                                                               |
+| **Web browser with a private window**        | Gates 05, 09, 10, 12          | Revocation tests must use fresh sessions                                                                     |
+| **Secrets Manager secret**                   | Gate 01                       | `balerica/directory-admin-password` must exist before the build                                              |
 
 ---
 
-## **3. Project Structure**
+## **3. Project Folder Structure**
+
+Every file in the lab is listed. The files in `reports/` and `balerica-network.env` are generated on the lab computer and are not in the repository.
 
 ```text
 balerica-bank/
+├── docs/                                                                   Project documents
+│   ├── EXECUTIVE_SUMMARY.md                                                One-page summary for non-technical readers
+│   ├── RUNBOOK.md                                                          Step-by-step build, test, revocation, and teardown procedure
+│   └── images/                                                             Images for the documents
+│       └── diagram.png                                                     Architecture diagram: the three identity planes and access revocation
 ├── evidence/                                                               Per-gate screenshots, checker transcripts, and verification records
 │   ├── gate01/                                                             Gate 01: Managed Microsoft AD
 │   │   ├── gate01-directory-config.json                                    Directory settings recorded at build
@@ -160,7 +162,7 @@ balerica-bank/
 │   │   ├── gate04-screenshot-6-aws-identity-source.jpg                     Identity source in AWS
 │   │   └── gate04-step27-balbank-app01-domain-check.png                    BALBANK-APP01 domain check
 │   ├── gate05/                                                             Gate 05: SAML federation
-│   │   ├── AWS IAM Identity Center (successor to AWS Single Sign-On).xml   SAML metadata export (not reviewed for content)
+│   │   ├── AWS IAM Identity Center (successor to AWS Single Sign-On).xml   SAML metadata export (tenant ID masked)
 │   │   ├── gate05-part20-balbank-app01-secure-channel.png                  Secure channel check
 │   │   ├── gate05-rebuild-screenshot-1-aws-sp-metadata.png                 AWS service provider metadata
 │   │   ├── gate05-rebuild-screenshot-2-3-entra-basic-saml-and-claims.jpg   Entra basic SAML and claims
@@ -290,11 +292,6 @@ balerica-bank/
 │   ├── cleanup.sh                                                          Billing teardown (`make cleanup`); `--full` also removes the network and EC2 role (`make teardown`)
 │   ├── deploy.sh                                                           Builds the lab infrastructure (`make deploy`)
 │   └── iam_role.sh                                                         Workload role and instance profile (`make role`)
-├── docs/                                                                   Project documents
-│   ├── EXECUTIVE_SUMMARY.md                                                One-page summary for non-technical readers
-│   ├── RUNBOOK.md                                                          Step-by-step build, test, revocation, and teardown procedure
-│   └── images/                                                             Images for the documents
-│       └── diagram.png                                                     Architecture diagram: the three identity planes and access revocation
 ├── terraform/                                                              Terraform version of the lab (infrastructure)
 │   ├── 0-authentication.tf                                                 Terraform and provider versions; AWS account check
 │   ├── 1-backend.tf                                                        Local state for the infrastructure
@@ -322,11 +319,11 @@ balerica-bank/
 │   └── scripts/                                                            Helper scripts
 │       ├── preflight.sh                                                    Read-only checks before apply
 │       └── post_apply.sh                                                   Sets the directory password and confirms the domain join
-├── Makefile                                                                deploy, role, cleanup, teardown, check, check-foundations, check-revoked, and test targets
 ├── .gitattributes                                                          Keeps scripts and the Makefile in LF line endings on checkout
 ├── .gitignore                                                              Excludes secrets, generated reports, local state, and caches
-├── balerica-network.env                                                    Network state written by scripts/deploy.sh (VPC, subnet, NAT, and SG IDs); after teardown only AWS_REGION and VPC_CIDR
+├── balerica-network.env                                                    Network state written by scripts/deploy.sh (generated; ignored by git); after teardown only AWS_REGION and VPC_CIDR
 ├── CLAUDE.md                                                               Guidance for Claude Code working in this repository
+├── Makefile                                                                deploy, role, cleanup, teardown, check, check-foundations, check-revoked, and test targets
 └── README.md                                                               This document
 ```
 
@@ -338,24 +335,84 @@ Design rules that the files follow:
 
 ---
 
-## **4. Steps Used to Complete the Lab**
+## **4. Steps Used to Complete This Lab**
 
-The full procedure is in [**RUNBOOK.md**](docs/RUNBOOK.md). The summary below follows the gates in order.
+The full procedure is in [**RUNBOOK.md**](docs/RUNBOOK.md), and each gate number in section 4.7 links to its detailed steps.
 
-| **Gate** | **Title**            | **What was built**                                                                                                                            | **Result**                                |
-|----------|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
-| **01**   | Managed Microsoft AD | `corp.balericabank.com` directory in private subnets                                                                                          | Active                                    |
-| **02**   | Domain join          | `BALBANK-APP01` joined over SSM; EC2 role with SSM policies                                                                                   | Secure channel verified                   |
-| **03**   | IAM Identity Center  | Organization instance, identity source set to external IdP                                                                                    | Enabled                                   |
-| **04**   | Entra gallery app    | "AWS IAM Identity Center" app, SAML selected                                                                                                  | Created                                   |
-| **05**   | SAML federation      | Entra sign-in to the AWS access portal                                                                                                        | Verified                                  |
-| **06**   | SCIM provisioning    | Entra provisions users and groups to Identity Center                                                                                          | Provisioning succeeds                     |
-| **07**   | Entra access groups  | `AWS_Balerica_ReadOnly`, `_Operators`, `_Admins`                                                                                              | Groups and memberships verified           |
-| **08**   | Tagging              | `Project=BalericaBank`, `Environment=SEIR`, `Application=BalericaLegacyBank`; control instance `NOT-BALERICA-TEST01` (`Project=OtherProject`) | Tags verified                             |
-| **09**   | Permission set       | `BalericaBank-Operator` (1 hour session), tag-conditioned EC2 start/stop/reboot                                                               | 24 of 24 criteria pass                    |
-| **10**   | Positive test        | Operator starts, stops, and reboots `BALBANK-APP01`                                                                                           | Passes, including stopped state           |
-| **11**   | Negative test        | Same operator denied on `NOT-BALERICA-TEST01`                                                                                                 | Denied; control unchanged                 |
-| **12**   | Revocation           | Test user removed from `AWS_Balerica_Operators` in Entra; SCIM removes the AWS membership                                                     | Revoked in fresh browser and CLI sessions |
+### **4.1 Sign in and set the variables**
+
+```bash
+aws sts get-caller-identity --profile <profile>
+az account show --query '{tenant:tenantId, user:user.name}' -o table
+
+export EXPECTED_ACCOUNT_ID=<12-digit-account-id>
+export EXPECTED_TENANT_ID=<entra-tenant-id>
+export AWS_REGION=us-east-1
+```
+
+### **4.2 Build the infrastructure (Gates 01, 02, 07, and 08)**
+
+```bash
+make deploy
+```
+
+This creates the network, the EC2 role, the Managed AD directory, the three Entra groups, both instances, the domain join, and the tags. The directory took about 31 to 35 minutes to become Active. If the run stops, fix the cause and run it again; it resumes at the first missing resource.
+
+### **4.3 Connect Entra ID to AWS (Gates 03 to 06, by hand)**
+
+1. Enable IAM Identity Center as an **organization** instance in `us-east-1`.
+2. In Entra, add the gallery app "AWS IAM Identity Center" and select SAML.
+3. Exchange the SAML metadata and change the AWS identity source to the external identity provider.
+4. Turn on SCIM provisioning for assigned users and groups only. Enter the token by hand, and never save it.
+
+### **4.4 Grant access (Gates 07 and 09)**
+
+Assign the three groups to the Entra app, then add the test user to the Operators group:
+
+```bash
+TEST_USER_ID=$(az ad user show --id <test-user-upn> --query id -o tsv)
+OPS_ID=$(az ad group show --group AWS_Balerica_Operators --query id -o tsv)
+az ad group member add --group "$OPS_ID" --member-id "$TEST_USER_ID"
+```
+
+Create the permission set `BalericaBank-Operator` with a 1-hour session and the inline policy in [`policies/balerica_operator_policy.json`](policies/balerica_operator_policy.json), then assign it to `AWS_Balerica_Operators`. Replace `<AWS_ACCOUNT_ID>` with your account ID when you paste the policy, not in the file.
+
+### **4.5 Test what is allowed and denied (Gates 10 and 11)**
+
+```bash
+aws configure sso --profile balerica-operator   # first time only
+aws sso login --profile balerica-operator
+make check USER_UPN=<test-user-upn> OPERATOR_PROFILE=balerica-operator
+```
+
+The checker uses dry-runs only. For Gate 10, the real stop, start, and reboot of `BALBANK-APP01` were run by hand.
+
+### **4.6 Revoke access and prove it (Gate 12)**
+
+```bash
+az ad group member remove --group "$OPS_ID" --member-id "$TEST_USER_ID"
+aws sso logout --profile balerica-operator
+make check-revoked USER_UPN=<test-user-upn> OPERATOR_PROFILE=balerica-operator
+```
+
+Wait for SCIM to remove the AWS membership before the check, then sign in again from a new private browser window and a new CLI login. Both must be refused.
+
+### **4.7 Results by gate**
+
+| **Gate**                  | **Title**            | **What was built**                                                                                                                            | **Result**                                |
+|---------------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| [**01**](gates/gate01.md) | Managed Microsoft AD | `corp.balericabank.com` directory in private subnets                                                                                          | Active                                    |
+| [**02**](gates/gate02.md) | Domain join          | `BALBANK-APP01` joined over SSM; EC2 role with SSM policies                                                                                   | Secure channel verified                   |
+| [**03**](gates/gate03.md) | IAM Identity Center  | Organization instance, identity source set to external IdP                                                                                    | Enabled                                   |
+| [**04**](gates/gate04.md) | Entra gallery app    | "AWS IAM Identity Center" app, SAML selected                                                                                                  | Created                                   |
+| [**05**](gates/gate05.md) | SAML federation      | Entra sign-in to the AWS access portal                                                                                                        | Verified                                  |
+| [**06**](gates/gate06.md) | SCIM provisioning    | Entra provisions users and groups to Identity Center                                                                                          | Provisioning succeeds                     |
+| [**07**](gates/gate07.md) | Entra access groups  | `AWS_Balerica_ReadOnly`, `_Operators`, `_Admins`                                                                                              | Groups and memberships verified           |
+| [**08**](gates/gate08.md) | Tagging              | `Project=BalericaBank`, `Environment=SEIR`, `Application=BalericaLegacyBank`; control instance `NOT-BALERICA-TEST01` (`Project=OtherProject`) | Tags verified                             |
+| [**09**](gates/gate09.md) | Permission set       | `BalericaBank-Operator` (1 hour session), tag-conditioned EC2 start/stop/reboot                                                               | 24 of 24 criteria pass                    |
+| [**10**](gates/gate10.md) | Positive test        | Operator starts, stops, and reboots `BALBANK-APP01`                                                                                           | Passes, including stopped state           |
+| [**11**](gates/gate11.md) | Negative test        | Same operator denied on `NOT-BALERICA-TEST01`                                                                                                 | Denied; control unchanged                 |
+| [**12**](gates/gate12.md) | Revocation           | Test user removed from `AWS_Balerica_Operators` in Entra; SCIM removes the AWS membership                                                     | Revoked in fresh browser and CLI sessions |
 
 Result counts such as "24 of 24 criteria" come from the Success Criteria checklist at the end of each gate document, as recorded in that gate's `gateNN-verification.json`. Gate 09 has 24 criteria, three of them explanations a person confirms. The checker counts in section 5.1 measure something else: for Gate 09, its 21 `PASS` results are automated checks that only partly overlap the checklist.
 
@@ -613,25 +670,44 @@ Rebuilt lab:
 | **11**   | `gate11-denials-dryrun.png`, `gate11-stop-denial-real.png`                                                                                                                                                                                                                                                     | [**gate11-verification.json**](evidence/gate11/gate11-verification.json), [**gate11-denial-transcript.txt**](evidence/gate11/gate11-denial-transcript.txt)                                                                                                                                                                                                                                                                                           |
 | **12**   | `gate12-screenshot-browser-revoked.png`, `gate12-screenshot-cli-revoked.png`; first rebuild `gate12-rebuild-screenshot-3` to `-10b`; second rebuild `gate12-rebuild2-screenshot-6`, `-10a`, `-10b`, `-11`, `-12`                                                                                               | [**gate12-verification.json**](evidence/gate12/gate12-verification.json), [**gate12-rebuild-checker-before-revocation.txt**](evidence/gate12/gate12-rebuild-checker-before-revocation.txt), [**gate12-rebuild-checker-after-revocation.txt**](evidence/gate12/gate12-rebuild-checker-after-revocation.txt), [**gate12-rebuild2-checker-after-revocation-with-domain.txt**](evidence/gate12/gate12-rebuild2-checker-after-revocation-with-domain.txt) |
 
-**Privacy review status.** Gate 09 through gate 12 images were redacted at capture: account IDs, names, email addresses, and bookmarks were masked, and terminal prompts were covered. Gate 01 through gate 08 images were reviewed. The section 5.2 images from those gates show no account IDs, user names, or tenant identifiers. Nine images that still showed an account ID, tenant identifier, user path, or user name were blurred in place: gate 02 EC2 summary (instance ARN), gate 03 CLI output (owner account), gate 04 certificate page (tenant values) and service principal lookup (user path), gate 05 federation metadata (tenant value) and sign-in log (request IDs), and gate 07 groups and both membership views (names and object IDs). The gate 05 sign-in log is **not** embedded in section 5.1 because its timestamps and sign-in pattern remain visible. The gate 05 `.xml` export is also not embedded. The Gate 04, 06, 08, and 12 images added on 2026-12-05 were masked at capture: the console account badge, the account ID in instance ARNs, the account name and email on the assignment page, the Gate 06 notification email, and browser bookmarks. On 2026-12-13 every image was reviewed again before publishing, and 20 images from Gates 04, 05, 07, 10, and 12 were masked with solid boxes: profile photos, terminal prompts, the tenant ID, part of the admin sign-in name, and a role ID that reveals the account ID.
+**Privacy review status.** Gate 09 through gate 12 images were redacted at capture: account IDs, names, email addresses, and bookmarks were masked, and terminal prompts were covered. Gate 01 through gate 08 images were reviewed. The section 5.2 images from those gates show no account IDs, user names, or tenant identifiers. Nine images that still showed an account ID, tenant identifier, user path, or user name were blurred in place: gate 02 EC2 summary (instance ARN), gate 03 CLI output (owner account), gate 04 certificate page (tenant values) and service principal lookup (user path), gate 05 federation metadata (tenant value) and sign-in log (request IDs), and gate 07 groups and both membership views (names and object IDs). The gate 05 sign-in log is **not** embedded in section 5.2 because its timestamps and sign-in pattern remain visible. The gate 05 `.xml` export is also not embedded. The Gate 04, 06, 08, and 12 images added on 2026-12-05 were masked at capture: the console account badge, the account ID in instance ARNs, the account name and email on the assignment page, the Gate 06 notification email, and browser bookmarks. On 2026-12-13 every image was reviewed again before publishing, and 20 images from Gates 04, 05, 07, 10, and 12 were masked with solid boxes: profile photos, terminal prompts, the tenant ID, part of the admin sign-in name, and a role ID that reveals the account ID.
 
 **Text records.** On 2026-12-05 the AWS account ID was replaced with `############` and the Entra tenant ID with `<tenant-id>` in every text record in `evidence/`: the JSON verification records, the Gate 12 checker transcripts, and the Gate 05 SAML metadata export (where the placeholder is `TENANT-ID-REDACTED`, because XML cannot hold angle brackets in a value). A search afterwards found neither ID, and every JSON record and the XML export still parse. On 2026-12-12 the Azure admin sign-in name was also replaced, with `<AZURE_ADMIN_UPN>`, in the five records that held it. On 2026-12-13 a personal email was replaced with `<PERSONAL_EMAIL>` in the Gate 06 record, and the Windows username with `<user>` in three Gate 12 checker transcripts. The masking and check commands are in [**RUNBOOK.md, section 8.1**](docs/RUNBOOK.md#81-evidence-capture-before-teardown). The masking command first copied `evidence/` to a backup folder outside the repository; that copy held the unmasked originals and was deleted the same day, after the checks passed. `reports/` is not masked: it is generated output, excluded by `.gitignore`, and must not be published. It is now the only place the real IDs remain. After adding or editing a text record in `evidence/`, run those checks again and update this paragraph if the result changes. The same masking rules are written in RUNBOOK section 8.1 and in `CLAUDE.md`; change all three together.
 
-Review each image and text record before you publish this repository.
+The repository is public, so review each new image and text record before you push it.
 
 **Gate 06 names differ from the gate document.** The document names the test user `scimtest@TheoWAFUniversity…` and the group `AWS_SCIM_Gate06_Test`. The lab used `scimtest-gate06@theinternationalquietstorm.com` and `AWS_SCIM_Gate06`, and the Gate 06 screenshots show those names. In screenshot 7, step 4 shows **Skipped** because the user was already in sync; the original creation is in the screenshot 10 provisioning logs.
 
 ---
 
-## **6. Lessons Learned**
+## **6. Teardown**
 
-### **6.1 What relates to a real customer**
+Capture any evidence that needs the running lab first. Both commands need `EXPECTED_ACCOUNT_ID` and `EXPECTED_TENANT_ID`, list what they will remove, and ask for a typed confirmation.
+
+| **Command**         | **Use it when**                    | **Removes**                                                                              | **Type to confirm** |
+|---------------------|------------------------------------|------------------------------------------------------------------------------------------|---------------------|
+| **`make cleanup`**  | You will rebuild soon              | Both instances and their leftover volumes, the directory, the NAT gateway and Elastic IP | `DELETE BILLING`    |
+| **`make teardown`** | You are finished with the AWS side | All of the above, plus the VPC and everything in it, the EC2 role, and instance profile  | `DELETE LAB`        |
+
+```bash
+make teardown
+```
+
+Neither command touches the Entra app and groups, SAML, SCIM, IAM Identity Center, or the permission set. A lab built with Terraform is removed with `terraform destroy` instead, never with these scripts.
+
+**Current state:** the lab was torn down on 2026-12-12 and nothing from it is billing. The same steps by hand are in [**RUNBOOK.md, section 9**](docs/RUNBOOK.md#9-teardown).
+
+---
+
+## **7. Lessons Learned**
+
+### **7.1 What is relatable to the customer**
 
 - **Access should follow the person's job, and their group membership should drive it.** When someone leaves the operations group, one change in the identity provider removes their AWS access. No one has to edit AWS by hand.
 - **Authentication is not authorization.** A user can sign in successfully and still get `ForbiddenException: No access` when AWS is asked for credentials, because the authorization is missing. Support teams should know this distinction.
 - **Tags decide what a role can touch.** A stray `Project=OtherProject` tag is enough to block the operator from a resource in the same account.
 
-### **6.2 Struggles**
+### **7.2 Struggles during the lab**
 
 - **Access that looks revoked may not be.** A cached SSO session stays usable until it expires. The revocation proof had to come from a new browser window and a new CLI login, not from a session that was already open. On the second rebuild this showed up directly: the CLI had logged in before the user was removed, so `make check-revoked` reported Gate 10 as `FAIL` until `aws sso logout`.
 - **Silent cleanup changes.** Between sessions, the Entra app was recreated with a new Application ID, and the old one was soft-deleted. The checker kept the old ID as its default, so Gate 04 failed for a reason unrelated to the lab. Hard-coded defaults drift; keep them in sync with the gate documents.
@@ -641,50 +717,108 @@ Review each image and text record before you publish this repository.
 - **Partial redaction is easy to miss.** Several captures left part of the account ID visible at the end of a line. Mask by checking the image again after each edit.
 - **Text records need masking too, and the placeholder matters.** Screenshots were masked at capture, but the JSON records and checker transcripts still held the account ID or tenant ID until a later review. The first bulk mask ran in PowerShell and changed nothing, because it needed bash. The second used `<tenant-id>` everywhere, which broke the SAML metadata XML, since XML reads angle brackets as markup. The fix was `TENANT-ID-REDACTED` in XML, and every masking pass now ends with an ID search and a JSON and XML parse.
 - **Mask before the first push.** A review before publishing found private details that were already in earlier commits. A new commit does not remove them from the history, and old commits can stay reachable by their ID. The commits had to be rebuilt and the repository recreated before it could be made public.
-- **Teardown must keep the connections.** `make cleanup` removes only billing resources, so the next deployment can reuse the network. `make teardown` also removes the network and the EC2 role, and clears the state file so the next deployment rebuilds them. Neither touches Entra, SAML, SCIM, or Identity Center.
 
-### **6.3 Cost**
+### **7.3 Saving money and teardown challenges**
 
-The cost-driving resources are the Managed AD directory, the NAT gateway, the running EC2 instances, and the EBS volumes left after termination. `make cleanup` removes these and keeps the free connection resources. `make teardown` removes those too. The scripted teardown (`make teardown`) ran after each of the three rebuilds was verified. After each run a read-only check found no directory, NAT gateway, Elastic IP, lab instance, volume, VPC, or EC2 role left. The savings have not been measured against the bill yet.
+**How money was saved:** the directory, the NAT gateway, the running instances, and leftover EBS volumes drive the cost. Each of the three rebuilds was removed with `make teardown` once it had been checked. A read-only check after each one found no directory, NAT gateway, Elastic IP, lab instance, volume, VPC, or EC2 role left. The savings have not been measured against the bill yet.
+
+**Challenges:**
+
+- **Keep the connections.** The identity setup is the slow, manual part and costs nothing while idle, so neither teardown command touches it. The next build then only needs the infrastructure.
+- **Order matters.** A VPC cannot be deleted while anything is attached to it. The script removes resources in order, and waits for the network interfaces left by the directory and the NAT gateway.
+- **The state file must match AWS.** If `balerica-network.env` still names deleted resources, the next `make deploy` stops. `make teardown` clears those entries.
 
 ---
 
-## **7. References**
+## **8. References**
 
-### **7.1 Vendor documentation**
+### **8.1 AWS documentation**
 
 - [**AWS IAM Identity Center User Guide**](https://docs.aws.amazon.com/singlesignon/latest/userguide/)
-- [**AWS Directory Service, AWS Managed Microsoft AD**](https://docs.aws.amazon.com/directoryservice/latest/admin-guide/)
-- [**Amazon EC2 User Guide, including `--dry-run` and tagging**](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/)
-- [**AWS CLI SSO configuration**](https://docs.aws.amazon.com/cli/latest/userguide/sso-configure-profile-token.html)
-- [**AWS Systems Manager Run Command and document reference**](https://docs.aws.amazon.com/systems-manager/latest/userguide/)
-- [**Microsoft Entra, provisioning AWS IAM Identity Center with SCIM**](https://learn.microsoft.com/entra/identity/saas-apps/aws-single-sign-on-provisioning-tutorial)
-- [**Microsoft Graph, provisioning logs**](https://learn.microsoft.com/graph/api/resources/provisioningobject)
+- [**IAM Identity Center: SCIM profile and SAML 2.0 implementation**](https://docs.aws.amazon.com/singlesignon/latest/userguide/scim-profile-saml.html)
+- [**IAM Identity Center: permission sets**](https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html)
+- [**AWS Managed Microsoft AD**](https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html)
+- [**Amazon EC2 User Guide**](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/)
+- [**IAM: controlling access to AWS resources using tags**](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_tags.html)
+- [**Amazon VPC: regional NAT gateways**](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html)
+- [**AWS Systems Manager Run Command**](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html)
+- [**AWS CLI: SSO configuration**](https://docs.aws.amazon.com/cli/latest/userguide/sso-configure-profile-token.html)
 
-### **7.2 Course and repository**
+### **8.2 Microsoft documentation**
 
-- **SEIR-1 Module 1, AWS Connectivity** (course materials, provided by the instructor)
+- [**Microsoft Entra: single sign-on with AWS IAM Identity Center**](https://learn.microsoft.com/entra/identity/saas-apps/aws-single-sign-on-tutorial)
+- [**Microsoft Entra: provisioning AWS IAM Identity Center with SCIM**](https://learn.microsoft.com/entra/identity/saas-apps/aws-single-sign-on-provisioning-tutorial)
+- [**Microsoft Graph: provisioning logs**](https://learn.microsoft.com/graph/api/resources/provisioningobjectsummary)
+- [**Microsoft Graph: directory audit logs**](https://learn.microsoft.com/graph/api/resources/directoryaudit)
+- [**Azure CLI: `az ad group member`**](https://learn.microsoft.com/cli/azure/ad/group/member)
+
+### **8.3 Terraform documentation**
+
+- [**Terraform documentation**](https://developer.hashicorp.com/terraform/docs)
+- [**Terraform AWS provider**](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
+- [**Terraform AzureAD provider**](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs)
+
+### **8.4 Repositories and course material**
+
+- [**This repository: `class-7-5-azure-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs)
+- [**SEIR-1 Module 1, AWS Connectivity: lab instructions**](gates/readme-lab-instructions.md)
 
 ---
 
-## **8. Troubleshooting**
+## **9. Troubleshooting**
 
-Use this order: **observe, collect evidence, identify the layer, verify, then repair.** Do not delete everything and start again. The layer detail is in [**RUNBOOK.md**](docs/RUNBOOK.md#10-troubleshooting).
+Use this order: **observe, collect evidence, identify the layer, verify, then repair.** Do not delete everything and start again. The full list is in [**RUNBOOK.md, section 10**](docs/RUNBOOK.md#10-troubleshooting).
 
-| **Symptom**                                                                                     | **Likely layer**                          | **First command**                                                                                                                                                     |
-|-------------------------------------------------------------------------------------------------|-------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **`aws sso login` succeeds, but `get-caller-identity` returns `ForbiddenException: No access`** | Authorization (expected after revocation) | `aws sts get-caller-identity --profile <profile>`                                                                                                                     |
-| **Gate 04 fails with "No service principal found"**                                             | Checker default is stale                  | `az rest --method get --url "https://graph.microsoft.com/v1.0/servicePrincipals?\$filter=displayName eq 'AWS IAM Identity Center (successor to AWS Single Sign-On)'"` |
-| **SSM command fails with `AccessDenied`**                                                       | Operator role has no SSM permission       | Run the read-only check with the admin profile                                                                                                                        |
-| **`DescribeInstances` lists the control instance but start is denied**                          | Expected: the tag condition is not met    | Check the `Project` tag                                                                                                                                               |
-| **Domain health shows `PartOfDomain False`**                                                    | Domain join (Gate 02)                     | `Get-CimInstance Win32_ComputerSystem` over SSM                                                                                                                       |
-| **Provisioning change not visible in AWS**                                                      | SCIM cycle not yet run                    | Entra → Provisioning logs; then check `aws identitystore list-group-memberships`                                                                                      |
+### **9.1 Commands and checks that failed**
 
-Checker output: `make check USER_UPN=<test-user-upn>`. Exit code 0 means no FAIL or ERROR. Exit code 2 means one or more FAIL or ERROR items. `make test` runs the offline unit tests.
+| **Symptom**                                                                                     | **Likely cause**                                            | **First command or fix**                                                           |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------|------------------------------------------------------------------------------------|
+| **`aws sso login` succeeds, but `get-caller-identity` returns `ForbiddenException: No access`** | Authorization is missing. Expected after revocation         | `aws sts get-caller-identity --profile <profile>`                                  |
+| **`make check-revoked` reports Gate 10 as `FAIL`**                                              | An Operator session from before the removal is still cached | `aws sso logout --profile balerica-operator`, then run it again                    |
+| **SSM command fails with `AccessDenied`**                                                       | The Operator role has no SSM permission                     | Run the read-only check with the admin profile                                     |
+| **`DescribeInstances` lists the control instance, but start is denied**                         | Expected: the tag condition is not met                      | Check the `Project` tag                                                            |
+| **Domain health shows `PartOfDomain False`**                                                    | Domain join (Gate 02)                                       | `Get-CimInstance Win32_ComputerSystem` over SSM                                    |
+| **Provisioning change not visible in AWS**                                                      | The SCIM cycle has not run yet                              | Check the Entra provisioning logs, then `aws identitystore list-group-memberships` |
+| **The masking command changed nothing**                                                         | It ran in PowerShell, where `grep` and `sed -i` fail        | Run it in a Git Bash window                                                        |
+
+### **9.2 Misconfigurations**
+
+| **Symptom**                                                     | **Cause**                                                         | **Fix**                                                                            |
+|-----------------------------------------------------------------|-------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| **Gate 04 fails with "No service principal found"**             | The checker default held the ID of an app that had been recreated | Let the checker find the app by name, or pass the current ID with `--entra-app-id` |
+| **The revoked user is Disabled in AWS but still in the group**  | The user left SCIM scope, so Entra sent no membership change      | Run **Provision on demand** on the group, not the user                             |
+| **An XML evidence file stops parsing after masking**            | XML reads the angle brackets in `<tenant-id>` as markup           | Use `TENANT-ID-REDACTED` in `.xml` files                                           |
+| **`make deploy` stops: "records VPC_ID=… but AWS has nothing"** | The state file names resources that were deleted                  | Keep only `AWS_REGION` and `VPC_CIDR` in `balerica-network.env`                    |
+
+### **9.3 Commands used to troubleshoot**
+
+```bash
+# Who am I, and which account?
+aws sts get-caller-identity --profile <profile>
+
+# Is the instance reachable through SSM?
+aws ssm describe-instance-information --filters Key=InstanceIds,Values=<id> \
+  --query 'InstanceInformationList[0].PingStatus' --output text
+
+# Is the server still joined to the domain? (read-only)
+aws ssm send-command --instance-ids <id> --document-name AWS-RunPowerShellScript \
+  --parameters '{"commands":["Test-ComputerSecureChannel","nltest /sc_query:corp.balericabank.com"]}'
+
+# Did SCIM send the change?
+az rest --method get \
+  --url "https://graph.microsoft.com/v1.0/auditLogs/provisioning?\$top=20"
+
+# Who changed a group?
+az rest --method get \
+  --url "https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?\$top=100"
+
+# Offline tests for the checker logic
+make test
+```
 
 ---
 
-## **9. Author and Contributors**
+## **10. Author and Contributors**
 
 | **Role**           | **Name**                                                                  |
 |--------------------|---------------------------------------------------------------------------|
@@ -694,5 +828,5 @@ Checker output: `make check USER_UPN=<test-user-upn>`. Exit code 0 means no FAIL
 | **Cloud Platform** | Azure                                                                     |
 | **Lab**            | SEIR-1 AWS Connectivity: Module 1                                         |
 | **Project**        | Balerica Bank: Cross-Cloud Workforce Identity and Tag-Based Authorization |
-| **Version**        | 1.6                                                                       |
+| **Version**        | 1.7                                                                       |
 | **Last Updated**   | December 13, 2026                                                         |
