@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars, which .gitignore excludes. Do not commit real IDs.
+expected_account_id = "123456789012"
+expected_tenant_id  = "00000000-0000-0000-0000-000000000000"
+
+# Change each to true when its step in terraform/README.md says so.
+assign_groups_to_app   = false
+create_operator_access = false

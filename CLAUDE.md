@@ -28,11 +28,43 @@ balerica-bank/
 ├── evidence/gate01/ … gate12/       # Student evidence: screenshots, checker transcripts, gateNN-verification.json (complete for every gate doc's screenshot list; text records masked)
 ├── policies/                        # balerica_operator_policy.json, trust.json, Identity Center SAML .cer
 ├── reports/                         # Checker JSON reports (generated; hold account/tenant IDs, not for publishing)
+├── docs/                            # Project documents
+│   ├── EXECUTIVE_SUMMARY.md         # One-page, non-technical summary of results, risks, and next steps
+│   ├── RUNBOOK.md                   # Build, test, revocation, evidence, teardown procedure
+│   └── images/                      # Images for the documents
+│       └── diagram.png              # Architecture diagram: the three identity planes and access revocation
+├── terraform/                       # Terraform version of the lab (infrastructure)
+│   ├── 0-authentication.tf          # Terraform and provider versions; AWS account check
+│   ├── 1-backend.tf                 # Local state for the infrastructure
+│   ├── 2-variables.tf               # Account, region, network, directory, and role inputs
+│   ├── 3-locals.tf                  # Canonical and control tags; subnet layout
+│   ├── 4-vpc.tf                     # VPC and internet gateway
+│   ├── 5-subnets.tf                 # Nine subnets, three route tables, and the public route
+│   ├── 6-nat.tf                     # Regional NAT gateway and private routes
+│   ├── 7-security-group.tf          # Security group and its rules
+│   ├── 8-iam.tf                     # EC2 role, SSM policies, and instance profile
+│   ├── 9-directory.tf               # AWS Managed Microsoft AD (Gate 01)
+│   ├── 10-compute.tf                # BALBANK-APP01 and NOT-BALERICA-TEST01 (Gates 02 and 08)
+│   ├── 11-domain-join.tf            # Domain join through SSM (Gate 02)
+│   ├── 12-outputs.tf                # Resource IDs and next steps
+│   ├── README.md                    # How to run it, what stays manual, and troubleshooting
+│   ├── terraform.tfvars.example     # Example inputs for the infrastructure
+│   ├── identity/                    # Identity side, with its own state
+│   │   ├── 0-authentication.tf      # AWS and Entra provider versions; account and tenant checks
+│   │   ├── 1-backend.tf             # Local state for the identity side
+│   │   ├── 2-variables.tf           # Account, tenant, app name, and stage switches
+│   │   ├── 3-entra-groups.tf        # Entra groups and their app assignment (Gate 07)
+│   │   ├── 4-operator-access.tf     # Operator permission set, policy, and assignment (Gate 09)
+│   │   ├── 5-outputs.tf             # Group IDs and permission set ARN
+│   │   └── terraform.tfvars.example # Example inputs for the identity side
+│   └── scripts/                     # Helper scripts
+│       ├── preflight.sh             # Read-only checks before apply
+│       └── post_apply.sh            # Sets the directory password and confirms the domain join
 ├── Makefile                         # deploy, role, cleanup, teardown, check, check-foundations, check-revoked, test
 ├── balerica-network.env             # Network state from deploy.sh; after teardown only AWS_REGION and VPC_CIDR
+├── .gitattributes                   # LF line endings for scripts and the Makefile
 ├── .gitignore                       # Secrets, reports/, local state, caches
 ├── README.md                        # Project overview, results, evidence index
-├── RUNBOOK.md                       # Build, test, revocation, evidence, teardown procedure
 └── CLAUDE.md                        # This file
 ```
 
@@ -94,17 +126,32 @@ Gates must be completed in order; each is validated before moving on.
 
 - **Naming.** `gateNN-screenshot-<N><letter>-<short-description>.<ext>`, where `N` is the "Screenshot N" number in the gate doc. Files from the original build have no prefix; captures from rebuilt labs use `gateNN-rebuild-…` (first rebuild) and `gateNN-rebuild2-…` (second rebuild, 2026-12-05 UTC). Checker transcripts are `.txt`. Do not rename existing files.
 - **Workflow.** Capture to the scratchpad, mask, stage under `evidence-staging/gateNN/` in the scratchpad, then give the user a `cp` command. Never copy into `evidence/` yourself.
-- **Masking.** Before staging, mask the AWS account ID (console badge, instance ARNs; `############` in text transcripts), the Entra tenant ID (certificate and metadata pages; `<tenant-id>` in text, including the Gate 04 line of checker transcripts, but `TENANT-ID-REDACTED` in XML, where angle brackets break the file; check that JSON and XML still parse), the account name and email, personal emails (for example the Entra provisioning notification email), and the browser bookmarks bar and profile picture. Lab identities (test UPNs, group names, the Identity Store ID) stay visible. Look at the image again after masking.
-- **Masking state (2026-12-05).** Every text record in `evidence/` (JSON verification records, Gate 12 transcripts, the Gate 05 SAML `.xml`) has the account ID and tenant ID replaced with the placeholders above; a search found neither ID, and all JSON and the XML parse. Keep it that way: after adding or editing a text record, `grep -rlE` for both IDs and re-parse. README section 5.3 ("Text records") records this, so update it if the state changes. `reports/` is not masked (generated, not for publishing). The backup the masking command made (`../balerica-evidence-backup`, unmasked originals) was deleted on 2026-12-05 once the checks passed; a later masking run creates it again, and the user deletes it after the checks. Never copy from it into the repo. With it gone, `reports/` is the only place the real IDs remain.
+- **Masking.** Before staging, mask the AWS account ID (console badge, instance ARNs; `############` in text transcripts), the Entra tenant ID (certificate and metadata pages; `<tenant-id>` in text, including the Gate 04 line of checker transcripts, but `TENANT-ID-REDACTED` in XML, where angle brackets break the file; check that JSON and XML still parse), the Azure admin sign-in name (`<AZURE_ADMIN_UPN>` in text), the account name and email, personal emails (`<PERSONAL_EMAIL>` in text; for example the Entra provisioning notification email), role IDs that start with `AROA` (they decode to the account ID), the Windows username and PC name in terminal prompts and paths (`<user>` in text), and the browser bookmarks bar and profile picture, including the photo in the Entra admin center's top-right corner. The tenant ID can also appear in a sign-in page's address bar and, without dashes, in a provisioning Job ID. Lab identities (test UPNs, group names, the Identity Store ID) stay visible. Look at the image again after masking.
+- **Masking state (2026-12-12).** Every text record in `evidence/` (JSON verification records, Gate 12 transcripts, the Gate 05 SAML `.xml`) has the account ID and tenant ID replaced with the placeholders above; a search found neither ID, and all JSON and the XML parse. On 2026-12-12 the Azure admin sign-in name was masked in the five records that held it. On 2026-12-13 a personal email was masked in the Gate 06 record and the Windows username in three Gate 12 transcripts, and 20 screenshots were masked again. Keep it that way: after adding or editing a text record, `grep -rlE` for both IDs, the admin sign-in name, personal emails, and the Windows username, then re-parse. README section 5.3 ("Text records") records this, so update it if the state changes. `reports/` is not masked (generated, not for publishing). The backup the masking command made (`../balerica-evidence-backup`, unmasked originals) was deleted on 2026-12-05 once the checks passed; a later masking run creates it again, and the user deletes it after the checks. Never copy from it into the repo. Once it is gone, `reports/` is the only place in the lab folder where the real values remain.
 - **Commands that edit evidence.** Changes to files already in `evidence/` are the user's to run; give the command with a backup step first. Write it for Git Bash and tell the user to run it in their Git Bash window: the `!` prefix in this session runs PowerShell, where `grep`, `sed -i`, and `while read` fail without changing anything. Use the bulk mask and check commands in RUNBOOK section 8.1 rather than writing new ones: they back up first, treat `.xml` separately, and end with an ID search plus JSON and XML parsing. RUNBOOK section 10.3 lists both known failures (ran in PowerShell; `<tenant-id>` broke the XML).
 - **Browser captures** are read-only console views. Anything beyond reading, such as opening a Session Manager shell, needs the user's explicit approval for that action.
 - **Gate 12 #11 and #12** (workload and domain health after revocation) need the lab running and the user revoked. `make check-revoked` passes `--skip-remote-windows`, so run the checker directly with `--expect-revoked` and without that flag. Log out the Operator CLI profile first; a cached session makes Gate 10 `FAIL`.
 - **Gate 06 names differ from the doc.** The doc says `scimtest@TheoWAFUniversity…` and `AWS_SCIM_Gate06_Test`; the lab used `scimtest-gate06@theinternationalquietstorm.com` and `AWS_SCIM_Gate06`.
 - **README sync.** When evidence files are added, update README section 3 (tree), 5.2 (embedded screenshots), and 5.3 (file table). Every `evidence/…` link must resolve. Masking rules live in three places, so change them together: this file (Evidence), RUNBOOK section 8.1, and README sections 3 (design rules) and 5.3 ("Text records").
 
-## Known gaps
+## Git
 
-- The repo is not a git repository. Consider `git init` before large edits so changes are reviewable.
+- This folder is a git repository. Remote `origin` is `tiqsclass6/class-7-5-azure-labs` (one lab per branch, unrelated histories); this lab is the orphan branch `cross-cloud-iam-azure-to-aws-lab`. Do not merge it with the other branches.
+- Commit or push only when the user asks. Before each commit, scan the staged files for the real account and tenant IDs and for secrets. `policies/balerica_operator_policy.json` keeps `<AWS_ACCOUNT_ID>` as a placeholder; never commit the real ID there.
+- `.gitattributes` keeps `*.sh` and the `Makefile` in LF, because CRLF breaks them under bash.
+
+## Terraform (`terraform/`)
+
+- Same names, tags, and defaults as `scripts/deploy.sh` and the checker. Change all three together.
+- Never run it alongside a `make deploy` build, and never use `cleanup.sh` on a Terraform build.
+- `terraform/` (billable) and `terraform/identity/` (Entra groups, permission set) have separate state, so a destroy keeps the identity connections. Do not merge them.
+- Keep the real directory password and the SCIM token out of state. Do not manage group members in Terraform, because that would undo a Gate 12 revocation.
+- `terraform plan` is read-only. Run `apply` or `destroy` only when the user asks for that specific run.
+
+## Lab status
+
+- `docs/RUNBOOK.md` "Current status" records whether the lab is running or torn down. Update it after every `make deploy` or `make teardown`.
+- Every checker run overwrites `reports/balerica_all_gates_report.json`. README section 5.1 says which run it holds, so update that too.
 
 ## Environment
 

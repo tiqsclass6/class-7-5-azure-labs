@@ -9,7 +9,7 @@
 
 **What this lab is supposed to do:** prove that a person's AWS access can be granted and revoked entirely from Microsoft Entra ID, with no change to the application server, its IAM role, or the AWS authorization policy. It also proves that authorization is decided per resource by tags, so the same user can operate one instance and be denied on another.
 
-Operational steps are in [**RUNBOOK.md**](RUNBOOK.md). This README explains the design, the evidence, and the results.
+For a short, non-technical version, read the [**Executive Summary**](docs/EXECUTIVE_SUMMARY.md). Operational steps are in [**RUNBOOK.md**](docs/RUNBOOK.md), and a Terraform version of the lab is in [**terraform/**](terraform/README.md). This README explains the design, the evidence, and the results.
 
 ---
 
@@ -90,9 +90,9 @@ The gates build this in order:
 | **Bash (Git Bash on Windows is fine)**       | `scripts/`                    | `make` runs the scripts under bash                                  |
 | **GNU make**                                 | Build, role, cleanup, checks  | `make help` lists `deploy`, `role`, `cleanup`, and the checkers     |
 | **Web browser with a private window**        | Gates 05, 09, 10, 12          | Revocation tests must use fresh sessions                            |
-| **Terraform**                                | Not used                      | This lab is built with the console, CLI, and scripts                |
+| **Terraform 1.10 or later**                  | Optional                      | Alternative to `make deploy`; see `terraform/README.md`             |
 | **Jenkins**                                  | Not used                      |                                                                     |
-| **Git**                                      | Optional                      | The folder is not a git repository by default                       |
+| **Git**                                      | Publishing the lab            | Branch `cross-cloud-iam-azure-to-aws-lab` holds only this lab       |
 | **GCP console and gcloud CLI**               | Not used                      |                                                                     |
 
 Set these before the first run, with values for your own account and tenant:
@@ -288,25 +288,57 @@ balerica-bank/
 │   ├── cleanup.sh                                                          Billing teardown (`make cleanup`); `--full` also removes the network and EC2 role (`make teardown`)
 │   ├── deploy.sh                                                           Builds the lab infrastructure (`make deploy`)
 │   └── iam_role.sh                                                         Workload role and instance profile (`make role`)
+├── docs/                                                                   Project documents
+│   ├── EXECUTIVE_SUMMARY.md                                                One-page summary for non-technical readers
+│   ├── RUNBOOK.md                                                          Step-by-step build, test, revocation, and teardown procedure
+│   └── images/                                                             Images for the documents
+│       └── diagram.png                                                     Architecture diagram: the three identity planes and access revocation
+├── terraform/                                                              Terraform version of the lab (infrastructure)
+│   ├── 0-authentication.tf                                                 Terraform and provider versions; AWS account check
+│   ├── 1-backend.tf                                                        Local state for the infrastructure
+│   ├── 2-variables.tf                                                      Account, region, network, directory, and role inputs
+│   ├── 3-locals.tf                                                         Canonical and control tags; subnet layout
+│   ├── 4-vpc.tf                                                            VPC and internet gateway
+│   ├── 5-subnets.tf                                                        Nine subnets, three route tables, and the public route
+│   ├── 6-nat.tf                                                            Regional NAT gateway and private routes
+│   ├── 7-security-group.tf                                                 Security group and its rules
+│   ├── 8-iam.tf                                                            EC2 role, SSM policies, and instance profile
+│   ├── 9-directory.tf                                                      AWS Managed Microsoft AD (Gate 01)
+│   ├── 10-compute.tf                                                       BALBANK-APP01 and NOT-BALERICA-TEST01 (Gates 02 and 08)
+│   ├── 11-domain-join.tf                                                   Domain join through SSM (Gate 02)
+│   ├── 12-outputs.tf                                                       Resource IDs and next steps
+│   ├── README.md                                                           How to run it, what stays manual, and troubleshooting
+│   ├── terraform.tfvars.example                                            Example inputs for the infrastructure
+│   ├── identity/                                                           Identity side, with its own state
+│   │   ├── 0-authentication.tf                                             AWS and Entra provider versions; account and tenant checks
+│   │   ├── 1-backend.tf                                                    Local state for the identity side
+│   │   ├── 2-variables.tf                                                  Account, tenant, app name, and stage switches
+│   │   ├── 3-entra-groups.tf                                               Entra groups and their app assignment (Gate 07)
+│   │   ├── 4-operator-access.tf                                            Operator permission set, policy, and assignment (Gate 09)
+│   │   ├── 5-outputs.tf                                                    Group IDs and permission set ARN
+│   │   └── terraform.tfvars.example                                        Example inputs for the identity side
+│   └── scripts/                                                            Helper scripts
+│       ├── preflight.sh                                                    Read-only checks before apply
+│       └── post_apply.sh                                                   Sets the directory password and confirms the domain join
 ├── Makefile                                                                deploy, role, cleanup, teardown, check, check-foundations, check-revoked, and test targets
+├── .gitattributes                                                          Keeps scripts and the Makefile in LF line endings on checkout
 ├── .gitignore                                                              Excludes secrets, generated reports, local state, and caches
 ├── balerica-network.env                                                    Network state written by scripts/deploy.sh (VPC, subnet, NAT, and SG IDs); after teardown only AWS_REGION and VPC_CIDR
 ├── CLAUDE.md                                                               Guidance for Claude Code working in this repository
-├── README.md                                                               This document
-└── RUNBOOK.md                                                              Step-by-step build, test, revocation, and teardown procedure
+└── README.md                                                               This document
 ```
 
 Design rules that the files follow:
 
 - **Read-only checkers.** The checkers never create, change, tag, start, stop, or delete resources. The only exception is a read-only PowerShell query over SSM for domain health. `MANUAL` means a person must verify something the tools cannot.
 - **Evidence never holds secrets.** No passwords, SCIM tokens, access keys, session tokens, cookies, or private keys.
-- **No personal details in published evidence.** Account IDs, account names, personal email addresses, and browser bookmarks are masked in screenshots, and tenant identifiers are blurred where an image shows them. Text records have the account ID and tenant ID replaced with placeholders (section 5.3).
+- **No personal details in published evidence.** Account IDs, role IDs that reveal the account ID, account names, personal email addresses, the Windows username and PC name, profile photos, and browser bookmarks are masked in screenshots, and tenant identifiers are blurred where an image shows them. Text records have the account ID, tenant ID, Azure admin sign-in name, personal email, and Windows username replaced with placeholders (section 5.3).
 
 ---
 
 ## **4. Steps Used to Complete the Lab**
 
-The full procedure is in [**RUNBOOK.md**](RUNBOOK.md). The summary below follows the gates in order.
+The full procedure is in [**RUNBOOK.md**](docs/RUNBOOK.md). The summary below follows the gates in order.
 
 | **Gate** | **Title**            | **What was built**                                                                                                                            | **Result**                                |
 |----------|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
@@ -331,11 +363,11 @@ Result counts such as "24 of 24 criteria" come from the Success Criteria checkli
 
 "Show your work": every gate has a JSON verification record in `evidence/gateNN/`. The screenshots below are the key artifacts. Full listings are in section 5.3. The evidence covers the screenshot lists in the gate documents for Gates 01–12, and its text records were masked on 2026-12-05.
 
-Screenshots are named `gateNN-screenshot-<N><letter>-<description>`, where `N` is the "Screenshot N" number in the gate document and a letter marks a second view of the same item. Files from the original build have no prefix. `gateNN-rebuild-…` files come from the first rebuild, and `gateNN-rebuild2-…` files from the second (both on 2026-12-05 UTC). Checker output is kept as `.txt` transcripts. How to capture and mask evidence, and which items need the running lab, is in [**RUNBOOK.md, section 8.1**](RUNBOOK.md#81-evidence-capture-before-teardown).
+Screenshots are named `gateNN-screenshot-<N><letter>-<description>`, where `N` is the "Screenshot N" number in the gate document and a letter marks a second view of the same item. Files from the original build have no prefix. `gateNN-rebuild-…` files come from the first rebuild, and `gateNN-rebuild2-…` files from the second (both on 2026-12-05 UTC). Checker output is kept as `.txt` transcripts. How to capture and mask evidence, and which items need the running lab, is in [**RUNBOOK.md, section 8.1**](docs/RUNBOOK.md#81-evidence-capture-before-teardown).
 
 ### **5.1 Checker reports**
 
-The two checkers write JSON reports to `reports/`. The lab was rebuilt twice on 2026-12-05 (UTC) with `make deploy`, each time recreating the network, directory, and instances. The first three tables come from the first rebuild, and the last one from the second. The full reports are not published here, because they contain account, tenant, and user identifiers. `reports/` is excluded by `.gitignore`.
+The two checkers write JSON reports to `reports/`. The lab was rebuilt three times with `make deploy`, twice on 2026-12-05 (UTC) and once on 2026-12-12, each time recreating the network, directory, and instances. The first three tables come from the first rebuild, and the last one from the second. The third rebuild matched the before-revocation table. The full reports are not published here, because they contain account, tenant, and user identifiers. `reports/` is excluded by `.gitignore`.
 
 [**1-5GatesChecker.py (Gates 01–05)**](/reports/gates_1_5_report.json), generated 2026-12-05 02:10 UTC on the first rebuild. This checker always skips the Gate 02 Windows checks.
 
@@ -386,7 +418,7 @@ The two checkers write JSON reports to `reports/`. The lab was rebuilt twice on 
 
 **Second rebuild.** `make check` matched the first rebuild exactly: 105 PASS, 0 FAIL, 0 ERROR, 10 MANUAL, exit 0. The first `make check-revoked` after removing the user returned 100 PASS and 1 FAIL: Gate 10 failed because the Operator session from before the removal was still cached and still worked. After `aws sso logout --profile balerica-operator`, the fresh login was refused. The checker was then run directly with `--expect-revoked` and without `--skip-remote-windows`, so the Gate 02 domain checks ran over SSM while the user was revoked.
 
-[**Final_All_Gates_Checker.py after revocation, second rebuild**](/reports/balerica_all_gates_report.json) (direct run, exit 0), generated 2026-12-05 05:39 UTC with `--expect-revoked` and the Windows checks on. This is the report now in `reports/`. The transcript is [**gate12-rebuild2-checker-after-revocation-with-domain.txt**](evidence/gate12/gate12-rebuild2-checker-after-revocation-with-domain.txt).
+**Final_All_Gates_Checker.py after revocation, second rebuild** (direct run, exit 0), generated 2026-12-05 05:39 UTC with `--expect-revoked` and the Windows checks on. A later run has since overwritten the JSON, so the published record is the transcript, [**gate12-rebuild2-checker-after-revocation-with-domain.txt**](evidence/gate12/gate12-rebuild2-checker-after-revocation-with-domain.txt).
 
 | **Gate**    | **PASS** | **FAIL** | **ERROR** | **MANUAL** |
 |-------------|----------|----------|-----------|------------|
@@ -404,13 +436,15 @@ The two checkers write JSON reports to `reports/`. The lab was rebuilt twice on 
 | **Gate 12** | 3        | 0        | 0         | 1          |
 | **Total**   | 97       | 0        | 0         | 12         |
 
-**Result by gate (from the second-rebuild JSON).** Every gate has 0 `FAIL` and 0 `ERROR`, so all twelve pass. Gates 10 and 11 show 0 `PASS` in this report because it ran after revocation: the removed user cannot get Operator credentials, so the dry-runs cannot run. Their passing results come from the run before revocation (`make check`: Gate 10 had 4 `PASS`, Gate 11 had 6). Each checker run overwrites the JSON, so that run is recorded in [**gate12-rebuild-checker-before-revocation.txt**](evidence/gate12/gate12-rebuild-checker-before-revocation.txt) (same counts, first rebuild) and in the Gate 10 and Gate 11 verification records.
+**Result by gate (second rebuild, after revocation).** Every gate has 0 `FAIL` and 0 `ERROR`, so all twelve pass. Gates 10 and 11 show 0 `PASS` in this report because it ran after revocation: the removed user cannot get Operator credentials, so the dry-runs cannot run. Their passing results come from the run before revocation (`make check`: Gate 10 had 4 `PASS`, Gate 11 had 6). Each checker run overwrites the JSON, so that run is recorded in [**gate12-rebuild-checker-before-revocation.txt**](evidence/gate12/gate12-rebuild-checker-before-revocation.txt) (same counts, first rebuild) and in the Gate 10 and Gate 11 verification records.
+
+**Third rebuild (2026-12-12).** `make check` returned 105 PASS, 0 FAIL, 0 ERROR, 10 MANUAL, exit 0, with the same count in every gate as the before-revocation table above. The report, generated 21:50 UTC, is the one now in [**reports/**](/reports/balerica_all_gates_report.json). Revocation was not repeated on this build, and no new evidence files were captured.
 
 **Checks marked `MANUAL` in the after-revocation runs, and the evidence for each**
 
 | **Gate**    | **Check that needs a person to verify**                                                           | **Evidence**                                                                                       |
 |-------------|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| **Gate 02** | Windows domain/trust verification (only with `--skip-remote-windows`, as in `make check-revoked`) | Passed in the second-rebuild JSON; Gate 12 screenshot 12 (`gate12-rebuild2-screenshot-12-…`)       |
+| **Gate 02** | Windows domain/trust verification (only with `--skip-remote-windows`, as in `make check-revoked`) | Passed in the second-rebuild run; Gate 12 screenshot 12 (`gate12-rebuild2-screenshot-12-…`)        |
 | **Gate 03** | AWS access portal URL                                                                             | Gate 03 screenshot 3; Gate 06 screenshot 1                                                         |
 | **Gate 04** | SCIM provisioning not required yet                                                                | Gate order and dated Gate 04 and 05 evidence                                                       |
 | **Gate 05** | Test user assigned to Entra enterprise app via group                                              | Removed by Gate 12 by design; passed before revocation                                             |
@@ -577,9 +611,9 @@ Rebuilt lab:
 | **11**   | `gate11-denials-dryrun.png`, `gate11-stop-denial-real.png`                                                                                                                                                                                                                                                     | [**gate11-verification.json**](evidence/gate11/gate11-verification.json), [**gate11-denial-transcript.txt**](evidence/gate11/gate11-denial-transcript.txt)                                                                                                                                                                                                                                                                                           |
 | **12**   | `gate12-screenshot-browser-revoked.png`, `gate12-screenshot-cli-revoked.png`; first rebuild `gate12-rebuild-screenshot-3` to `-10b`; second rebuild `gate12-rebuild2-screenshot-6`, `-10a`, `-10b`, `-11`, `-12`                                                                                               | [**gate12-verification.json**](evidence/gate12/gate12-verification.json), [**gate12-rebuild-checker-before-revocation.txt**](evidence/gate12/gate12-rebuild-checker-before-revocation.txt), [**gate12-rebuild-checker-after-revocation.txt**](evidence/gate12/gate12-rebuild-checker-after-revocation.txt), [**gate12-rebuild2-checker-after-revocation-with-domain.txt**](evidence/gate12/gate12-rebuild2-checker-after-revocation-with-domain.txt) |
 
-**Privacy review status.** Gate 09 through gate 12 images were redacted at capture: account IDs, names, email addresses, and bookmarks were masked, and terminal prompts were covered. Gate 01 through gate 08 images were reviewed. The section 5.2 images from those gates show no account IDs, user names, or tenant identifiers. Nine images that still showed an account ID, tenant identifier, user path, or user name were blurred in place: gate 02 EC2 summary (instance ARN), gate 03 CLI output (owner account), gate 04 certificate page (tenant values) and service principal lookup (user path), gate 05 federation metadata (tenant value) and sign-in log (request IDs), and gate 07 groups and both membership views (names and object IDs). The gate 05 sign-in log is **not** embedded in section 5.1 because its timestamps and sign-in pattern remain visible. The gate 05 `.xml` export is also not embedded. The Gate 04, 06, 08, and 12 images added on 2026-12-05 were masked at capture: the console account badge, the account ID in instance ARNs, the account name and email on the assignment page, the Gate 06 notification email, and browser bookmarks.
+**Privacy review status.** Gate 09 through gate 12 images were redacted at capture: account IDs, names, email addresses, and bookmarks were masked, and terminal prompts were covered. Gate 01 through gate 08 images were reviewed. The section 5.2 images from those gates show no account IDs, user names, or tenant identifiers. Nine images that still showed an account ID, tenant identifier, user path, or user name were blurred in place: gate 02 EC2 summary (instance ARN), gate 03 CLI output (owner account), gate 04 certificate page (tenant values) and service principal lookup (user path), gate 05 federation metadata (tenant value) and sign-in log (request IDs), and gate 07 groups and both membership views (names and object IDs). The gate 05 sign-in log is **not** embedded in section 5.1 because its timestamps and sign-in pattern remain visible. The gate 05 `.xml` export is also not embedded. The Gate 04, 06, 08, and 12 images added on 2026-12-05 were masked at capture: the console account badge, the account ID in instance ARNs, the account name and email on the assignment page, the Gate 06 notification email, and browser bookmarks. On 2026-12-13 every image was reviewed again before publishing, and 20 images from Gates 04, 05, 07, 10, and 12 were masked with solid boxes: profile photos, terminal prompts, the tenant ID, part of the admin sign-in name, and a role ID that reveals the account ID.
 
-**Text records.** On 2026-12-05 the AWS account ID was replaced with `############` and the Entra tenant ID with `<tenant-id>` in every text record in `evidence/`: the JSON verification records, the Gate 12 checker transcripts, and the Gate 05 SAML metadata export (where the placeholder is `TENANT-ID-REDACTED`, because XML cannot hold angle brackets in a value). A search afterwards found neither ID, and every JSON record and the XML export still parse. The masking and check commands are in [**RUNBOOK.md, section 8.1**](RUNBOOK.md#81-evidence-capture-before-teardown). The masking command first copied `evidence/` to a backup folder outside the repository; that copy held the unmasked originals and was deleted the same day, after the checks passed. `reports/` is not masked: it is generated output, excluded by `.gitignore`, and must not be published. It is now the only place the real IDs remain. After adding or editing a text record in `evidence/`, run those checks again and update this paragraph if the result changes. The same masking rules are written in RUNBOOK section 8.1 and in `CLAUDE.md`; change all three together.
+**Text records.** On 2026-12-05 the AWS account ID was replaced with `############` and the Entra tenant ID with `<tenant-id>` in every text record in `evidence/`: the JSON verification records, the Gate 12 checker transcripts, and the Gate 05 SAML metadata export (where the placeholder is `TENANT-ID-REDACTED`, because XML cannot hold angle brackets in a value). A search afterwards found neither ID, and every JSON record and the XML export still parse. On 2026-12-12 the Azure admin sign-in name was also replaced, with `<AZURE_ADMIN_UPN>`, in the five records that held it. On 2026-12-13 a personal email was replaced with `<PERSONAL_EMAIL>` in the Gate 06 record, and the Windows username with `<user>` in three Gate 12 checker transcripts. The masking and check commands are in [**RUNBOOK.md, section 8.1**](docs/RUNBOOK.md#81-evidence-capture-before-teardown). The masking command first copied `evidence/` to a backup folder outside the repository; that copy held the unmasked originals and was deleted the same day, after the checks passed. `reports/` is not masked: it is generated output, excluded by `.gitignore`, and must not be published. It is now the only place the real IDs remain. After adding or editing a text record in `evidence/`, run those checks again and update this paragraph if the result changes. The same masking rules are written in RUNBOOK section 8.1 and in `CLAUDE.md`; change all three together.
 
 Review each image and text record before you publish this repository.
 
@@ -608,7 +642,7 @@ Review each image and text record before you publish this repository.
 
 ### **6.3 Cost**
 
-The cost-driving resources are the Managed AD directory, the NAT gateway, the running EC2 instances, and the EBS volumes left after termination. `make cleanup` removes these and keeps the free connection resources. `make teardown` removes those too. The scripted teardown (`make teardown`) ran after each rebuild was verified, twice in all. After each run a read-only check found no directory, NAT gateway, Elastic IP, lab instance, volume, VPC, or EC2 role left. The savings have not been measured against the bill yet.
+The cost-driving resources are the Managed AD directory, the NAT gateway, the running EC2 instances, and the EBS volumes left after termination. `make cleanup` removes these and keeps the free connection resources. `make teardown` removes those too. The scripted teardown (`make teardown`) ran after each of the three rebuilds was verified. After each run a read-only check found no directory, NAT gateway, Elastic IP, lab instance, volume, VPC, or EC2 role left. The savings have not been measured against the bill yet.
 
 ---
 
@@ -632,7 +666,7 @@ The cost-driving resources are the Managed AD directory, the NAT gateway, the ru
 
 ## **8. Troubleshooting**
 
-Use this order: **observe, collect evidence, identify the layer, verify, then repair.** Do not delete everything and start again. The layer detail is in [**RUNBOOK.md**](RUNBOOK.md#10-troubleshooting).
+Use this order: **observe, collect evidence, identify the layer, verify, then repair.** Do not delete everything and start again. The layer detail is in [**RUNBOOK.md**](docs/RUNBOOK.md#10-troubleshooting).
 
 | **Symptom**                                                                                     | **Likely layer**                          | **First command**                                                                                                                                                     |
 |-------------------------------------------------------------------------------------------------|-------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -657,5 +691,5 @@ Checker output: `make check USER_UPN=<test-user-upn>`. Exit code 0 means no FAIL
 | **Cloud Platform** | Azure                                                                     |
 | **Lab**            | SEIR-1 AWS Connectivity: Module 1                                         |
 | **Project**        | Balerica Bank: Cross-Cloud Workforce Identity and Tag-Based Authorization |
-| **Version**        | 1.4                                                                       |
-| **Last Updated**   | December 4, 2026                                                          |
+| **Version**        | 1.5                                                                       |
+| **Last Updated**   | December 12, 2026                                                         |

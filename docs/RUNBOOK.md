@@ -1,12 +1,14 @@
 # **Balerica Bank Runbook**
 
-Operational procedure for building, verifying, revoking, tearing down, and rebuilding the Balerica Bank lab. For the design and results, see [**README.md**](README.md). Each gate's full detail is in `gates/gateNN.md`.
+Operational procedure for building, verifying, revoking, tearing down, and rebuilding the Balerica Bank lab. For the design and results, see [**README.md**](../README.md). Each gate's full detail is in `gates/gateNN.md`.
+
+**Where to run commands:** every command and file path here is relative to the project root, the folder that holds the `Makefile`, not to `docs/`.
 
 **Scope:** `make deploy` and `make cleanup` automate the infrastructure and the three Entra groups. `make role` updates only the EC2 workload role. Identity Center setup, the Entra app, SAML, SCIM, and the group memberships remain manual, as the gate documents describe.
 
-**Before you start:** `make deploy` ran end to end on 2026-12-04 against an account with no lab network: network, NAT, EC2 role, directory (about 35 minutes), both instances, domain join, and tags. `make teardown` then ran end to end the same day and removed all of it; a read-only check afterwards found nothing left. Both ran again that evening (2026-12-05 UTC), to capture Gate 12 evidence on a running lab, with the same result: the directory went Active after 33 status checks, the domain join succeeded on the first attempt, and the teardown left nothing behind. `make cleanup` (billing only) uses the same steps but has not been run on its own. Watch each run and check the console afterwards.
+**Before you start:** `make deploy` ran end to end on 2026-12-04 against an account with no lab network: network, NAT, EC2 role, directory (about 35 minutes), both instances, domain join, and tags. `make teardown` then ran end to end the same day and removed all of it; a read-only check afterwards found nothing left. Both ran again that evening (2026-12-05 UTC), to capture Gate 12 evidence on a running lab, with the same result: the directory went Active after 33 status checks, the domain join succeeded on the first attempt, and the teardown left nothing behind. A third `make deploy` on 2026-12-12 also ran end to end: the directory went Active after 30 status checks (about 31 minutes), the domain join succeeded on the first attempt, and `make check` returned 105 PASS, 0 FAIL, 0 ERROR, 10 MANUAL. `make teardown` removed it the same day and left nothing behind. `make cleanup` (billing only) uses the same steps but has not been run on its own. Watch each run and check the console afterwards.
 
-**Current status (2026-12-04):** the lab has been torn down completely, including the VPC, subnets, route tables, internet gateway, security group, NAT gateway, Managed AD directory, and the workload IAM role and instance profile. The Identity Center instance, the Entra app, SAML, SCIM, and the three Entra groups remain. `balerica-network.env` holds only `AWS_REGION` and `VPC_CIDR`. The test user is back in `AWS_Balerica_Operators`, so after a rebuild `make check` runs without membership changes. The evidence is complete for Gates 01–12, and its text records were masked on 2026-12-05 (section 8.1). To rebuild, follow section 2.1.
+**Current status (2026-12-12):** the lab has been **torn down**, and nothing from it is billing. The third rebuild was verified and then removed with `make teardown`: the instances, Managed AD directory, NAT gateway, network, and the workload IAM role and instance profile. The Identity Center instance, the Entra app, SAML, SCIM, and the three Entra groups remain. `balerica-network.env` holds only `AWS_REGION` and `VPC_CIDR`. The test user is in `AWS_Balerica_Operators`, so after a rebuild `make check` runs without membership changes. The evidence is complete for Gates 01–12, and its text records were masked on 2026-12-05 (section 8.1). To rebuild, follow section 2.1, or use Terraform ([**terraform/README.md**](../terraform/README.md)), but not both at once.
 
 ---
 
@@ -398,21 +400,25 @@ Evidence goes in `evidence/gateNN/`. The full list of files is in the README, se
 
 - The AWS account ID: the account badge in the console's top-right corner, instance ARNs, and CLI output. In text files, replace it with `############`.
 - The Entra tenant ID: certificate and federation metadata pages, and text output. The checker transcripts print it on the Gate 04 authentication line. In text files, replace it with `<tenant-id>`. In XML files, such as the SAML metadata export, use `TENANT-ID-REDACTED` instead: angle brackets break the XML. Check that JSON and XML files still parse after masking.
+- The Azure admin sign-in name, which the checker prints on the Gate 04 authentication line. In text files, replace it with `<AZURE_ADMIN_UPN>`, or `AZURE-ADMIN-REDACTED` in XML.
 - The AWS account name and email on the **AWS accounts** page.
-- Personal email addresses, for example the notification email on the Entra provisioning settings.
-- The browser bookmarks bar and profile picture.
+- Personal email addresses, for example the notification email on the Entra provisioning settings. In text files, replace them with `<PERSONAL_EMAIL>`.
+- Role IDs that start with `AROA`, which `aws sts get-caller-identity` prints as `UserId`. The account ID can be decoded from them.
+- The tenant ID in less obvious places: the address bar of a Microsoft sign-in page, and the Job ID in a provisioning log, where it has no dashes.
+- The Windows username and PC name in terminal prompts and file paths. In text files, replace the username with `<user>`.
+- The browser bookmarks bar and profile picture, including the photo in the top-right corner of the Entra admin center.
 - Never capture the SCIM token. The checkers never print it.
 
 Lab identities stay visible: the test user UPNs, group names, and the Identity Store ID.
 
-**Masking text records already in `evidence/`.** Run these in a **Git Bash** window. PowerShell has no `grep`, `sed -i`, or `while read`, so the commands fail there without changing anything. Back up first, because `sed -i` edits in place:
+**Masking text records already in `evidence/`.** Run these in a **Git Bash** window. PowerShell has no `grep`, `sed -i`, or `while read`, so the commands fail there without changing anything. Back up first, because `sed -i` edits in place. The `-b` keeps Windows line endings as they are:
 
 ```bash
 cp -r evidence ../balerica-evidence-backup
-grep -rlE '<account-id>|<tenant-id-guid>' evidence | while IFS= read -r f; do
+grep -rlIiE '<account-id>|<tenant-id-guid>|<admin-sign-in-name>' evidence | while IFS= read -r f; do
   case "$f" in
-    *.xml) sed -i -e 's/<account-id>/############/g' -e 's/<tenant-id-guid>/TENANT-ID-REDACTED/g' "$f" ;;
-    *)     sed -i -e 's/<account-id>/############/g' -e 's/<tenant-id-guid>/<tenant-id>/g' "$f" ;;
+    *.xml) sed -b -i -e 's/<account-id>/############/g' -e 's/<tenant-id-guid>/TENANT-ID-REDACTED/Ig' -e 's/<admin-sign-in-name>/AZURE-ADMIN-REDACTED/Ig' "$f" ;;
+    *)     sed -b -i -e 's/<account-id>/############/g' -e 's/<tenant-id-guid>/<tenant-id>/Ig' -e 's/<admin-sign-in-name>/<AZURE_ADMIN_UPN>/Ig' "$f" ;;
   esac
 done
 ```
@@ -420,7 +426,7 @@ done
 Then check the result:
 
 ```bash
-grep -rlE '<account-id>|<tenant-id-guid>' evidence                    # expect no output
+grep -rlIiE '<account-id>|<tenant-id-guid>|<admin-sign-in-name>' evidence   # expect no output
 for f in $(find evidence -name '*.json'); do
   python -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8'))" "$f" || echo "BROKEN: $f"
 done
@@ -430,6 +436,10 @@ find evidence -name '*.xml' -exec python -c "import sys,xml.etree.ElementTree as
 Delete `../balerica-evidence-backup` once the checks pass. It holds the unmasked originals. Do not mask `reports/`: it is generated output and is never published.
 
 **Recorded state (2026-12-05):** every text record in `evidence/` was masked this way: the JSON verification records, the Gate 12 checker transcripts, and the Gate 05 SAML metadata export. Neither ID remains, and all JSON files and the XML parse. The first attempt ran through the `!` prefix in PowerShell and changed nothing. The second used `<tenant-id>` in the XML too and broke it, until `TENANT-ID-REDACTED` replaced it. The README records this state in section 5.3 ("Text records"), and its section 6.2 covers what went wrong. The backup folder was deleted the same day, after the checks passed, so `reports/` is now the only place the real IDs remain.
+
+**Update (2026-12-12):** the Azure admin sign-in name was masked in the five text records that held it: the Gate 04 verification record, the Gate 12 verification record, and three Gate 12 checker transcripts.
+
+**Update (2026-12-13):** a review of every image and text record before publishing found more to mask. A personal email was replaced in the Gate 06 verification record, and the Windows username in three Gate 12 checker transcripts. Twenty screenshots were masked again with solid boxes: one role ID, two with the tenant ID, two with part of the admin sign-in name, five terminal prompts, and the profile photo in thirteen (some images had more than one).
 
 **Keep the rules in step.** The masking rules are written in three places: this section, the README (section 3 design rules and section 5.3), and `CLAUDE.md` (Evidence). Change all three together. After you add or edit a text record in `evidence/`, run the checks above again, and update the README's "Text records" paragraph if the result changes.
 
@@ -485,7 +495,7 @@ Gates 03 to 07 and 09, and Gate 12 #3 to #10 (memberships, provisioning log, the
 
 ## **9. Teardown**
 
-Capture any evidence that needs the running lab first (section 8.1). There are two levels, both scripted. `make cleanup` (9.1) stops billing and keeps the network, IAM role, and connections. `make teardown` (9.1, full mode) also removes the network and the EC2 workload role. Sections 9.2 and 9.3 are the same steps by hand, for when the script cannot run. An earlier 2026-12-04 teardown was done by hand with 9.2 and 9.3. Both rebuilds later that day were removed with `make teardown`.
+Capture any evidence that needs the running lab first (section 8.1). There are two levels, both scripted. `make cleanup` (9.1) stops billing and keeps the network, IAM role, and connections. `make teardown` (9.1, full mode) also removes the network and the EC2 workload role. Sections 9.2 and 9.3 are the same steps by hand, for when the script cannot run. An earlier 2026-12-04 teardown was done by hand with 9.2 and 9.3. All three rebuilds were removed with `make teardown`, two later that day and one on 2026-12-12. A lab built with Terraform is removed with `terraform destroy` instead.
 
 ### **9.1 Billing teardown (make cleanup)**
 
@@ -522,7 +532,7 @@ make teardown
 - **Safety stops before anything is deleted:** non-lab instances or VPC endpoints in the lab VPC stop the run, and so does any confirmation other than `DELETE LAB`.
 - **Waiting:** network interfaces left by the NAT gateway and the directory can take a few minutes to release. The script waits up to 10 minutes for them and retries a dependency error for up to 10 minutes. It never deletes an interface it did not create.
 - **Still kept:** Entra groups, IAM Identity Center, the permission set and assignment, the Entra app, SAML, and SCIM.
-- **Recorded runs (2026-12-04 and 2026-12-05 UTC):** each took a few minutes. The directory was gone by the second status check, the network interfaces had already released, and no dependency retry was needed. It removed 2 instances, the directory, the NAT, 9 subnets, 4 route tables, 2 security groups (the lab group and the one Directory Service creates), the internet gateway, the VPC, the role, and the instance profile. The volumes were already deleted with their instances. The second run matched it: the directory was gone by the second check, the Elastic IPs had already been released with the NAT, two blackhole default routes were removed, and no dependency retry was needed.
+- **Recorded runs (2026-12-04, 2026-12-05, and 2026-12-12 UTC):** each took a few minutes. The directory was gone by the second status check, the network interfaces had already released, and no dependency retry was needed. It removed 2 instances, the directory, the NAT, 9 subnets, 4 route tables, 2 security groups (the lab group and the one Directory Service creates), the internet gateway, the VPC, the role, and the instance profile. The volumes were already deleted with their instances. The second run matched it: the directory was gone by the second check, the Elastic IPs had already been released with the NAT, two blackhole default routes were removed, and no dependency retry was needed. The third run also matched, with the directory gone after the second check and no dependency retry. CloudTrail shows that two of the listed items are removed by AWS, not by the script: the directory's security group (`<directory-id>_controllers`) goes with the directory, and the fourth route table goes with the NAT gateway. The script prints "Deleted" for both because it counts "not found" as success.
 
 ### **9.2 Billing teardown by hand (CLI)**
 
@@ -766,4 +776,4 @@ aws ec2 describe-tags \
 
 ---
 
-*Last updated 2026-12-04. The lab was torn down on this date: billing resources, the network, and the workload IAM role are removed. The Identity Center instance, the Entra app, SAML, SCIM, and the Entra groups are kept. `balerica-network.env` holds only `AWS_REGION` and `VPC_CIDR`. Follow section 2.1 to rebuild.*
+*Last updated 2026-12-12. The lab was rebuilt, verified, and torn down on this date. See "Current status" at the top, and section 2.1 to rebuild.*
