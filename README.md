@@ -20,6 +20,25 @@ Chewbacca does **not** receive Global Administrator directly. The group holds th
 
 ---
 
+## **Labs in This Repository**
+
+Each lab is on its own branch, with its own README. The branches do not share history, so do not merge them. This page is for `lab-1`.
+
+| **Branch** | **Lab** |
+| :--------- | :------ |
+| [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1) | PowerShell and Python connectivity to Azure, and Entra identity administration (this page) |
+| [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs) | Custom domains, Microsoft Graph, read-only MCP servers for Azure, AWS and Google Cloud, and Claude Code on Microsoft Foundry |
+| [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab) | A Windows server in Google Cloud, connected with Azure Arc, with sign-in controlled by Entra ID and Azure RBAC |
+| [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab) | AWS access granted and revoked from Entra ID, using SAML, SCIM and IAM Identity Center |
+
+To download one lab:
+
+```bash
+git clone --single-branch -b <branch> https://github.com/tiqsclass6/class-7-5-azure-labs.git
+```
+
+---
+
 ## **Table of Contents**
 
 1. [**What This Lab Is**](#what-this-lab-is)
@@ -209,6 +228,8 @@ Part B:
 
 Public screenshots cover subscription IDs, tenant IDs, UPNs, tenant domains, and tenant-specific object IDs. They leave PowerShell version, Python version, `AzureCloud`, `westus`, `Succeeded`, `Chewbacca`, `GCP_Admins`, `True`, `/`, and `Global Administrator` visible.
 
+Every screenshot was reviewed again in December 2026, before this repository was made public.
+
 Details: [**docs/REDACTION.md**](docs/REDACTION.md).
 
 ---
@@ -237,5 +258,5 @@ Cleanup prompts once per object. An earlier 08-22-2026 run confirmed removal of 
 | **Cloud Platform**  | Azure                                     |
 | **Lab**             | Lab 1                                     |
 | **Project**         | Azure Identity Lab                        |
-| **Version**         | 1.3                                       |
-| **Last Updated**    | August 22, 2026                           |
+| **Version**         | 1.4                                       |
+| **Last Updated**    | December 13, 2026                         |

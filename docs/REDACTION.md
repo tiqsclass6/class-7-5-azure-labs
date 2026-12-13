@@ -20,6 +20,9 @@ Export **flattened PNG/JPEG**. Do not leave movable black rectangles in an edito
 | **Role-assignment `Id`**                                        | Tenant-specific assignment identifier (may be an opaque string, not a GUID).                          |
 | **`HomeAccountId`**                                             | Concatenates a user identifier and the tenant ID.                                                     |
 | **Passwords, auth codes, tokens, client secrets, private keys** | Credentials. Never screenshot these.                                                                  |
+| **Profile photo**                                               | Shows the operator. It appears in the top-right corner of the Azure and Entra portals.                |
+| **Full name and personal email addresses**                      | Identify the operator. Check account badges, notification settings, and document owner fields.        |
+| **Windows username and PC name**                                | Appear in terminal prompts and in file paths such as `C:\Users\...`.                                  |
 
 The Python connectivity script (`python/azure_connectivity_test.py`) prints **subscription ID** and **tenant ID** in the subscription list and the final report. Cover those the same way as Az output.
 
@@ -48,6 +51,16 @@ These prove the lab without identifying the tenant:
 - Built-in Global Administrator role-definition ID `62e90394-69f5-4237-9190-012177145e10` (this is a Microsoft well-known ID, not a tenant secret)
 - Microsoft Graph public client ID `14d82eec-204b-4c2f-b7e8-296a70dab67e` (Graph PowerShell)
 - Commands that only reference variables (`$Chewbacca.Id`, `$GCPAdmins.Id`)
+
+---
+
+## **Less Obvious Places**
+
+- **The browser address bar.** A Microsoft sign-in page can show the tenant ID in its URL.
+- **IDs inside other IDs.** A provisioning job ID can contain the tenant ID without dashes, so a search for the normal format misses it.
+- **Partly covered text.** If the tops of the letters show, the text can still be read. Use a solid box, not a light blur, then look at the saved file again.
+- **Copies of the same image.** If a screenshot is saved under two names, cover both.
+- **Text files and Git history.** Search transcripts, JSON files, and commit details too. Deleting a value in a new commit does not remove it from earlier ones, so redact before the first push.
 
 ---
 
