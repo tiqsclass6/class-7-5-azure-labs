@@ -32,9 +32,7 @@ ERROR:  7
 DO NOT PROCEED TO GATE 5.
 ```
 
-The script found `gcloud` and `az` installed, then reported both as "not found"
-when running them. Every Gate 1–4 check failed, although the same `gcloud` and
-`az` commands worked when typed manually.
+The script found `gcloud` and `az` installed, then reported both as "not found" when running them. Every Gate 1–4 check failed, although the same `gcloud` and `az` commands worked when typed manually.
 
 ---
 
@@ -44,8 +42,7 @@ when running them. Every Gate 1–4 check failed, although the same `gcloud` and
 VERIFIER SCRIPT  ->  how Python launches the CLIs on Windows
 ```
 
-Not the lab environment: every resource had already been verified manually
-(VM `RUNNING`, Arc `Connected`, `AzureAdJoined : YES`, user `Member`).
+Not the lab environment: every resource had already been verified manually (VM `RUNNING`, Arc `Connected`, `AzureAdJoined : YES`, user `Member`).
 
 ---
 
@@ -94,8 +91,7 @@ Four independent script defects, plus one transient network timeout.
 | **`az ad device list`**                   | Azure CLI has no `az ad device` command group                                                                                                                                              | Entra device check ERROR                        |
 | **`--all` with `--scope`**                | Current Azure CLI rejects `az role assignment list --all` combined with `--scope`                                                                                                          | All RBAC checks ERROR                           |
 
-The run 2 RDP timeout was transient: immediately afterwards, the same check
-from Python and PowerShell succeeded.
+The run 2 RDP timeout was transient: immediately afterwards, the same check from Python and PowerShell succeeded.
 
 ```text
 Python socket, timeout 5 s:   OK in 0.09 s
@@ -107,8 +103,7 @@ Public IP:                    <HOME_IP>   (matches seir-allow-rdp)
 
 ## **Remediation**
 
-Originals were backed up before editing. The same changes were applied to both
-scripts; both remain **read-only** (they only query Azure, Entra, and GCP).
+Originals were backed up before editing. The same changes were applied to both scripts; both remain **read-only** (they only query Azure, Entra, and GCP).
 
 | **Change**                                                                                    | **Location**                |
 |-----------------------------------------------------------------------------------------------|-----------------------------|
@@ -152,13 +147,8 @@ Reports: `reports/all_gates_verification.json`,
 
 ## **Residual Notes**
 
-- **Not fixed — detection gap:** the verifier checks only the source ranges of
-  `seir-allow-rdp`. It does not detect other enabled rules (such as
-  `default-allow-rdp`) that open TCP/3389 to the VM. See
-  `troubleshooting-gate1-rdp-firewall.md`.
-- **To report to instructor:** all four defects affect any student running the
-  verifiers from Windows; the `--all` and `az ad device` issues affect every
-  platform.
+- **Not fixed — detection gap:** the verifier checks only the source ranges of `seir-allow-rdp`. It does not detect other enabled rules (such as `default-allow-rdp`) that open TCP/3389 to the VM. See `troubleshooting-gate1-rdp-firewall.md`.
+- **To report to instructor:** all four defects affect any student running the verifiers from Windows; the `--all` and `az ad device` issues affect every platform.
 
 ---
 

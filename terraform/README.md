@@ -214,7 +214,7 @@ If you imported the lab, set `import_existing = false` in both files before you 
 
 ---
 
-## **State and secrets**
+## **State and Secrets**
 
 - **State is in a private GCS bucket**, `class-7-5-assignments`, which keeps older versions of each file. It holds the subscription ID, object IDs, and IP addresses, so do not make the bucket public.
   - `terraform/` uses workspace `root`: `cross-cloud-iam-identity/root.tfstate`

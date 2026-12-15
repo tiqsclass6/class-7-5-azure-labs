@@ -10,9 +10,7 @@
 
 ## **Symptom**
 
-Using Remote Desktop with **"Use a web account to sign in to the remote
-computer"** enabled, the Microsoft sign-in page accepted the user and then
-failed with:
+Using Remote Desktop with **"Use a web account to sign in to the remote computer"** enabled, the Microsoft sign-in page accepted the user and then failed with:
 
 ```text
 Something went wrong.
@@ -46,9 +44,7 @@ Layers ruled out before investigating:
 | **Entra user**        | Healthy                     | Sign-in page accepted `tiqs-devsecops@tiqs.net`; `Member`, enabled  |
 | **Azure RBAC**        | Present                     | `Virtual Machine User Login` assigned at the Arc machine scope      |
 
-The error message itself names the problem: Entra could not find a **device**
-called `SEIR-CROSSCLD01`. That points at the device name in the request, not at
-the network, the user's password, or authorization.
+The error message itself names the problem: Entra could not find a **device** called `SEIR-CROSSCLD01`. That points at the device name in the request, not at the network, the user's password, or authorization.
 
 ---
 
@@ -68,8 +64,7 @@ az rest --method get \
     --query "value[].{name:displayName,deviceId:deviceId,trust:trustType}" -o table
 ```
 
-Cross-reference with the VM's own view of its identity (inside the VM, from
-Gate 3):
+Cross-reference with the VM's own view of its identity (inside the VM, from Gate 3):
 
 ```powershell
 dsregcmd /status
@@ -90,7 +85,7 @@ Devices in the tenant:
 ```text
 Name                DeviceId                              Trust
 ------------------  ------------------------------------  ---------
-<WORKSTATION>         7225cc62-0050-4523-ae8f-850828729375  Workplace
+<WORKSTATION>       7225cc62-0050-4523-ae8f-850828729375  Workplace
 seir-crosscloud-01  fc0c20fd-6a96-4d02-a430-49baef6db27c  AzureAd
 ```
 
@@ -128,16 +123,9 @@ With web-account RDP sign-in, the name typed into `mstsc` has two separate jobs:
 2. IDENTITY   "SEIR-CROSSCLD01"  -> Entra device lookup            (FAILED)
 ```
 
-Because the hosts entry pointed to the correct IP, the network side worked and
-the problem looked like an authentication failure. But Entra issues the RDP
-sign-in token **for a specific device**, looked up by name. No device named
-`SEIR-CROSSCLD01` exists in the tenant — the device is `seir-crosscloud-01` —
-so token issuance failed with `AADSTS293004` before Azure RBAC was ever
-evaluated.
+Because the hosts entry pointed to the correct IP, the network side worked and the problem looked like an authentication failure. But Entra issues the RDP sign-in token **for a specific device**, looked up by name. No device named `SEIR-CROSSCLD01` exists in the tenant — the device is `seir-crosscloud-01` — so token issuance failed with `AADSTS293004` before Azure RBAC was ever evaluated.
 
-Note: the VM's 15-character NetBIOS name, `SEIR-CROSSCLOUD` (visible as
-`SEIR-CROSSCLOUD\seir-local-admin` in `dsregcmd`), would not match either. The
-name to use is the **Entra device display name**, `seir-crosscloud-01`.
+Note: the VM's 15-character NetBIOS name, `SEIR-CROSSCLOUD` (visible as `SEIR-CROSSCLOUD\seir-local-admin` in `dsregcmd`), would not match either. The name to use is the **Entra device display name**, `seir-crosscloud-01`.
 
 ```text
 NETWORK DESTINATION   is not the same thing as   DEVICE IDENTITY
@@ -147,8 +135,7 @@ NETWORK DESTINATION   is not the same thing as   DEVICE IDENTITY
 
 ## **Remediation**
 
-Replace the hosts entry so the real device name resolves to the VM
-(PowerShell as Administrator, workstation):
+Replace the hosts entry so the real device name resolves to the VM (PowerShell as Administrator, workstation):
 
 ```powershell
 $hosts = "C:\Windows\System32\drivers\etc\hosts"
@@ -156,8 +143,7 @@ $hosts = "C:\Windows\System32\drivers\etc\hosts"
     Set-Content $hosts
 ```
 
-Then connect with `mstsc` to **`seir-crosscloud-01`** (web-account sign-in
-still enabled).
+Then connect with `mstsc` to **`seir-crosscloud-01`** (web-account sign-in still enabled).
 
 No Azure, Entra, Arc, RBAC, or GCP configuration was changed.
 
@@ -202,24 +188,15 @@ Entra sign-in log after the fix (times in PST):
 | **7:56:51 PM** | Windows Sign In          | Success    | 0              | <VM_PUBLIC_IP> |
 | **7:57:00 PM** | Windows Sign In          | Success    | 0              | <VM_PUBLIC_IP> |
 
-The successful login shows both halves of the flow: the workstation obtained a
-token for the device (`Microsoft Remote Desktop`), and the VM itself completed
-the Windows sign-in (`Windows Sign In`, from the VM's own IP).
+The successful login shows both halves of the flow: the workstation obtained a token for the device (`Microsoft Remote Desktop`), and the VM itself completed the Windows sign-in (`Windows Sign In`, from the VM's own IP).
 
-An entry at 7:53:29 PM (`Microsoft Remote Desktop`, Failure, error `50206`)
-occurred five seconds before the first success. Its failure reason, retrieved
-from the sign-in log on 2026-11-16:
+An entry at 7:53:29 PM (`Microsoft Remote Desktop`, Failure, error `50206`) occurred five seconds before the first success. Its failure reason, retrieved from the sign-in log on 2026-11-16:
 
 ```text
-50206: The user or administrator has not consented connecting to the
-target-device: '{identifier}'. Send an interactive authorization request for
-this user and target-machine.
+50206: The user or administrator has not consented connecting to the target-device: '{identifier}'. Send an interactive authorization request for this user and target-machine.
 ```
 
-This is the expected **first-connection consent** step, not a fault. The first
-web-account RDP connection to a new device requires the user to approve it
-("Allow remote desktop connection?"). Once consent was given, the next request
-(7:53:34 PM) succeeded.
+This is the expected **first-connection consent** step, not a fault. The first web-account RDP connection to a new device requires the user to approve it ("Allow remote desktop connection?"). Once consent was given, the next request (7:53:34 PM) succeeded.
 
 ---
 
@@ -234,12 +211,8 @@ web-account RDP connection to a new device requires the user to approve it
 
 ## **Residual Notes**
 
-- The hosts entry is lab-only. Remove it when the lab ends, or update it if the
-  VM's external IP changes.
-- **To report to instructor:** the example name `SEIR-CROSSCLD01` in
-  `gate5.md` resembles a real hostname and is easy to copy. Telling students to
-  use the device name shown by `dsregcmd /status` or Entra **Devices** would
-  prevent this error.
+- The hosts entry is lab-only. Remove it when the lab ends, or update it if the VM's external IP changes.
+- **To report to instructor:** the example name `SEIR-CROSSCLD01` in `gate5.md` resembles a real hostname and is easy to copy. Telling students to use the device name shown by `dsregcmd /status` or Entra **Devices** would prevent this error.
 
 ---
 
@@ -250,6 +223,4 @@ With Entra web-account RDP, the computer name is an IDENTITY, not just an ADDRES
 It must match the device name Entra knows.
 ```
 
-Read the AADSTS code before changing anything: `293004` said *exactly* which
-object Entra could not find, which ruled out the password, RBAC, Arc, and the
-network in one step.
+Read the AADSTS code before changing anything: `293004` said *exactly* which object Entra could not find, which ruled out the password, RBAC, Arc, and the network in one step.

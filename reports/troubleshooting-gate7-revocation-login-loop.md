@@ -107,13 +107,9 @@ AUTOMATED FINAL-STATE VERIFICATION PASSED
 
 ## **Diagnosis**
 
-The only layer that changed between the last successful login (Gate 6.17) and
-this attempt is Azure RBAC: the group's `Virtual Machine User Login`
-assignment was removed. Network, compute, Arc, device identity, the user
-account, and group membership were all confirmed unchanged and healthy.
+The only layer that changed between the last successful login (Gate 6.17) and this attempt is Azure RBAC: the group's `Virtual Machine User Login` assignment was removed. Network, compute, Arc, device identity, the user account, and group membership were all confirmed unchanged and healthy.
 
-The behavior is consistent with an **authorization** denial at the Windows
-logon:
+The behavior is consistent with an **authorization** denial at the Windows logon:
 
 ```text
 1. Entra authenticates tiqs-devsecops@tiqs.net        (password accepted)
@@ -123,13 +119,11 @@ logon:
 5. The client starts authentication again             (prompt repeats)
 ```
 
-With web-account RDP sign-in, the client does not always present a
-descriptive error; it may simply re-prompt.
+With web-account RDP sign-in, the client does not always present a descriptive error; it may simply re-prompt.
 
 ### **Sign-in log evidence (retrieved 2026-11-16)**
 
-The Azure activity log dates the revocation; the Entra sign-in logs (interactive
-and non-interactive) show what Entra did afterwards. Times in UTC (PST = UTC−8).
+The Azure activity log dates the revocation; the Entra sign-in logs (interactive and non-interactive) show what Entra did afterwards. Times in UTC (PST = UTC−8).
 
 | **UTC**      | **Source**          | **Event**                                                  | **Result** |
 |--------------|---------------------|------------------------------------------------------------|------------|
@@ -143,14 +137,9 @@ and non-interactive) show what Entra did afterwards. Times in UTC (PST = UTC−8
 | **04:44:34** | Workstation         | Microsoft Remote Desktop Client → Microsoft Remote Desktop | 0          |
 | **04:44:37** | VM `<VM_PUBLIC_IP>` | Windows Sign In → Azure Windows VM Sign-In                 | 0          |
 
-**Every Entra entry after the revocation is a success (error code `0`).** The
-sign-in log records **authentication and token issuance**, and those kept
-working — exactly as Gate 7 intends. The denial is therefore **not** visible in
-Entra. It happened at the Windows logon on the VM, so the authoritative record
-of it is the VM's own Security event log (see Verification).
+**Every Entra entry after the revocation is a success (error code `0`).** The sign-in log records **authentication and token issuance**, and those kept working — exactly as Gate 7 intends. The denial is therefore **not** visible in Entra. It happened at the Windows logon on the VM, so the authoritative record of it is the VM's own Security event log (see Verification).
 
-This corrects an earlier expectation in this report that a Failure entry would
-appear in the Entra sign-in log.
+This corrects an earlier expectation in this report that a Failure entry would appear in the Entra sign-in log.
 
 ---
 
@@ -162,22 +151,16 @@ Deliberately **not** done:
 
 - Password reset (authentication was working)
 - Re-adding the role (would undo Gate 7)
-- Removing the user from the group, disabling the user, removing
-  `AADLoginForWindows`, or disconnecting Arc (all must remain intact)
+- Removing the user from the group, disabling the user, removing `AADLoginForWindows`, or disconnecting Arc (all must remain intact)
 
 ---
 
 ## **Verification**
 
-- Final verifier: **49 PASS / 0 FAIL / 0 ERROR**, including all three
-  Gate 7 authorization checks and the network-path check.
+- Final verifier: **49 PASS / 0 FAIL / 0 ERROR**, including all three Gate 7 authorization checks and the network-path check.
 - Repeated fresh sign-in attempts did not produce a Windows session.
-- Entra sign-in logs: authentication still succeeded after the revocation (see
-  Diagnosis) — Entra was healthy, as required.
-- **VM Security log (2026-11-16):** the VM was started and accessed as
-  `seir-local-admin` (a local account, which does not depend on RBAC), and the
-  Security log was queried for logons by the Entra user from 04:20 to 05:00 UTC
-  on 2026-11-10:
+- Entra sign-in logs: authentication still succeeded after the revocation (see Diagnosis) — Entra was healthy, as required.
+- **VM Security log (2026-11-16):** the VM was started and accessed as `seir-local-admin` (a local account, which does not depend on RBAC), and the Security log was queried for logons by the Entra user from 04:20 to 05:00 UTC on 2026-11-10:
 
   ```powershell
   Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624,4625;StartTime=[datetime]'2026-11-10T04:20:00Z';EndTime=[datetime]'2026-11-10T05:00:00Z'} | Where-Object { $_.Message -match 'tiqs-devsecops' } | Select-Object TimeCreated, Id
@@ -199,24 +182,16 @@ Deliberately **not** done:
   | **04:44**    | Entra issued tokens (sign-in log, error `0`) | Authentication still works                       |
   | **—**        | **No 4624 for `tiqs-devsecops` after 04:23** | **No Windows session was ever created — denied** |
 
-  The three 4624 events match the Entra *Windows Sign In* entries at
-  04:21:43–04:21:48 to the second, which confirms the VM clock is in UTC.
-
-  This is the core evidence for Gate 7: Entra kept authenticating the user, but
-  Windows never let that user log on after the role was removed.
-
-  No **4625** (failed logon) event names the user either. The refusal was not
-  recorded as a failed logon under the user's name.
+  The three 4624 events match the Entra *Windows Sign In* entries at 04:21:43–04:21:48 to the second, which confirms the VM clock is in UTC.
+  This is the core evidence for Gate 7: Entra kept authenticating the user, but Windows never let that user log on after the role was removed.
+  No **4625** (failed logon) event names the user either. The refusal was not recorded as a failed logon under the user's name.
 
 ---
 
 ## **Residual Notes**
 
-- Role removal does not end sessions that are already open, and enforcement can
-  lag by several minutes. Each test therefore used a full sign-out followed by
-  a new connection.
-- To restore access later (after grading), re-assign the role to the
-  **group**, not the user.
+- Role removal does not end sessions that are already open, and enforcement can lag by several minutes. Each test therefore used a full sign-out followed by a new connection.
+- To restore access later (after grading), re-assign the role to the **group**, not the user.
 
 ---
 

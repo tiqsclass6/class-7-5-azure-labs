@@ -36,15 +36,11 @@ The VM name was expected; a list of numbers was returned.
 POWERSHELL OUTPUT FORMATTING  (not the metadata service)
 ```
 
-`200 OK` and the `Metadata-Flavor: Google` response header showed the service
-answered correctly.
+`200 OK` and the `Metadata-Flavor: Google` response header showed the service answered correctly.
 
 ### **Diagnosis (Issue 1)**
 
-The metadata server labels the response with a content type PowerShell 7 does
-not treat as text, so `Content` is shown as raw bytes. `115 101 105 114` are
-the ASCII codes for `s e i r`, and `RawContentLength : 18` equals the length of
-`seir-crosscloud-01`.
+The metadata server labels the response with a content type PowerShell 7 does not treat as text, so `Content` is shown as raw bytes. `115 101 105 114` are the ASCII codes for `s e i r`, and `RawContentLength : 18` equals the length of `seir-crosscloud-01`.
 
 ### **Remediation (Issue 1)**
 
@@ -90,13 +86,9 @@ WINDOWS SERVICE PERMISSIONS  (unrelated to Azure Arc)
 
 ### **Diagnosis (Issue 2)**
 
-`Get-Service` with no name enumerates **every** service before the filter runs.
-`WaaSMedicSvc` (Windows Update Medic Service) is a protected service that even
-administrators cannot query, so PowerShell reports an error for it. The Arc
-services in the same output were `Running`.
+`Get-Service` with no name enumerates **every** service before the filter runs. `WaaSMedicSvc` (Windows Update Medic Service) is a protected service that even administrators cannot query, so PowerShell reports an error for it. The Arc services in the same output were `Running`.
 
-The regex filter also matched unrelated services (`GCEAgent*`, `NgcSvc`), and
-did not match `ExtensionService`, which Gate 3 depends on.
+The regex filter also matched unrelated services (`GCEAgent*`, `NgcSvc`), and did not match `ExtensionService`, which Gate 3 depends on.
 
 ### **Remediation (Issue 2)**
 
@@ -141,9 +133,7 @@ EXECUTION CONTEXT  (workstation bash vs. VM PowerShell)
 
 ### **Diagnosis (Issue 3)**
 
-`Get-Service` and `Get-Command` are PowerShell cmdlets, and `azcmagent` is
-installed only on the VM. These steps were run in the workstation's MSYS2 bash
-shell instead of PowerShell inside the RDP session.
+`Get-Service` and `Get-Command` are PowerShell cmdlets, and `azcmagent` is installed only on the VM. These steps were run in the workstation's MSYS2 bash shell instead of PowerShell inside the RDP session.
 
 | **Where**                       | **What runs there**                                       |
 |---------------------------------|-----------------------------------------------------------|

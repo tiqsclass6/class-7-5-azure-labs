@@ -8,8 +8,7 @@
 
 ## **Symptom**
 
-Three lab commands produced empty output or an error even though the
-underlying resources were healthy.
+Three lab commands produced empty output or an error even though the underlying resources were healthy.
 
 ### **A — Extension state is blank (Gates 3.9, 3, 7.14)**
 
@@ -57,11 +56,9 @@ az ad device list --filter "displayName eq 'seir-crosscloud-01'" --output table
 CLI QUERY / API RESPONSE SHAPE
 ```
 
-Not the resources themselves: Arc reported `Connected`, `dsregcmd` reported
-`AzureAdJoined : YES`, and the user could sign in to Entra.
+Not the resources themselves: Arc reported `Connected`, `dsregcmd` reported `AzureAdJoined : YES`, and the user could sign in to Entra.
 
-A blank result from `--query` means "this field is not in the response," which
-is different from "the value is false" or "the resource is broken."
+A blank result from `--query` means "this field is not in the response," which is different from "the value is false" or "the resource is broken."
 
 ---
 
@@ -109,17 +106,11 @@ az rest --method get \
 
 ## **Diagnosis**
 
-**A —** In `connectedmachine` extension `3.0.0`, the extension's
-`provisioningState` is returned under `properties`, not at the top level of the
-JSON. The query path in the lab instructions matched an older response shape.
+**A —** In `connectedmachine` extension `3.0.0`, the extension's `provisioningState` is returned under `properties`, not at the top level of the JSON. The query path in the lab instructions matched an older response shape.
 
-**B —** `az ad user show` calls Microsoft Graph without a `$select`, so Graph
-returns only its **default** user properties (listed above). `userType` and
-`accountEnabled` are not among them, so any query for them is empty.
+**B —** `az ad user show` calls Microsoft Graph without a `$select`, so Graph returns only its **default** user properties (listed above). `userType` and  `accountEnabled` are not among them, so any query for them is empty.
 
-**C —** Azure CLI has no `az ad device` command group. Devices are only
-reachable through Microsoft Graph, which `az rest` can call with the CLI's
-existing sign-in.
+**C —** Azure CLI has no `az ad device` command group. Devices are only reachable through Microsoft Graph, which `az rest` can call with the CLI's existing sign-in.
 
 ---
 
@@ -145,8 +136,7 @@ C:  "accountEnabled": true,
     "trustType": "AzureAd"
 ```
 
-The same three problems also broke the lab's verifier scripts; see
-`troubleshooting-verifier-script-failures.md`.
+The same three problems also broke the lab's verifier scripts; see `troubleshooting-verifier-script-failures.md`.
 
 ---
 
@@ -154,8 +144,7 @@ The same three problems also broke the lab's verifier scripts; see
 
 - **To report to instructor:**
   - `gate3.md` and `gate7.md`: use `properties.provisioningState`.
-  - `gate4.md` 4.9: `az ad user show` cannot show `userType`; use `az rest`
-    with `$select`.
+  - `gate4.md` 4.9: `az ad user show` cannot show `userType`; use `az rest` with `$select`.
   - `gate3.md` 3.12: replace `az ad device list` with the Graph query.
 
 ---
@@ -164,6 +153,5 @@ The same three problems also broke the lab's verifier scripts; see
 
 ```text
 Blank is not false.
-An empty query result means the field was not returned — check the raw JSON
-before concluding anything about the resource.
+An empty query result means the field was not returned — check the raw JSON before concluding anything about the resource.
 ```

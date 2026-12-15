@@ -5,8 +5,7 @@
 **Server:** `seir-crosscloud-01`
 **Dates:** 2026-11-09 / 2026-11-10
 
-Each report follows the required format: Symptom, Suspected Layer, Commands
-Used, Relevant Output, Diagnosis, Remediation, Verification.
+Each report follows the required format: Symptom, Suspected Layer, Commands Used, Relevant Output, Diagnosis, Remediation, Verification.
 
 ---
 

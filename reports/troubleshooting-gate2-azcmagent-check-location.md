@@ -9,8 +9,7 @@
 
 ## **Symptom**
 
-Running the connectivity check exactly as written in `gate2.md`, inside the VM
-(PowerShell as Administrator):
+Running the connectivity check exactly as written in `gate2.md`, inside the VM (PowerShell as Administrator):
 
 ```powershell
 azcmagent check
@@ -33,9 +32,7 @@ No connectivity results were produced.
 TOOL USAGE  ->  azcmagent command arguments (lab instructions)
 ```
 
-Not network: the earlier step 2.12 had already shown outbound HTTPS working
-(`Test-NetConnection management.azure.com -Port 443` → `True`). The message is
-an argument-validation error (`AZCM0023`), raised before any network test ran.
+Not network: the earlier step 2.12 had already shown outbound HTTPS working (`Test-NetConnection management.azure.com -Port 443` → `True`). The message is an argument-validation error (`AZCM0023`), raised before any network test ran.
 
 ---
 
@@ -59,14 +56,9 @@ FATAL   The --location flag must be set if the machine is not connected to Azure
 
 ## **Diagnosis**
 
-Several Azure Arc endpoints are **regional** (for example, the guest
-configuration service for the chosen region). Before `azcmagent connect` runs,
-the agent has no stored configuration, so it does not know which region to
-test. After the machine is connected, the region is read from the agent's
-configuration and the flag is no longer required.
+Several Azure Arc endpoints are **regional** (for example, the guest configuration service for the chosen region). Before `azcmagent connect` runs, the agent has no stored configuration, so it does not know which region to test. After the machine is connected, the region is read from the agent's configuration and the flag is no longer required.
 
-`gate2.md` step 2.17 places `azcmagent check` **before** step 2.18
-(`azcmagent connect`), but omits `--location`.
+`gate2.md` step 2.17 places `azcmagent check` **before** step 2.18 (`azcmagent connect`), but omits `--location`.
 
 ---
 
@@ -84,8 +76,7 @@ No configuration was changed.
 
 ## **Verification**
 
-- `azcmagent connect` (step 2.18) succeeded, which requires the same endpoints
-  the check tests.
+- `azcmagent connect` (step 2.18) succeeded, which requires the same endpoints the check tests.
 - `azcmagent show` reported:
 
   ```text
@@ -100,13 +91,12 @@ No configuration was changed.
 
 - The final verifier reported `[PASS] Azure Arc status  Connected`.
 
-- `azcmagent check` (no flag, run inside the VM on 2026-11-16 after a restart;
-  the agent now reads the region from its own configuration):
+- `azcmagent check` (no flag, run inside the VM on 2026-11-16 after a restart; the agent now reads the region from its own configuration):
 
   ```text
   INFO    Cloud: AzureCloud
   INFO    Testing connectivity to endpoints that are needed to connect to Azure...
-  Use Case |Endpoint                                              |Reachable |Private |TLS     |Proxy
+  Use Case |Endpoint                                             |Reachable |Private |TLS     |Proxy
   core     |https://agentserviceapi.guestconfiguration.azure.com |true      |false   |TLS 1.3 |not used
   core     |https://eastus-gas.guestconfiguration.azure.com      |true      |false   |TLS 1.3 |not used
   core     |https://gbl.his.arc.azure.com                        |true      |false   |TLS 1.3 |not used
@@ -116,16 +106,13 @@ No configuration was changed.
   core     |https://pas.windows.net                              |true      |false   |TLS 1.3 |not used
   ```
 
-  All seven required endpoints are reachable over TLS 1.3 with no proxy. The
-  region-specific endpoints (`eastus-gas`, `/eus/his`) confirm the agent is
-  using `eastus` — the value that `--location` had to supply before onboarding.
+  All seven required endpoints are reachable over TLS 1.3 with no proxy. The region-specific endpoints (`eastus-gas`, `/eus/his`) confirm the agent is using `eastus` — the value that `--location` had to supply before onboarding.
 
 ---
 
 ## **Residual Notes**
 
-- **To report to instructor:** add `--location eastus` to the `azcmagent check`
-  command in `gate2.md` step 2.17.
+- **To report to instructor:** add `--location eastus` to the `azcmagent check` command in `gate2.md` step 2.17.
 
 ---
 

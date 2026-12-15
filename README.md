@@ -14,23 +14,17 @@
 ![Verifier: 49 PASS and 0 FAIL](https://img.shields.io/badge/Verifier-49%20PASS%20%7C%200%20FAIL-2EA44F?style=for-the-badge)
 ![STATUS: GATES 1–7 COMPLETE](https://img.shields.io/badge/STATUS-GATES%201%E2%80%937%20COMPLETE-2EA44F?style=for-the-badge)
 
-**Submitted by:** TIQS-DevSecOps
-**Completed:** 2026-11-09 / 2026-11-10
 **Lab instructions:** [**`gates/readme-lab-instructions.md`**](gates/readme-lab-instructions.md)
 
-**Other labs in this repository:** each lab has its own branch. [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1), [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs), [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab).
+**Recruiters, hiring managers, and business leaders:** start with [**RECRUITER.md**](RECRUITER.md).
 
 ---
 
 ## **Summary**
 
-A Windows Server 2025 VM running in Google Cloud was brought under Microsoft
-Azure management with Azure Arc, joined to Microsoft Entra ID as a device, and
-made reachable over RDP by an Entra user through Azure RBAC.
+A Windows Server 2025 VM running in Google Cloud was brought under Microsoft Azure management with Azure Arc, joined to Microsoft Entra ID as a device, and made reachable over RDP by an Entra user through Azure RBAC.
 
-Access was then proven to be **caused** by RBAC — first through a direct user
-role assignment (Gate 5), then through a security group (Gate 6) — and finally
-**revoked** without deleting or breaking anything (Gate 7).
+Access was then proven to be **caused** by RBAC — first through a direct user role assignment (Gate 5), then through a security group (Gate 6) — and finally **revoked** without deleting or breaking anything (Gate 7).
 
 All seven gates were completed. Both verifiers passed with no failures.
 
@@ -125,8 +119,7 @@ Login access was granted without administrator rights — least privilege.
 
 ## **Screenshot Evidence**
 
-Sensitive values (home IP, subscription and tenant IDs, workstation name, admin account) are
-covered with solid boxes. All 33 images were reviewed again on 2026-12-13, before the repository was made public.
+Sensitive values (home IP, subscription and tenant IDs, workstation name, admin account) are covered with solid boxes. All 33 images were reviewed again on 2026-12-13, before the repository was made public.
 
 ### **Gate 1 evidence**
 
@@ -232,10 +225,7 @@ covered with solid boxes. All 33 images were reviewed again on 2026-12-13, befor
 
 ![gate05-verification](evidence/gate05/gate05-verification.png)
 
-**Note on the removal test (steps 5.20–5.21):** the role was removed at 04:01:08 UTC and restored at
-04:02:19 UTC. No login was attempted during those ~70 seconds, so Gate 5 has no denial evidence of its
-own. The denial after role removal is proven in Gate 7 (no event 4624 for the user after revocation, with
-every other layer healthy).
+**Note on the removal test (steps 5.20–5.21):** the role was removed at 04:01:08 UTC and restored at 04:02:19 UTC. No login was attempted during those ~70 seconds, so Gate 5 has no denial evidence of its own. The denial after role removal is proven in Gate 7 (no event 4624 for the user after revocation, with every other layer healthy).
 
 ---
 
@@ -314,18 +304,6 @@ Final verifier scoreboard:
 
 ![final-verification](evidence/final-verification.png)
 
-```text
-COMPUTE        PASS
-NETWORK        PASS
-AZURE ARC      PASS
-DEVICE ID      PASS
-USER ID        PASS
-GROUP          PASS
-REVOCATION     PASS
-
-AUTOMATED FINAL-STATE VERIFICATION PASSED
-```
-
 Final state:
 
 ```text
@@ -343,8 +321,7 @@ VM Login Authorization        ABSENT
 
 ## **Troubleshooting**
 
-Eight troubleshooting reports, each in the required format (Symptom, Suspected
-Layer, Commands Used, Relevant Output, Diagnosis, Remediation, Verification).
+Eight troubleshooting reports, each in the required format (Symptom, Suspected Layer, Commands Used, Relevant Output, Diagnosis, Remediation, Verification).
 Full list: [**`reports/troubleshooting-index.md`**](reports/troubleshooting-index.md).
 
 | **Report**                                                                                               | **Layer**             | **Issue**                                                 |
@@ -399,7 +376,7 @@ Open evidence items are tracked in
 ## **Repository Structure**
 
 ```text
-cross-cloud-iam-lab/
+cross-cloud-iam-azure-to-gcp-lab/
 ├── deliverables/
 │   ├── discussion.md                            session log, restart checklist, open items
 │   └── instructor-feedback.md                   12 doc/script issues found, with suggested fixes
@@ -459,6 +436,7 @@ cross-cloud-iam-lab/
 ├── .gitignore                                   files kept out of the repository
 ├── powershell_homework.md                       PowerShell troubleshooting reference
 ├── README.md                                    this deliverable
+├── RECRUITER.md                                 project guide for executives, engineers, and recruiters
 └── What Is Azure Arc.md                         background reading
 ```
 
@@ -469,31 +447,61 @@ python python/1-4-verify_all_gates.py --user-upn tiqs-devsecops@tiqs.net --repor
 python python/verify_final_all_gates.py --user-upn tiqs-devsecops@tiqs.net --report reports/final_all_gates_report.json
 ```
 
-Per-gate verification (PowerShell 7, read-only, output safe to screenshot — no IPs, subscription or
-tenant IDs, or admin accounts). Items that can only be checked inside the VM are marked `IN VM`:
+Per-gate verification (PowerShell 7, read-only, output safe to screenshot — no IPs, subscription or tenant IDs, or admin accounts). Items that can only be checked inside the VM are marked `IN VM`:
 
 ```powershell
 pwsh -ExecutionPolicy Bypass -File scripts/verify-gate1.ps1   # one gate at a time: each report clears the screen
 ```
 
-A Terraform version of the lab is in [**`terraform/`**](terraform/README.md). It was written after the lab was
-completed by hand, so none of the evidence above comes from it. It can build a new lab or take over an
-existing one, and it now manages this one.
+A Terraform version of the lab is in [**`terraform/`**](terraform/README.md). It was written after the lab was completed by hand, so none of the evidence above comes from it. It can build a new lab or take over an existing one, and it now manages this one.
 
-The verifier scripts were corrected to run on Windows and against the current
-Azure CLI; see
+The verifier scripts were corrected to run on Windows and against the current Azure CLI; see
 [**`reports/troubleshooting-verifier-script-failures.md`**](reports/troubleshooting-verifier-script-failures.md).
 
 ---
 
 ## **Current State**
 
-**As of 2026-12-13, the lab is paused until grading is done.** The GCP VM is
-**stopped** (not deleted) and protected from deletion, so only its 50 GB disk is
-billed. Its ephemeral external IP was released. Azure Arc shows the server as
-`Disconnected` while the VM is stopped, which is expected.
+**As of 2026-12-13, the lab is paused until grading is done.** The GCP VM is **stopped** (not deleted) and protected from deletion, so only its 50 GB disk is billed. Its ephemeral external IP was released. Azure Arc shows the server as `Disconnected` while the VM is stopped, which is expected.
 
-Terraform now manages the lab, so start, change, and remove it through
-[**`terraform/`**](terraform/README.md). Before any live re-verification, follow the
-restart checklist in
+Terraform now manages the lab, so start, change, and remove it through [**`terraform/`**](terraform/README.md). Before any live re-verification, follow the restart checklist in
 [**`deliverables/discussion.md`**](deliverables/discussion.md#restart-checklist).
+
+---
+
+## **References**
+
+### **Azure Arc and Azure RBAC documentation**
+
+- [**Azure Arc-enabled servers overview**](https://learn.microsoft.com/en-us/azure/azure-arc/servers/overview)
+- [**Connected Machine agent network requirements**](https://learn.microsoft.com/en-us/azure/azure-arc/servers/network-requirements)
+- [**`azcmagent` CLI reference**](https://learn.microsoft.com/en-us/azure/azure-arc/servers/azcmagent)
+- [**Managed identity on Azure Arc-enabled servers**](https://learn.microsoft.com/en-us/azure/azure-arc/servers/managed-identity-authentication)
+- [**What is Azure role-based access control (Azure RBAC)?**](https://learn.microsoft.com/en-us/azure/role-based-access-control/overview)
+- [**Azure built-in roles for Compute, including Virtual Machine User Login**](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/compute)
+- [**Azure CLI: `az connectedmachine`**](https://learn.microsoft.com/en-us/cli/azure/connectedmachine)
+
+### **Microsoft Entra ID documentation**
+
+- [**Sign in to a Windows virtual machine by using Microsoft Entra ID**](https://learn.microsoft.com/en-us/entra/identity/devices/howto-vm-sign-in-azure-ad-windows)
+- [**Troubleshoot devices by using the `dsregcmd` command**](https://learn.microsoft.com/en-us/entra/identity/devices/troubleshoot-device-dsregcmd)
+
+### **Google Cloud documentation**
+
+- [**Compute Engine: Windows workloads**](https://docs.cloud.google.com/compute/docs/instances/windows)
+- [**Compute Engine: prevent accidental VM deletion**](https://docs.cloud.google.com/compute/docs/instances/preventing-accidental-vm-deletion)
+- [**VPC firewall rules**](https://docs.cloud.google.com/firewall/docs/firewalls)
+- [**gcloud CLI: `gcloud compute`**](https://docs.cloud.google.com/sdk/gcloud/reference/compute)
+
+### **Terraform documentation**
+
+- [**Terraform Google provider**](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
+- [**Terraform AzureRM provider**](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs)
+- [**Terraform AzureAD provider**](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs)
+- [**Terraform: GCS backend**](https://developer.hashicorp.com/terraform/language/backend/gcs)
+- [**Terraform: import resources**](https://developer.hashicorp.com/terraform/language/import)
+
+### **Repositories and course material**
+
+- [**This repository: `class-7-5-azure-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs)
+- [**SEIR-1 Cross-Cloud IAM Lab: lab instructions**](gates/readme-lab-instructions.md)

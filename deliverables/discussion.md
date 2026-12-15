@@ -5,31 +5,6 @@ All paths in this file are relative to the lab root.
 
 ---
 
-## **Resume This Session**
-
-**Session ID:** `b622bbcc-e6b0-429b-a68a-e4ee8037417c`
-
-From this lab folder:
-
-```bash
-cd ~/Documents/TheoWAF/class7.5/GCP/Terraform/azure-labs/cross-cloud-iam-lab
-
-# Resume this exact session
-claude --resume b622bbcc-e6b0-429b-a68a-e4ee8037417c
-
-# Or: continue the most recent session in this folder
-claude --continue
-```
-
-`--continue` (`-c`) takes **no** ID — it reopens the most recent conversation in
-the current folder. To pick a specific session, use `--resume <session-id>`
-(`-r`). Running `claude --resume` with no ID shows a session picker.
-
-Claude also keeps persistent memory for this folder, so a brand-new session
-will still recall the lab's environment values and current state.
-
----
-
 ## **Status (as of 2026-11-10)**
 
 | **Gate** | **Topic**                                    | **Status** |
@@ -49,10 +24,7 @@ Verifier results:
 | **`python/1-4-verify_all_gates.py`**   | 37 PASS / 0 FAIL / 4 MANUAL | `reports/all_gates_verification.json` |
 | **`python/verify_final_all_gates.py`** | 49 PASS / 0 FAIL / 5 MANUAL | `reports/final_all_gates_report.json` |
 
-**Current infrastructure state (2026-12-13):** the VM is **STOPPED** (`TERMINATED`, not
-deleted) and protected from deletion, so only its disk is billed. Its ephemeral external
-IP was released. The lab stays paused until grading is done. Terraform has managed it since
-2026-12-12, when the VM's GCP service account was also removed.
+**Current infrastructure state (2026-12-13):** the VM is **STOPPED** (`TERMINATED`, not deleted) and protected from deletion, so only its disk is billed. Its ephemeral external IP was released. The lab stays paused until grading is done. Terraform has managed it since 2026-12-12, when the VM's GCP service account was also removed.
 
 ---
 
@@ -92,8 +64,7 @@ and `<GCP_ADMIN_UPN>`. Always select by UPN or object ID.
 
 ## **Restart Checklist**
 
-Terraform manages the VM, the firewall rule, and the login role, so change them there. A change
-made with `gcloud`, `az`, or a portal is put back by the next apply.
+Terraform manages the VM, the firewall rule, and the login role, so change them there. A change made with `gcloud`, `az`, or a portal is put back by the next apply.
 
 1. Check your home IP:
 
@@ -101,8 +72,7 @@ made with `gcloud`, `az`, or a portal is put back by the next apply.
    curl -sS --ssl-no-revoke https://api.ipify.org; echo
    ```
 
-2. In `terraform/terraform.tfvars`, set `vm_running = true`. If your home IP changed, also set
-   `rdp_source_cidr` to `<NEW_HOME_IP>/32`. Then start the VM and get its new IP:
+2. In `terraform/terraform.tfvars`, set `vm_running = true`. If your home IP changed, also set `rdp_source_cidr` to `<NEW_HOME_IP>/32`. Then start the VM and get its new IP:
 
    ```bash
    cd terraform
@@ -133,14 +103,10 @@ made with `gcloud`, `az`, or a portal is put back by the next apply.
        --report reports/final_all_gates_report.json
    ```
 
-**Logging in while Gate 7 is in effect:** Entra login is intentionally denied.
-Use the local account instead — `mstsc`, web-account sign-in **off**, user
-`.\seir-local-admin`. Lost password:
+**Logging in while Gate 7 is in effect:** Entra login is intentionally denied. Use the local account instead — `mstsc`, web-account sign-in **off**, user `.\seir-local-admin`. Lost password:
 `gcloud compute reset-windows-password seir-crosscloud-01 --zone=us-central1-a --user=seir-local-admin`.
 
-**To show a working Entra login** (Gate 6 state), set `gate = 6` in
-`terraform/identity/terraform.tfvars` and apply. This gives the role back to the **group**,
-not the user:
+**To show a working Entra login** (Gate 6 state), set `gate = 6` in `terraform/identity/terraform.tfvars` and apply. This gives the role back to the **group**, not the user:
 
 ```bash
 cd terraform/identity
@@ -151,8 +117,7 @@ terraform apply
 
 This breaks the Gate 7 checks in the final verifier. Set `gate = 7` and apply again afterward.
 
-**When you are finished,** set `vm_running = false` in `terraform/terraform.tfvars` and apply
-again to stop the VM.
+**When you are finished,** set `vm_running = false` in `terraform/terraform.tfvars` and apply again to stop the VM.
 
 ---
 
@@ -186,10 +151,6 @@ again to stop the VM.
 | **`gates/`, `python/`, `deliverables/`**  | Created 2026-11-16 — gate docs, verifier scripts, and this log moved here                  |
 | **`README.md`**                           | Rewritten as the student deliverable; original saved as `gates/readme-lab-instructions.md` |
 
-Original (unmodified) verifier scripts were backed up to the session scratchpad:
-`C:\Users\<USER>\AppData\Local\Temp\claude\011ca066b4940d99\b622bbcc-e6b0-429b-a68a-e4ee8037417c\scratchpad\`.
-That folder is temporary and may be cleaned up by the system.
-
 ---
 
 ## **Open Items**
@@ -197,6 +158,6 @@ That folder is temporary and may be cleaned up by the system.
 | **Item**                                                                   | **Where**                                       |
 |----------------------------------------------------------------------------|-------------------------------------------------|
 | **~~`50206`~~ resolved 2026-11-16: first-connection consent prompt**       | `reports/troubleshooting-gate5-aadsts293004.md` |
-| **~~Screenshots~~ done 2026-11-17, reviewed again 2026-12-13: 33 images** | `evidence/`                                     |
+| **~~Screenshots~~ done 2026-11-17, reviewed again 2026-12-13: 33 images**  | `evidence/`                                     |
 | **~~Report doc/script bugs~~ done 2026-11-17**                             | `deliverables/instructor-feedback.md`           |
 | **Final cleanup (only when done): hosts entry, VM, Arc, user, group**      | Not started — do not delete before grading      |

@@ -29,13 +29,11 @@ az role assignment list \
 Code: MissingSubscription
 ```
 
-The variable printed correctly, yet Azure claimed there was no subscription in
-the request. The same error recurred in Gate 5.19.
+The variable printed correctly, yet Azure claimed there was no subscription in the request. The same error recurred in Gate 5.19.
 
 ### **Incident 2 — `gcloud` stops working entirely (Gate 5.8)**
 
-After setting `export MSYS_NO_PATHCONV=1` for the whole shell to fix
-Incident 1:
+After setting `export MSYS_NO_PATHCONV=1` for the whole shell to fix Incident 1:
 
 ```bash
 gcloud compute instances describe seir-crosscloud-01 \
@@ -54,8 +52,7 @@ c:\python314\python.exe: can't open file 'C:\\c\\Program Files (x86)\\Google\\Cl
 WORKSTATION SHELL  ->  MSYS2 argument translation
 ```
 
-Not Azure RBAC and not GCP: the same Azure scope worked from other tools, and
-`gcloud` had worked minutes earlier in the same terminal.
+Not Azure RBAC and not GCP: the same Azure scope worked from other tools, and `gcloud` had worked minutes earlier in the same terminal.
 
 ---
 
@@ -83,23 +80,13 @@ MSYS_NO_PATHCONV=1 az role assignment list ... --scope "$ARC_RESOURCE_ID" ...
 
 ## **Diagnosis**
 
-MSYS2 automatically rewrites command-line arguments that **look like Unix
-paths** when it launches a native Windows program, so `/c/Users/...` becomes
-`C:/Users/...`.
+MSYS2 automatically rewrites command-line arguments that **look like Unix paths** when it launches a native Windows program, so `/c/Users/...` becomes `C:/Users/...`.
 
-**Incident 1:** Azure resource IDs begin with `/`. MSYS2 treated
-`/subscriptions/1a59.../machines/seir-crosscloud-01` as a file path and
-rewrote it before `az.exe` received it. Azure received a value that did not
-start with `/subscriptions/...` and returned `MissingSubscription`.
-`echo` showed the correct value because bash builtins are not converted —
-only arguments passed to native Windows executables are.
+**Incident 1:** Azure resource IDs begin with `/`. MSYS2 treated `/subscriptions/1a59.../machines/seir-crosscloud-01` as a file path and
+rewrote it before `az.exe` received it. Azure received a value that did not start with `/subscriptions/...` and returned `MissingSubscription`.
+`echo` showed the correct value because bash builtins are not converted — only arguments passed to native Windows executables are.
 
-**Incident 2:** in MSYS2, `gcloud` is a bash wrapper script that locates its own
-install directory as `/c/Program Files (x86)/Google/...` and passes that path
-to Windows Python. It **depends** on path conversion to turn that into
-`C:\Program Files (x86)\...`. With conversion disabled globally, Python
-received the raw `/c/Program Files...` and interpreted it as
-`C:\c\Program Files...`.
+**Incident 2:** in MSYS2, `gcloud` is a bash wrapper script that locates its own install directory as `/c/Program Files (x86)/Google/...` and passes that path to Windows Python. It **depends** on path conversion to turn that into `C:\Program Files (x86)\...`. With conversion disabled globally, Python received the raw `/c/Program Files...` and interpreted it as `C:\c\Program Files...`.
 
 ```text
 az      needs path conversion OFF   (Azure IDs start with "/")
@@ -147,18 +134,14 @@ Role                        Scope
 Virtual Machine User Login  /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/SEIR-ARC-RG/providers/Microsoft.HybridCompute/machines/seir-crosscloud-01
 ```
 
-Gates 6 and 7 (`az role assignment create`, `delete --ids`, `list --scope`) all
-ran successfully with the `az()` wrapper in place.
+Gates 6 and 7 (`az role assignment create`, `delete --ids`, `list --scope`) all ran successfully with the `az()` wrapper in place.
 
 ---
 
 ## **Residual Notes**
 
-- To make the fix permanent, add the `az()` function line to `~/.bashrc`.
-  Do **not** put `export MSYS_NO_PATHCONV=1` there.
-- PowerShell and Git Bash users are affected differently: PowerShell does no
-  path conversion; Git Bash uses the same MSYS2 runtime and behaves like this
-  report.
+- To make the fix permanent, add the `az()` function line to `~/.bashrc`. Do **not** put `export MSYS_NO_PATHCONV=1` there.
+- PowerShell and Git Bash users are affected differently: PowerShell does no path conversion; Git Bash uses the same MSYS2 runtime and behaves like this report.
 
 ---
 
