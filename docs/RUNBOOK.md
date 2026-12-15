@@ -443,7 +443,7 @@ Delete `../balerica-evidence-backup` once the checks pass. It holds the unmasked
 
 **The repository is public, so mask before you commit.** Anything pushed can be seen and copied at once, and removing it in a later commit leaves it in the history. Run the checks above before every push. GitHub secret scanning and push protection are on, but they look for keys and tokens, not names, emails, or account IDs.
 
-**Keep the rules in step.** The masking rules are written in three places: this section, the README (section 3 design rules and section 5.3), and `CLAUDE.md` (Evidence). Change all three together. After you add or edit a text record in `evidence/`, run the checks above again, and update the README's "Text records" paragraph if the result changes.
+**Keep the rules in step.** The masking rules are written in three places: this section, the README (section 3 design rules), and `CLAUDE.md` (Evidence). Change all three together. After you add or edit a text record in `evidence/`, run the checks above again, and update the README's design rules if the rules change.
 
 **What needs the lab running.** Teardown removes the directory, the instances, and the network, so capture these first:
 
