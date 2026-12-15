@@ -35,7 +35,7 @@ python -m pip install azure-identity azure-mgmt-resource azure-mgmt-resource-sub
 
 ## **Run**
 
-From the repository root (`azure/lab1`):
+From the repository root (`lab-1`):
 
 ```powershell
 python python/azure_connectivity_test.py

@@ -1,6 +1,6 @@
 # **Scripts**
 
-Run these from `pwsh` at the repository root (`azure/lab1`).
+Run these from `pwsh` at the repository root (`lab-1`).
 
 ```powershell
 pwsh

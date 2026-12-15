@@ -18,18 +18,20 @@ There are two parts:
 
 Chewbacca does **not** receive Global Administrator directly. The group holds the role. Chewbacca inherits it through membership.
 
+**Recruiters, hiring managers, and business leaders:** start with [**RECRUITER.md**](RECRUITER.md).
+
 ---
 
 ## **Labs in This Repository**
 
 Each lab is on its own branch, with its own README. The branches do not share history, so do not merge them. This page is for `lab-1`.
 
-| **Branch** | **Lab** |
-| :--------- | :------ |
-| [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1) | PowerShell and Python connectivity to Azure, and Entra identity administration (this page) |
-| [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs) | Custom domains, Microsoft Graph, read-only MCP servers for Azure, AWS and Google Cloud, and Claude Code on Microsoft Foundry |
-| [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab) | A Windows server in Google Cloud, connected with Azure Arc, with sign-in controlled by Entra ID and Azure RBAC |
-| [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab) | AWS access granted and revoked from Entra ID, using SAML, SCIM and IAM Identity Center |
+| **Branch**                                                                                                                         | **Lab**                                                                                                                      |
+|:-----------------------------------------------------------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------------------------------------------|
+| [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1)                                                       | PowerShell and Python connectivity to Azure, and Entra identity administration (this page)                                   |
+| [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs)                                                 | Custom domains, Microsoft Graph, read-only MCP servers for Azure, AWS and Google Cloud, and Claude Code on Microsoft Foundry |
+| [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab) | A Windows server in Google Cloud, connected with Azure Arc, with sign-in controlled by Entra ID and Azure RBAC               |
+| [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab) | AWS access granted and revoked from Entra ID, using SAML, SCIM and IAM Identity Center                                       |
 
 To download one lab:
 
@@ -49,7 +51,8 @@ git clone --single-branch -b <branch> https://github.com/tiqsclass6/class-7-5-az
 6. [**Success Criteria**](#success-criteria)
 7. [**Redaction**](#redaction)
 8. [**Teardown**](#teardown)
-9. [**Author**](#author)
+9. [**References**](#references)
+10. [**Author**](#author)
 
 ---
 
@@ -78,7 +81,7 @@ Signing in to ARM (`Connect-AzAccount` or the Python SDK) does not automatically
 ## **Project Structure**
 
 ```text
-azure/lab1/
+lab-1/
 ├── docs/
 │   ├── 01-connectivity-lab.md        Gate 1 source: Azure PowerShell connectivity
 │   ├── 02-identity-lab.md            Gate 2 source: Chewbacca / GCP_Admins
@@ -112,6 +115,7 @@ azure/lab1/
 ├── DISCUSSION.md                     Identity-lab discussion answers
 ├── INSTRUCTIONS.md                   Converted student packet (Part A)
 ├── README.md                         This file
+├── RECRUITER.md                      Project guide for executives, engineers, and recruiters
 └── RUNBOOK.md                        Execute, verify, troubleshoot, tear down
 
 ```
@@ -245,6 +249,40 @@ Details: [**docs/REDACTION.md**](docs/REDACTION.md).
 ```
 
 Cleanup prompts once per object. An earlier 08-22-2026 run confirmed removal of the role assignment, group, and user. After this final create-path verification, run cleanup again so `GCP_Admins` does not keep Global Administrator.
+
+---
+
+## **References**
+
+### **PowerShell and Azure documentation**
+
+- [**Install PowerShell 7 on Windows**](https://learn.microsoft.com/en-us/powershell/scripting/install/install-powershell-on-windows)
+- [**Migrating from Windows PowerShell 5.1 to PowerShell 7**](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/migrating-from-windows-powershell-51-to-powershell-7)
+- [**How to install Azure PowerShell**](https://learn.microsoft.com/en-us/powershell/azure/install-azure-powershell)
+- [**Azure PowerShell: `Connect-AzAccount`**](https://learn.microsoft.com/en-us/powershell/module/az.accounts/connect-azaccount)
+- [**Azure PowerShell: `Get-AzResourceGroup`**](https://learn.microsoft.com/en-us/powershell/module/az.resources/get-azresourcegroup)
+
+### **Microsoft Entra and Microsoft Graph documentation**
+
+- [**Install the Microsoft Graph PowerShell SDK**](https://learn.microsoft.com/en-us/powershell/microsoftgraph/installation)
+- [**Microsoft Graph PowerShell authentication commands**](https://learn.microsoft.com/en-us/powershell/microsoftgraph/authentication-commands)
+- [**Microsoft Graph permissions reference**](https://learn.microsoft.com/en-us/graph/permissions-reference)
+- [**Microsoft Graph: create a directory role assignment**](https://learn.microsoft.com/en-us/graph/api/rbacapplication-post-roleassignments)
+- [**Use Microsoft Entra groups to manage role assignments**](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/groups-concept)
+- [**Microsoft Entra built-in roles, including Global Administrator**](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference)
+
+### **Azure SDK for Python documentation**
+
+- [**Azure Identity client library for Python**](https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme)
+- [**Azure SDK for Python: resource management library**](https://learn.microsoft.com/en-us/python/api/overview/azure/mgmt-resource-readme)
+
+### **Repositories and course material**
+
+- [**This repository: `class-7-5-azure-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs)
+- [**Azure SDK for Python repository**](https://github.com/Azure/azure-sdk-for-python)
+- [**Microsoft Graph PowerShell SDK repository**](https://github.com/microsoftgraph/msgraph-sdk-powershell)
+- [**Part A: student packet**](INSTRUCTIONS.md)
+- [**Part B: identity lab instructions**](docs/02-identity-lab.md)
 
 ---
 
