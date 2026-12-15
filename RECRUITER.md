@@ -1,6 +1,6 @@
 # **Cross-Cloud Server Sign-In: Google Cloud Server, Microsoft Identity**
 
-### **A project guide for recruiters, engineers, and business leaders**
+## **A project guide for recruiters, engineers, and business leaders**
 
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Compute%20Engine-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
 ![Azure Arc](https://img.shields.io/badge/Azure%20Arc-Connected%20Server-0078D4?style=for-the-badge)

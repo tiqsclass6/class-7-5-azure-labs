@@ -2,6 +2,8 @@
 
 ## **GCP + Azure Arc + Microsoft Entra ID + Azure RBAC**
 
+![SEIR-1 Cross-Cloud IAM Lab overview: identity, device, and RDP planes, the seven gates, and verified access results](docs/assets/banner.png)
+
 ![Google Cloud: Compute Engine VM](https://img.shields.io/badge/Google%20Cloud-Compute%20Engine%20VM-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
 ![Azure Arc: Connected Server](https://img.shields.io/badge/Azure%20Arc-Connected%20Server-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D&logoColor=white)
 ![Microsoft Entra ID: Device and User Identity](https://img.shields.io/badge/Microsoft%20Entra%20ID-Device%20and%20User%20Identity-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D&logoColor=white)
@@ -39,35 +41,7 @@ RBAC  = PERMISSION   Virtual Machine User Login decides who may sign in
 
 ## **Final Architecture**
 
-```text
-                         MICROSOFT ENTRA ID
-                                |
-                    +-----------+-----------+
-                    |                       |
-                    v                       v
-               User Identity          Device Identity
-          tiqs-devsecops@tiqs.net    seir-crosscloud-01
-                    |                       |
-                    v                       |
-             SEIR_ARC_Users                 |
-                    |                       |
-                    v                       |
-       Azure RBAC (role REMOVED, Gate 7)    |
-                    |                       |
-                    +-----------+-----------+
-                                |
-                                v
-                     AZURE ARC  (SEIR-ARC-RG, eastus)
-                                |
-                                v
-                       AADLoginForWindows
-                                |
-                                v
-                      Windows Server 2025
-                                |
-                                v
-                 GOOGLE CLOUD (class-6-5-tiqs, us-central1-a)
-```
+![Animated flow: an RDP sign-in moves from the workstation through the GCP firewall to the VM, Entra ID authenticates the user, Azure Arc manages the server, and Azure RBAC decides whether Windows allows or denies the session](docs/assets/cross-cloud-iam-flow.gif)
 
 ---
 
@@ -380,6 +354,15 @@ cross-cloud-iam-azure-to-gcp-lab/
 ├── deliverables/
 │   ├── discussion.md                            session log, restart checklist, open items
 │   └── instructor-feedback.md                   12 doc/script issues found, with suggested fixes
+├── docs/
+│   ├── assets/
+│   │   ├── banner.png                           lab banner image
+│   │   ├── cross-cloud-iam-flow.gif             animated sign-in flow (shown in Final Architecture)
+│   │   ├── cross-cloud-iam-flow.png             still version
+│   │   └── cross-cloud-iam-flow.svg             scalable, animated version
+│   ├── powershell_homework.md                   PowerShell troubleshooting methods
+│   ├── What Is Azure Arc.md                     background reading
+│   └── RUNBOOK.md                               operating procedures: status, resume, verify, demo, pause, publish, remove
 ├── evidence/                                    screenshots
 │   ├── gate01/
 │   ├── gate02/
@@ -433,11 +416,10 @@ cross-cloud-iam-azure-to-gcp-lab/
 │       ├── connect_arc.ps1                      run in the VM: installs the Arc agent and connects
 │       └── preflight.sh                         read-only checks before apply
 ├── .gitattributes                               LF line endings for shell scripts
+├── .gitattributes                               LF line endings for shell scripts
 ├── .gitignore                                   files kept out of the repository
-├── powershell_homework.md                       PowerShell troubleshooting reference
 ├── README.md                                    this deliverable
-├── RECRUITER.md                                 project guide for executives, engineers, and recruiters
-└── What Is Azure Arc.md                         background reading
+└── RECRUITER.md                                 project guide for executives, engineers, and recruiters
 ```
 
 Run the verifiers from the lab root:
@@ -464,7 +446,7 @@ The verifier scripts were corrected to run on Windows and against the current Az
 
 **As of 2026-12-13, the lab is paused until grading is done.** The GCP VM is **stopped** (not deleted) and protected from deletion, so only its 50 GB disk is billed. Its ephemeral external IP was released. Azure Arc shows the server as `Disconnected` while the VM is stopped, which is expected.
 
-Terraform now manages the lab, so start, change, and remove it through [**`terraform/`**](terraform/README.md). Before any live re-verification, follow the restart checklist in
+Terraform now manages the lab, so start, change, and remove it through [**`terraform/`**](terraform/README.md). Day-to-day procedures are in the [**runbook**](docs/RUNBOOK.md). Before any live re-verification, follow the restart checklist in
 [**`deliverables/discussion.md`**](deliverables/discussion.md#restart-checklist).
 
 ---

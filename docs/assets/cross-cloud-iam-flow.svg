@@ -1,0 +1,671 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1672" height="941" viewBox="0 0 1672 941" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-labelledby="diagram-title diagram-description">
+<title id="diagram-title">CROSS-CLOUD IAM LAB — HOW A SIGN-IN FLOWS</title>
+<desc id="diagram-description">An 18-second diagram of the five sign-in stages, read from left to right. It shows the workstation connecting to a Windows VM on Google Cloud, Microsoft Entra ID sign-in and device join, Azure Arc management, the Azure RBAC role check, and the Windows allow or deny decision. The seven lab gates and all four verified access lifecycle results remain visible throughout.</desc>
+<style type="text/css">
+
+.motion { opacity: 0; }
+.moving-dot {
+  fill: #f5fdff;
+  stroke: var(--dot-color);
+  stroke-width: 1.65;
+  filter: drop-shadow(0 0 3.3px var(--dot-color));
+  offset-rotate: 0deg;
+  transform-box: view-box;
+  offset-anchor: 0px 0px;
+}
+.emphasis {
+  animation-duration: 18s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes heartbeat {
+  0% { offset-distance: 0%; opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  98%, 100% { offset-distance: 100%; opacity: 0; }
+}
+@supports not (offset-path: url(#route-rdp-workstation)) {
+  .moving-dot { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion { animation: none !important; display: none; }
+}
+@keyframes travel-rdp-workstation-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  1.111111% { offset-distance: 0%; opacity: 0; }
+  2.291111% { opacity: 1; }
+  6.224444% { opacity: 1; }
+  7.666667% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-rdp-workstation-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  5.111111% { offset-distance: 0%; opacity: 0; }
+  6.271111% { opacity: 1; }
+  10.137778% { opacity: 1; }
+  11.555556% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-rdp-firewall-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  7.222222% { offset-distance: 0%; opacity: 0; }
+  8.422222% { opacity: 1; }
+  12.422222% { opacity: 1; }
+  13.888889% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-rdp-firewall-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  11.277778% { offset-distance: 0%; opacity: 0; }
+  12.467778% { opacity: 1; }
+  16.434444% { opacity: 1; }
+  17.888889% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-signin-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  17.555556% { offset-distance: 0%; opacity: 0; }
+  18.777778% { opacity: 1; }
+  27.277778% { opacity: 1; }
+  28.833333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-signin-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  22.333333% { offset-distance: 0%; opacity: 0; }
+  23.555556% { opacity: 1; }
+  31.944444% { opacity: 1; }
+  33.500000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-device-join-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  34.166667% { offset-distance: 0%; opacity: 0; }
+  35.388889% { opacity: 1; }
+  42.388889% { opacity: 1; }
+  43.944444% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-device-join-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  39.000000% { offset-distance: 0%; opacity: 0; }
+  40.222222% { opacity: 1; }
+  47.500000% { opacity: 1; }
+  49.055556% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-membership-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  49.500000% { offset-distance: 0%; opacity: 0; }
+  50.690000% { opacity: 1; }
+  54.656667% { opacity: 1; }
+  56.111111% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-role-assignment-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  52.666667% { offset-distance: 0%; opacity: 0; }
+  53.888889% { opacity: 1; }
+  64.722222% { opacity: 1; }
+  66.277778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-role-assignment-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  55.722222% { offset-distance: 0%; opacity: 0; }
+  56.944444% { opacity: 1; }
+  67.777778% { opacity: 1; }
+  69.333333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-scope-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  63.833333% { offset-distance: 0%; opacity: 0; }
+  64.933333% { opacity: 1; }
+  68.600000% { opacity: 1; }
+  69.944444% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-role-check-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  68.055556% { offset-distance: 0%; opacity: 0; }
+  69.277778% { opacity: 1; }
+  74.388889% { opacity: 1; }
+  75.944444% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-role-check-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  72.277778% { offset-distance: 0%; opacity: 0; }
+  73.500000% { opacity: 1; }
+  78.888889% { opacity: 1; }
+  80.444444% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-role-check-3 {
+  0% { offset-distance: 0%; opacity: 0; }
+  79.555556% { offset-distance: 0%; opacity: 0; }
+  80.777778% { opacity: 1; }
+  86.277778% { opacity: 1; }
+  87.833333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-decision-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  70.222222% { offset-distance: 0%; opacity: 0; }
+  71.444444% { opacity: 1; }
+  75.725556% { opacity: 1; }
+  77.277778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-decision-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  77.888889% { offset-distance: 0%; opacity: 0; }
+  79.108889% { opacity: 1; }
+  83.175556% { opacity: 1; }
+  84.666667% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-decision-3 {
+  0% { offset-distance: 0%; opacity: 0; }
+  83.500000% { offset-distance: 0%; opacity: 0; }
+  84.722222% { opacity: 1; }
+  89.222222% { opacity: 1; }
+  90.777778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes gate-1 {
+  0% { opacity: 0; }
+  1.944444% { opacity: 0; }
+  3.833333% { opacity: 0.94; }
+  7.666667% { opacity: 0.94; }
+  10.944444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes gate-2 {
+  0% { opacity: 0; }
+  14.833333% { opacity: 0; }
+  16.722222% { opacity: 0.94; }
+  20.555556% { opacity: 0.94; }
+  23.833333% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes gate-3 {
+  0% { opacity: 0; }
+  27.722222% { opacity: 0; }
+  29.611111% { opacity: 0.94; }
+  33.444444% { opacity: 0.94; }
+  36.722222% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes gate-4 {
+  0% { opacity: 0; }
+  40.611111% { opacity: 0; }
+  42.500000% { opacity: 0.94; }
+  46.333333% { opacity: 0.94; }
+  49.611111% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes gate-5 {
+  0% { opacity: 0; }
+  53.500000% { opacity: 0; }
+  55.388889% { opacity: 0.94; }
+  59.222222% { opacity: 0.94; }
+  62.500000% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes gate-6 {
+  0% { opacity: 0; }
+  66.388889% { opacity: 0; }
+  68.277778% { opacity: 0.94; }
+  72.111111% { opacity: 0.94; }
+  75.388889% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes gate-7 {
+  0% { opacity: 0; }
+  79.277778% { opacity: 0; }
+  81.166667% { opacity: 0.94; }
+  85.000000% { opacity: 0.94; }
+  88.277778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes step-1 {
+  0% { opacity: 0; }
+  0.500000% { opacity: 0; }
+  2.944444% { opacity: 0.88; }
+  15.222222% { opacity: 0.88; }
+  18.055556% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes step-2 {
+  0% { opacity: 0; }
+  17.500000% { opacity: 0; }
+  20.111111% { opacity: 0.88; }
+  30.444444% { opacity: 0.88; }
+  33.555556% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes step-3 {
+  0% { opacity: 0; }
+  33.500000% { opacity: 0; }
+  36.166667% { opacity: 0.88; }
+  46.000000% { opacity: 0.88; }
+  49.277778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes step-4 {
+  0% { opacity: 0; }
+  49.000000% { opacity: 0; }
+  51.666667% { opacity: 0.88; }
+  65.500000% { opacity: 0.88; }
+  69.277778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes step-5 {
+  0% { opacity: 0; }
+  68.666667% { opacity: 0; }
+  71.500000% { opacity: 0.88; }
+  89.444444% { opacity: 0.88; }
+  96.722222% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes allowed-history {
+  0% { opacity: 0; }
+  72.777778% { opacity: 0; }
+  75.166667% { opacity: 0.68; }
+  78.944444% { opacity: 0.68; }
+  82.444444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes denied-final {
+  0% { opacity: 0; }
+  83.333333% { opacity: 0; }
+  86.000000% { opacity: 0.78; }
+  94.444444% { opacity: 0.78; }
+  98.944444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes travel-lifecycle-in-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  71.833333% { offset-distance: 0%; opacity: 0; }
+  72.673333% { opacity: 1; }
+  75.473333% { opacity: 1; }
+  76.500000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-lifecycle-out-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  77.000000% { offset-distance: 0%; opacity: 0; }
+  77.820000% { opacity: 1; }
+  80.553333% { opacity: 1; }
+  81.555556% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-lifecycle-back-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  81.333333% { offset-distance: 0%; opacity: 0; }
+  82.113333% { opacity: 1; }
+  84.713333% { opacity: 1; }
+  85.666667% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-lifecycle-revoked-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  86.500000% { offset-distance: 0%; opacity: 0; }
+  87.530000% { opacity: 1; }
+  90.963333% { opacity: 1; }
+  92.222222% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+</style>
+<defs>
+<linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop stop-color="#070C18"/><stop offset="1" stop-color="#0E1830"/>
+</linearGradient><radialGradient id="wash-indigo"><stop stop-color="#A78BFA" stop-opacity="0.15"/><stop offset="1" stop-color="#A78BFA" stop-opacity="0"/></radialGradient><radialGradient id="wash-ocean"><stop stop-color="#60A5FA" stop-opacity="0.11"/><stop offset="1" stop-color="#60A5FA" stop-opacity="0"/></radialGradient><radialGradient id="wash-cyan"><stop stop-color="#22D3EE" stop-opacity="0.1"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient><radialGradient id="wash-amber"><stop stop-color="#FBBF24" stop-opacity="0.075"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></radialGradient><filter id="line-glow" x="-180%" y="-180%" width="460%" height="460%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.55" result="soft"/>
+      <feComponentTransfer in="soft" result="dim"><feFuncA type="linear" slope="0.92"/></feComponentTransfer>
+      <feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter><filter id="route-glow" filterUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.55" result="soft"/>
+      <feComponentTransfer in="soft" result="dim"><feFuncA type="linear" slope="0.92"/></feComponentTransfer>
+      <feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter><filter id="card-glow" x="-20%" y="-50%" width="140%" height="200%">
+<feGaussianBlur in="SourceGraphic" stdDeviation="5.4" result="bloom"/>
+<feComponentTransfer in="bloom" result="dim"><feFuncA type="linear" slope=".64"/></feComponentTransfer>
+<feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><marker id="tip-cyan" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#22D3EE"/></marker><marker id="tip-violet" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#A78BFA"/></marker><marker id="tip-green" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#34D399"/></marker><marker id="tip-amber" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#FBBF24"/></marker><marker id="tip-allow" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#4ADE80"/></marker><marker id="tip-deny" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#F87171"/></marker></defs>
+<rect width="1672" height="941" fill="url(#background)"/>
+<rect x="-24" y="48" width="690" height="575" fill="url(#wash-indigo)"/>
+<rect x="848" y="-40" width="815" height="675" fill="url(#wash-ocean)"/>
+<rect x="257" y="230" width="956" height="638" fill="url(#wash-cyan)"/>
+<rect x="1076" y="223" width="612" height="544" fill="url(#wash-amber)"/>
+<polygon points="1200,144 1672,467 1441,567 938,240" fill="#60A5FA" opacity="0.033"/>
+<polygon points="940,336 1429,164 1668,471 1163,839 703,592" fill="#22D3EE" opacity="0.023"/>
+<polygon points="1295,233 1672,467 1463,607 1210,466" fill="#B2D7FF" opacity="0.047"/>
+<polygon points="462,751 698,569 1121,778 842,938" fill="#A78BFA" opacity="0.025"/>
+<path d="M28 97H1644" stroke="#35405E" stroke-opacity=".68"/>
+<rect x="270" y="112" width="660" height="178" rx="12" fill="#101827" stroke="#A78BFA" stroke-opacity="0.41" stroke-width="1.5"/>
+<rect x="960" y="112" width="684" height="178" rx="12" fill="#101827" stroke="#60A5FA" stroke-opacity="0.41" stroke-width="1.5"/>
+<rect x="288" y="158" width="190" height="118" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.57" stroke-width="1.5"/>
+<rect x="512" y="158" width="190" height="118" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.57" stroke-width="1.5"/>
+<rect x="736" y="158" width="176" height="118" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.57" stroke-width="1.5"/>
+<rect x="978" y="158" width="308" height="118" rx="12" fill="#111B30" stroke="#34D399" stroke-opacity="0.57" stroke-width="1.5"/>
+<rect x="1326" y="158" width="300" height="118" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.57" stroke-width="1.5"/>
+<rect x="30" y="430" width="200" height="120" rx="12" fill="#111B30" stroke="#22D3EE" stroke-opacity="0.68" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect x="30" y="560" width="200" height="60" rx="10" fill="#10192C" stroke="#60A5FA" stroke-opacity="0.29" stroke-width="1.5"/>
+<rect x="270" y="372" width="840" height="239" rx="12" fill="#101827" stroke="#22D3EE" stroke-opacity="0.41" stroke-width="1.5"/>
+<rect x="288" y="412" width="180" height="150" rx="12" fill="#111B30" stroke="#22D3EE" stroke-opacity="0.65" stroke-width="1.5"/>
+<rect x="540" y="405" width="552" height="191" rx="12" fill="#111B30" stroke="#81D9FF" stroke-opacity="0.76" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect x="1160" y="372" width="484" height="239" rx="12" fill="#101827" stroke="#FBBF24" stroke-opacity="0.41" stroke-width="1.5"/>
+<rect x="1178" y="408" width="448" height="90" rx="12" fill="#172B2B" stroke="#4ADE80" stroke-opacity="0.89" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect id="allow-history-card" class="motion emphasis" x="1179" y="409" width="446" height="88" rx="11" fill="#4ADE80" fill-opacity=".105" stroke="#4ADE80" stroke-width="2" filter="url(#card-glow)" style="animation-name:allowed-history" aria-hidden="true"/>
+<rect x="1178" y="510" width="448" height="90" rx="12" fill="#2B202B" stroke="#F87171" stroke-opacity="0.87" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect id="deny-final-card" class="motion emphasis" x="1179" y="511" width="446" height="88" rx="11" fill="#F87171" fill-opacity=".105" stroke="#F87171" stroke-width="2" filter="url(#card-glow)" style="animation-name:denied-final" aria-hidden="true"/>
+<rect x="30" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#22D3EE" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect id="stage-1" class="motion emphasis" x="31" y="629" width="202" height="112" rx="11" fill="#22D3EE" fill-opacity=".105" stroke="#22D3EE" stroke-width="2" filter="url(#card-glow)" style="animation-name:step-1" aria-hidden="true"/>
+<rect x="246" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect id="stage-2" class="motion emphasis" x="247" y="629" width="202" height="112" rx="11" fill="#A78BFA" fill-opacity=".105" stroke="#A78BFA" stroke-width="2" filter="url(#card-glow)" style="animation-name:step-2" aria-hidden="true"/>
+<rect x="462" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect id="stage-3" class="motion emphasis" x="463" y="629" width="202" height="112" rx="11" fill="#A78BFA" fill-opacity=".105" stroke="#A78BFA" stroke-width="2" filter="url(#card-glow)" style="animation-name:step-3" aria-hidden="true"/>
+<rect x="678" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect id="stage-4" class="motion emphasis" x="679" y="629" width="202" height="112" rx="11" fill="#FBBF24" fill-opacity=".105" stroke="#FBBF24" stroke-width="2" filter="url(#card-glow)" style="animation-name:step-4" aria-hidden="true"/>
+<rect x="894" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect id="stage-5" class="motion emphasis" x="895" y="629" width="202" height="112" rx="11" fill="#FBBF24" fill-opacity=".105" stroke="#FBBF24" stroke-width="2" filter="url(#card-glow)" style="animation-name:step-5" aria-hidden="true"/>
+<rect x="30" y="754" width="1068" height="140" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.25" stroke-width="1.5"/>
+<rect x="1122" y="628" width="522" height="266" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.25" stroke-width="1.5"/>
+<rect x="30" y="904" width="1614" height="32" rx="8" fill="#0E192D" stroke="#60A5FA" stroke-opacity="0.3" stroke-width="1.5"/>
+<path id="route-rdp-workstation" d="M230 490H288" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-cyan)"/>
+<circle id="dot-rdp-workstation-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #22D3EE; offset-path: url(#route-rdp-workstation); animation: travel-rdp-workstation-1 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-rdp-workstation-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #22D3EE; offset-path: url(#route-rdp-workstation); animation: travel-rdp-workstation-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="242" cy="490" r="2.65" fill="#22D3EE" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="242" cy="490" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="278" cy="490" r="2.65" fill="#22D3EE" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="278" cy="490" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-rdp-firewall" d="M468 490H540" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-cyan)"/>
+<circle id="dot-rdp-firewall-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #22D3EE; offset-path: url(#route-rdp-firewall); animation: travel-rdp-firewall-1 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-rdp-firewall-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #22D3EE; offset-path: url(#route-rdp-firewall); animation: travel-rdp-firewall-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="484" cy="490" r="2.65" fill="#22D3EE" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="484" cy="490" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="528" cy="490" r="2.65" fill="#22D3EE" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="528" cy="490" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-signin" d="M130 430V216H288" fill="none" stroke="#A78BFA" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-violet)"/>
+<circle id="dot-signin-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-signin); animation: travel-signin-1 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-signin-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-signin); animation: travel-signin-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="130" cy="400" r="2.65" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="130" cy="400" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="130" cy="276" r="2.65" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="130" cy="276" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="257" cy="216" r="2.65" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="257" cy="216" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-device-join" d="M824 276V405" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-violet)" stroke-dasharray="6 6"/>
+<circle id="dot-device-join-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-device-join); animation: travel-device-join-1 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-device-join-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-device-join); animation: travel-device-join-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="824" cy="295" r="2.65" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="824" cy="295" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="824" cy="353" r="2.65" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="824" cy="353" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="824" cy="382" r="2.65" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="824" cy="382" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-membership" d="M478 216H512" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle id="dot-membership-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-membership); animation: travel-membership-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="482" cy="216" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="482" cy="216" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-role-assignment" d="M607 158V144H1473V158" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle id="dot-role-assignment-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-role-assignment); animation: travel-role-assignment-1 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-role-assignment-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-role-assignment); animation: travel-role-assignment-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="667" cy="144" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="667" cy="144" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="816" cy="144" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="816" cy="144" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="964" cy="144" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="964" cy="144" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1114" cy="144" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1114" cy="144" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1263" cy="144" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1263" cy="144" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1412" cy="144" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1412" cy="144" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-scope" d="M1286 216H1326" fill="none" stroke="#FBBF24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" stroke-dasharray="6 6"/>
+<circle id="dot-scope-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-scope); animation: travel-scope-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="1305" cy="216" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1305" cy="216" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-arc" d="M1000 405V330H1134V276" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-green)"/>
+<circle id="dot-arc-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #34D399; offset-path: url(#route-arc); animation: heartbeat 3s linear 0s infinite" aria-hidden="true"/>
+<circle id="dot-arc-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #34D399; offset-path: url(#route-arc); animation: heartbeat 3s linear -1.5s infinite" aria-hidden="true"/>
+<circle cx="1000" cy="377" r="2.65" fill="#34D399" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1000" cy="377" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1035" cy="330" r="2.65" fill="#34D399" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1035" cy="330" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1104" cy="330" r="2.65" fill="#34D399" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1104" cy="330" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1134" cy="298" r="2.65" fill="#34D399" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1134" cy="298" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-role-check" d="M1473 276V372" fill="none" stroke="#FBBF24" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle id="dot-role-check-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-role-check); animation: travel-role-check-1 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-role-check-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-role-check); animation: travel-role-check-2 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-role-check-3" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-role-check); animation: travel-role-check-3 18s linear infinite" aria-hidden="true"/>
+<circle cx="1473" cy="297" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1473" cy="297" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1473" cy="357" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1473" cy="357" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<path id="route-decision" d="M1092 500H1160" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle id="dot-decision-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-decision); animation: travel-decision-1 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-decision-2" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-decision); animation: travel-decision-2 18s linear infinite" aria-hidden="true"/>
+<circle id="dot-decision-3" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-decision); animation: travel-decision-3 18s linear infinite" aria-hidden="true"/>
+<circle cx="1103" cy="500" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1103" cy="500" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="1148" cy="500" r="2.65" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1148" cy="500" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<circle cx="258" cy="490" r="12" fill="#22D3EE" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t000" x="255.20" y="495.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">1</text>
+<circle cx="130" cy="330" r="12" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t001" x="125.91" y="335.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">2</text>
+<circle cx="824" cy="330" r="12" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t002" x="819.80" y="335.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">3</text>
+<circle cx="495" cy="216" r="12" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t003" x="490.60" y="221.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">4</text>
+<circle cx="1126" cy="500" r="12" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t004" x="1121.96" y="505.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">5</text>
+<text id="t005" x="642.46" y="138.16" xml:space="preserve" font-size="12" font-weight="700" fill="#FBBF24">group membership → role assignment</text>
+<text id="t006" x="1288.07" y="211.16" xml:space="preserve" font-size="12" font-weight="700" fill="#FBBF24">scope</text>
+<text id="t007" x="148.00" y="332.09" xml:space="preserve" font-size="13" font-weight="700" fill="#A78BFA">sign in</text>
+<text id="t008" x="148.00" y="349.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">token issued</text>
+<text id="t009" x="841.00" y="329.09" xml:space="preserve" font-size="13" font-weight="700" fill="#A78BFA">Entra join</text>
+<text id="t010" x="841.00" y="345.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">via AADLoginForWindows</text>
+<text id="t011" x="1146.00" y="307.09" xml:space="preserve" font-size="13" font-weight="700" fill="#34D399">Outbound HTTPS · TCP 443</text>
+<text id="t012" x="1146.00" y="324.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">Arc heartbeat, always on</text>
+<text id="t013" x="1488.00" y="312.09" xml:space="preserve" font-size="13" font-weight="700" fill="#FBBF24">role checked</text>
+<text id="t014" x="1488.00" y="330.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">at every sign-in</text>
+<rect x="28" y="24" width="52" height="52" rx="13" fill="#102037" stroke="#22D3EE" stroke-opacity="0.85" stroke-width="1.5"/>
+<g transform="translate(42 38) scale(1.0)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" filter="url(#line-glow)"><path d="M12 2.5 20 6v5.4c0 4.8-3.5 8.4-8 10.1-4.5-1.7-8-5.3-8-10.1V6zM8.8 12l2 2 4.5-4.6"/></g>
+<text id="t015" x="94.00" y="62.25" xml:space="preserve" font-size="25" font-weight="700" fill="#E6EDF7">SEIR-1</text>
+<path d="M198 28V79" stroke="#455477" stroke-opacity=".68" stroke-width="1.3"/>
+<text id="t016" x="218.00" y="51.76" xml:space="preserve" font-size="32" font-weight="700" fill="#E6EDF7">CROSS-CLOUD IAM LAB — HOW A SIGN-IN FLOWS</text>
+<text id="t017" x="218.00" y="78.42" xml:space="preserve" font-size="15.5" font-weight="400" fill="#92DBF5">Google Cloud runs the server · Azure Arc bridges it · Entra ID proves who you are · Azure RBAC decides who gets in</text>
+<rect x="1414" y="30" width="230" height="45" rx="22.5" fill="#102A20" stroke="#4ADE80" stroke-opacity="0.92" stroke-width="1.5" filter="url(#card-glow)"/>
+<circle cx="1440" cy="52" r="10.5" fill="#4ADE80" stroke="none" stroke-width="1"/>
+<g transform="translate(1432 44) scale(0.6666666666666666)" fill="none" stroke="#173927" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.4 4.2 4 8.8-9.1"/></g>
+<text id="t018" x="1458.00" y="57.45" xml:space="preserve" font-size="15" font-weight="700" fill="#A5F3BB">7 OF 7 GATES PASSED</text>
+<text id="t019" x="288.00" y="134.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#A78BFA">MICROSOFT ENTRA ID · IDENTITY</text>
+<text id="t020" x="978.00" y="134.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#60A5FA">AZURE · MANAGEMENT AND PERMISSION</text>
+<g transform="translate(301 170) scale(1.0)" fill="none" stroke="#A78BFA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M4 20v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2z"/></g>
+<text id="t021" x="336.00" y="186.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">TIQS-DevSecOps</text>
+<text id="t022" x="303.00" y="217.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">Entra member user</text>
+<text id="t023" x="303.00" y="236.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">enabled · same tenant</text>
+<g transform="translate(525 170) scale(1.0)" fill="none" stroke="#A78BFA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="3"/><path d="M2.5 19v-1.5a4.6 4.6 0 0 1 4.6-4.6h3.8a4.6 4.6 0 0 1 4.6 4.6V19zM16 4.7a3 3 0 0 1 0 5.7m2 2.7a4.5 4.5 0 0 1 3.5 4.4V19"/></g>
+<text id="t024" x="560.00" y="186.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">SEIR_ARC_Users</text>
+<text id="t025" x="527.00" y="217.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">Security group</text>
+<text id="t026" x="527.00" y="236.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">the user stays a member</text>
+<g transform="translate(749 170) scale(1.0)" fill="none" stroke="#A78BFA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8m-4-4v4"/></g>
+<text id="t027" x="784.00" y="186.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Entra device</text>
+<text id="t028" x="751.00" y="217.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">seir-crosscloud-01</text>
+<text id="t029" x="751.00" y="236.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">AzureAdJoined: YES</text>
+<rect x="991" y="174" width="9" height="15" rx="2" fill="#34D399" stroke="none" stroke-opacity="0.55" stroke-width="1.5"/>
+<rect x="1005" y="174" width="9" height="15" rx="2" fill="#229878" stroke="none" stroke-opacity="0.55" stroke-width="1.5"/>
+<path d="M999 181.5H1006" stroke="#34D399" stroke-width="2.1"/>
+<text id="t030" x="1028.00" y="186.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Azure Arc resource</text>
+<text id="t031" x="993.00" y="216.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">seir-crosscloud-01 · eastus</text>
+<text id="t032" x="993.00" y="235.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">Resource group SEIR-ARC-RG</text>
+<text id="t033" x="993.00" y="254.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">System-assigned managed identity</text>
+<g transform="translate(1336 170) scale(1.0416666666666667)" fill="none" stroke="#FBBF24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="4.5"/><path d="m11.4 12.4 7.1 7.1 2-2m-3.9.1 2-2"/></g>
+<text id="t034" x="1372.00" y="186.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Azure RBAC</text>
+<text id="t035" x="1338.00" y="216.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">Virtual Machine User Login</text>
+<text id="t036" x="1338.00" y="235.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">Scope: the Arc machine</text>
+<rect x="1338" y="241" width="152" height="24" rx="12" fill="#331F2D" stroke="#F87171" stroke-opacity="0.67" stroke-width="1.5"/>
+<text id="t037" x="1354.06" y="257.16" xml:space="preserve" font-size="12" font-weight="700" fill="#FFA7AB">REMOVED IN GATE 7</text>
+<g transform="translate(44 440) scale(1.2083333333333333)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M4 16 1.8 19.2h20.4L20 16m-10.5 3.2h5"/></g>
+<text id="t038" x="80.00" y="460.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Workstation</text>
+<text id="t039" x="46.00" y="488.62" xml:space="preserve" font-size="12.5" font-weight="400" fill="#94A3B8">mstsc · web-account sign-in</text>
+<text id="t040" x="46.00" y="508.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">connects by device name,</text>
+<text id="t041" x="46.00" y="525.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">not IP</text>
+<path d="M40 572H51" fill="none" stroke="#22D3EE" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)"/>
+<text id="t042" x="56.00" y="576.16" xml:space="preserve" font-size="12" font-weight="400" fill="#22D3EE">RDP data</text>
+<path d="M135 572H146" fill="none" stroke="#A78BFA" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)"/>
+<text id="t043" x="151.00" y="576.16" xml:space="preserve" font-size="12" font-weight="400" fill="#A78BFA">Sign-in</text>
+<path d="M40 587H43.5 M47.5 587H51" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" filter="url(#route-glow)"/>
+<text id="t044" x="56.00" y="591.16" xml:space="preserve" font-size="12" font-weight="400" fill="#34D399">Management</text>
+<path d="M135 587H146" fill="none" stroke="#FBBF24" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)"/>
+<text id="t045" x="151.00" y="591.16" xml:space="preserve" font-size="12" font-weight="400" fill="#FBBF24">Permission</text>
+<circle cx="45.5" cy="602" r="5.35" fill="#4ADE80"/><path d="m42.95 602 1.65 1.65 3.45-3.45" fill="none" stroke="#0D2519" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="t046" x="56.00" y="606.16" xml:space="preserve" font-size="12" font-weight="400" fill="#4ADE80">ALLOW</text>
+<path d="M135 602H146" fill="none" stroke="#F87171" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)"/>
+<text id="t047" x="151.00" y="606.16" xml:space="preserve" font-size="12" font-weight="400" fill="#F87171">DENY</text>
+<text id="t048" x="288.00" y="393.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#86DCFB">GOOGLE CLOUD · COMPUTE</text>
+<g transform="translate(301 423) scale(0.9583333333333334)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 6v5.4c0 4.8-3.5 8.4-8 10.1-4.5-1.7-8-5.3-8-10.1V6zM8.8 12l2 2 4.5-4.6"/></g>
+<text id="t049" x="330.00" y="439.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">GCP firewall</text>
+<text id="t050" x="301.00" y="473.09" xml:space="preserve" font-size="13" font-weight="700" fill="#22D3EE">seir-allow-rdp</text>
+<text id="t051" x="301.00" y="493.62" xml:space="preserve" font-size="12.5" font-weight="400" fill="#94A3B8">TCP 3389 from one /32</text>
+<text id="t052" x="301.00" y="514.62" xml:space="preserve" font-size="12.5" font-weight="400" fill="#94A3B8">default-allow-rdp: off</text>
+<rect x="560" y="418" width="14.569999999999999" height="14.569999999999999" rx="0" fill="#77CDEC" stroke="none" stroke-opacity="0.55" stroke-width="1.5"/>
+<rect x="560" y="434.12" width="14.569999999999999" height="14.569999999999999" rx="0" fill="#77CDEC" stroke="none" stroke-opacity="0.55" stroke-width="1.5"/>
+<rect x="576.12" y="418" width="14.569999999999999" height="14.569999999999999" rx="0" fill="#77CDEC" stroke="none" stroke-opacity="0.55" stroke-width="1.5"/>
+<rect x="576.12" y="434.12" width="14.569999999999999" height="14.569999999999999" rx="0" fill="#77CDEC" stroke="none" stroke-opacity="0.55" stroke-width="1.5"/>
+<text id="t053" x="603.00" y="437.25" xml:space="preserve" font-size="25" font-weight="700" fill="#E6EDF7">seir-crosscloud-01</text>
+<text id="t054" x="603.00" y="462.02" xml:space="preserve" font-size="14" font-weight="400" fill="#94A3B8">Windows Server 2025 · e2-standard-2 · us-central1-a</text>
+<rect x="560" y="478" width="134" height="31" rx="15.5" fill="#152F36" stroke="#34D399" stroke-opacity="0.68" stroke-width="1.5"/>
+<text id="t055" x="573.53" y="496.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#34D399">Arc agent · himds</text>
+<rect x="703" y="478" width="163" height="31" rx="15.5" fill="#252A46" stroke="#A78BFA" stroke-opacity="0.68" stroke-width="1.5"/>
+<text id="t056" x="715.23" y="496.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#A78BFA">AADLoginForWindows</text>
+<rect x="875" y="478" width="129" height="31" rx="15.5" fill="#252A46" stroke="#A78BFA" stroke-opacity="0.68" stroke-width="1.5"/>
+<text id="t057" x="887.15" y="496.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#A78BFA">Entra joined: YES</text>
+<text id="t058" x="560.00" y="539.02" xml:space="preserve" font-size="14" font-weight="700" fill="#FBBF24">Enforces the sign-in decision locally</text>
+<text id="t059" x="560.00" y="564.09" xml:space="preserve" font-size="13" font-weight="400" fill="#94A3B8">No GCP service account · deletion protection on</text>
+<text id="t060" x="1178.00" y="393.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#FBBF24">WINDOWS SIGN-IN DECISION</text>
+<text id="t061" x="1195.00" y="436.81" xml:space="preserve" font-size="17" font-weight="700" fill="#4ADE80">ALLOW</text>
+<text id="t062" x="1266.76" y="435.45" xml:space="preserve" font-size="13.5" font-weight="400" fill="#E6EDF7">— the group holds the role</text>
+<text id="t063" x="1195.00" y="463.09" xml:space="preserve" font-size="13" font-weight="400" fill="#E6EDF7">A session opens · event 4624 on the VM</text>
+<text id="t064" x="1195.00" y="483.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">Gates 5 and 6</text>
+<text id="t065" x="1195.00" y="538.81" xml:space="preserve" font-size="17" font-weight="700" fill="#F87171">DENY</text>
+<text id="t066" x="1252.99" y="537.45" xml:space="preserve" font-size="13.5" font-weight="400" fill="#E6EDF7">— no role (Gate 7, the final state)</text>
+<text id="t067" x="1195.00" y="566.09" xml:space="preserve" font-size="13" font-weight="400" fill="#E6EDF7">Entra still signs the user in; Windows refuses</text>
+<text id="t068" x="1195.00" y="586.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">No session · no event 4624</text>
+<circle cx="54" cy="652" r="12" fill="#22D3EE" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t069" x="51.20" y="657.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">1</text>
+<text id="t070" x="73.00" y="657.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Connect</text>
+<text id="t071" x="46.00" y="686.86" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">RDP to seir-crosscloud-01</text>
+<text id="t072" x="46.00" y="704.26" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">on TCP 3389, allowed only</text>
+<text id="t073" x="46.00" y="721.66" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">from one /32.</text>
+<circle cx="270" cy="652" r="12" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t074" x="265.91" y="657.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">2</text>
+<text id="t075" x="289.00" y="657.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Authenticate</text>
+<text id="t076" x="262.00" y="686.86" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">Entra ID verifies</text>
+<text id="t077" x="262.00" y="704.26" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">TIQS-DevSecOps and</text>
+<text id="t078" x="262.00" y="721.66" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">issues a sign-in token.</text>
+<circle cx="486" cy="652" r="12" fill="#A78BFA" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t079" x="481.80" y="657.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">3</text>
+<text id="t080" x="505.00" y="657.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Trust the device</text>
+<text id="t081" x="478.00" y="686.86" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">The VM is Entra joined by</text>
+<text id="t082" x="478.00" y="704.26" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">the AADLoginForWindows</text>
+<text id="t083" x="478.00" y="721.66" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">extension.</text>
+<circle cx="702" cy="652" r="12" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t084" x="697.60" y="657.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">4</text>
+<text id="t085" x="721.00" y="657.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Find permission</text>
+<text id="t086" x="694.00" y="686.86" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">SEIR_ARC_Users holds</text>
+<text id="t087" x="694.00" y="704.26" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">Virtual Machine User Login</text>
+<text id="t088" x="694.00" y="721.66" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">on the Arc machine.</text>
+<circle cx="918" cy="652" r="12" fill="#FBBF24" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<text id="t089" x="913.96" y="657.09" xml:space="preserve" font-size="13" font-weight="700" fill="#0A1220">5</text>
+<text id="t090" x="937.00" y="657.95" xml:space="preserve" font-size="15" font-weight="700" fill="#E6EDF7">Decide</text>
+<text id="t091" x="910.00" y="686.86" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">Windows opens a session</text>
+<text id="t092" x="910.00" y="704.26" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">only if the role is held.</text>
+<text id="t093" x="910.00" y="721.66" xml:space="preserve" font-size="12.75" font-weight="400" fill="#94A3B8">Otherwise, denied.</text>
+<text id="t094" x="48.00" y="780.09" xml:space="preserve" font-size="13" font-weight="700" fill="#CFDBF4">SEVEN GATES — BUILT AND VERIFIED IN ORDER</text>
+<path d="M96 816H1032" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)"/>
+<circle id="gate-1-halo" class="motion emphasis" cx="96" cy="816" r="16.4" fill="none" stroke="#22D3EE" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:gate-1" aria-hidden="true"/>
+<circle cx="96" cy="816" r="14" fill="#10192C" stroke="#22D3EE" stroke-width="1.6" filter="url(#line-glow)"/>
+<text id="t095" x="93.41" y="820.46" xml:space="preserve" font-size="12" font-weight="700" fill="#22D3EE">1</text>
+<text id="t096" x="68.64" y="852.55" xml:space="preserve" font-size="13.5" font-weight="700" fill="#E6EDF7">GCP VM</text>
+<text id="t097" x="45.51" y="872.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">RDP from one /32</text>
+<circle id="gate-2-halo" class="motion emphasis" cx="252" cy="816" r="16.4" fill="none" stroke="#34D399" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:gate-2" aria-hidden="true"/>
+<circle cx="252" cy="816" r="14" fill="#10192C" stroke="#34D399" stroke-width="1.6" filter="url(#line-glow)"/>
+<text id="t098" x="248.22" y="820.46" xml:space="preserve" font-size="12" font-weight="700" fill="#34D399">2</text>
+<text id="t099" x="219.09" y="852.55" xml:space="preserve" font-size="13.5" font-weight="700" fill="#E6EDF7">Azure Arc</text>
+<text id="t100" x="204.14" y="872.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">agent connected</text>
+<circle id="gate-3-halo" class="motion emphasis" cx="408" cy="816" r="16.4" fill="none" stroke="#A78BFA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:gate-3" aria-hidden="true"/>
+<circle cx="408" cy="816" r="14" fill="#10192C" stroke="#A78BFA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text id="t101" x="404.13" y="820.46" xml:space="preserve" font-size="12" font-weight="700" fill="#A78BFA">3</text>
+<text id="t102" x="367.03" y="852.55" xml:space="preserve" font-size="13.5" font-weight="700" fill="#E6EDF7">Entra device</text>
+<text id="t103" x="364.54" y="872.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">AzureAdJoined</text>
+<circle id="gate-4-halo" class="motion emphasis" cx="564" cy="816" r="16.4" fill="none" stroke="#A78BFA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:gate-4" aria-hidden="true"/>
+<circle cx="564" cy="816" r="14" fill="#10192C" stroke="#A78BFA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text id="t104" x="559.94" y="820.46" xml:space="preserve" font-size="12" font-weight="700" fill="#A78BFA">4</text>
+<text id="t105" x="530.30" y="852.55" xml:space="preserve" font-size="13.5" font-weight="700" fill="#E6EDF7">Entra user</text>
+<text id="t106" x="534.06" y="872.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">no role yet</text>
+<circle id="gate-5-halo" class="motion emphasis" cx="720" cy="816" r="16.4" fill="none" stroke="#FBBF24" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:gate-5" aria-hidden="true"/>
+<circle cx="720" cy="816" r="14" fill="#10192C" stroke="#FBBF24" stroke-width="1.6" filter="url(#line-glow)"/>
+<text id="t107" x="716.27" y="820.46" xml:space="preserve" font-size="12" font-weight="700" fill="#FBBF24">5</text>
+<text id="t108" x="680.00" y="852.55" xml:space="preserve" font-size="13.5" font-weight="700" fill="#E6EDF7">Direct RBAC</text>
+<text id="t109" x="653.99" y="872.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">allow · remove · restore</text>
+<circle id="gate-6-halo" class="motion emphasis" cx="876" cy="816" r="16.4" fill="none" stroke="#FBBF24" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:gate-6" aria-hidden="true"/>
+<circle cx="876" cy="816" r="14" fill="#10192C" stroke="#FBBF24" stroke-width="1.6" filter="url(#line-glow)"/>
+<text id="t110" x="872.10" y="820.46" xml:space="preserve" font-size="12" font-weight="700" fill="#FBBF24">6</text>
+<text id="t111" x="835.51" y="852.55" xml:space="preserve" font-size="13.5" font-weight="700" fill="#E6EDF7">Group RBAC</text>
+<text id="t112" x="831.18" y="872.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">in · out · back in</text>
+<circle id="gate-7-halo" class="motion emphasis" cx="1032" cy="816" r="16.4" fill="none" stroke="#F87171" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:gate-7" aria-hidden="true"/>
+<circle cx="1032" cy="816" r="14" fill="#10192C" stroke="#F87171" stroke-width="1.6" filter="url(#line-glow)"/>
+<text id="t113" x="1028.51" y="820.46" xml:space="preserve" font-size="12" font-weight="700" fill="#F87171">7</text>
+<text id="t114" x="1007.90" y="852.55" xml:space="preserve" font-size="13.5" font-weight="700" fill="#E6EDF7">Revoke</text>
+<text id="t115" x="976.44" y="872.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">group role removed</text>
+<text id="t116" x="1140.00" y="655.09" xml:space="preserve" font-size="13" font-weight="700" fill="#CFDBF4">ACCESS LIFECYCLE — VERIFIED RESULTS</text>
+<rect x="1140" y="668" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="668" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-lifecycle-in" d="M1352 689H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle id="dot-lifecycle-in-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-lifecycle-in); animation: travel-lifecycle-in-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="1360" cy="689" r="2.65" fill="#4ADE80" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1360" cy="689" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<text id="t117" x="1150.00" y="684.38" xml:space="preserve" font-size="12.5" font-weight="400" fill="#E6EDF7">In the group, and the group</text>
+<text id="t118" x="1150.00" y="698.88" xml:space="preserve" font-size="12.5" font-weight="400" fill="#E6EDF7">has the role</text>
+<text id="t119" x="1393.00" y="691.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#4ADE80">ALLOW — a session opens</text>
+<rect x="1140" y="718" width="206" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="718" width="244" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-lifecycle-out" d="M1352 739H1377" fill="none" stroke="#F87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-deny)"/>
+<circle id="dot-lifecycle-out-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F87171; offset-path: url(#route-lifecycle-out); animation: travel-lifecycle-out-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="1360" cy="739" r="2.65" fill="#F87171" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1360" cy="739" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<text id="t120" x="1150.00" y="741.62" xml:space="preserve" font-size="12.5" font-weight="400" fill="#E6EDF7">Removed from the group</text>
+<text id="t121" x="1393.00" y="741.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#F87171">DENY — no session</text>
+<rect x="1140" y="768" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="768" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-lifecycle-back" d="M1352 789H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle id="dot-lifecycle-back-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-lifecycle-back); animation: travel-lifecycle-back-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="1360" cy="789" r="2.65" fill="#4ADE80" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1360" cy="789" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<text id="t122" x="1150.00" y="791.62" xml:space="preserve" font-size="12.5" font-weight="400" fill="#E6EDF7">Added back to the group</text>
+<text id="t123" x="1393.00" y="791.62" xml:space="preserve" font-size="12.5" font-weight="700" fill="#4ADE80">ALLOW — a session opens</text>
+<rect x="1140" y="818" width="206" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="818" width="244" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-lifecycle-revoked" d="M1352 839H1377" fill="none" stroke="#F87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-deny)"/>
+<circle id="dot-lifecycle-revoked-1" class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F87171; offset-path: url(#route-lifecycle-revoked); animation: travel-lifecycle-revoked-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="1360" cy="839" r="2.65" fill="#F87171" stroke="none" stroke-width="1" filter="url(#line-glow)"/>
+<circle cx="1360" cy="839" r="1.22" fill="#F0FBFF" stroke="none" stroke-width="1"/>
+<text id="t124" x="1150.00" y="841.62" xml:space="preserve" font-size="12.5" font-weight="400" fill="#E6EDF7">Group&#x27;s role removed (Gate 7)</text>
+<text id="t125" x="1393.00" y="834.38" xml:space="preserve" font-size="12.5" font-weight="700" fill="#F87171">DENY — Entra signs in, Windows</text>
+<text id="t126" x="1393.00" y="848.88" xml:space="preserve" font-size="12.5" font-weight="700" fill="#F87171">refuses</text>
+<text id="t127" x="1140.00" y="880.16" xml:space="preserve" font-size="12" font-weight="400" fill="#94A3B8">Verified: 49 PASS / 0 FAIL (final) · 37 PASS / 0 FAIL (Gates 1–4)</text>
+<text id="t128" x="519.22" y="926.41" xml:space="preserve" font-size="15.5" font-weight="700" fill="#22D3EE">GCP = COMPUTER</text>
+<text id="t129" x="670.40" y="926.41" xml:space="preserve" font-size="15.5" font-weight="700" fill="#94A3B8">|</text>
+<text id="t130" x="687.16" y="926.41" xml:space="preserve" font-size="15.5" font-weight="700" fill="#34D399">ARC = BRIDGE</text>
+<text id="t131" x="806.27" y="926.41" xml:space="preserve" font-size="15.5" font-weight="700" fill="#94A3B8">|</text>
+<text id="t132" x="823.03" y="926.41" xml:space="preserve" font-size="15.5" font-weight="700" fill="#A78BFA">ENTRA = IDENTITY</text>
+<text id="t133" x="978.50" y="926.41" xml:space="preserve" font-size="15.5" font-weight="700" fill="#94A3B8">|</text>
+<text id="t134" x="995.26" y="926.41" xml:space="preserve" font-size="15.5" font-weight="700" fill="#FBBF24">RBAC = PERMISSION</text></svg>
