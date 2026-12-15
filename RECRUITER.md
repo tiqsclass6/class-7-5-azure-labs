@@ -178,9 +178,10 @@ One finding stood out: a default setting in Google Cloud left the server's remot
 
 ## **About the Author**
 
-| **Role**         | **Name**                                                                                                                        |
-|------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| **Author**       | T.I.Q.S.                                                                                                                        |
-| **Program**      | SEIR-1 Cross-Cloud IAM Lab                                                                                                      |
-| **Repository**   | [**tiqsclass6/class-7-5-azure-labs**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab) |
-| **Last Updated** | December 14, 2026                                                                                                               |
+| **Role**          | **Name**                                                                                                                        |
+|-------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| **Author**        | T.I.Q.S.                                                                                                                        |
+| **Program**       | SEIR-1 Cross-Cloud IAM Lab                                                                                                      |
+| **Repository**    | [**tiqsclass6/class-7-5-azure-labs**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab) |
+| **LinkedIn Post** | [**Project write-up on LinkedIn**](https://www.linkedin.com/feed/update/urn:li:activity:7538497680776482816/)                   |
+| **Last Updated**  | December 14, 2026                                                                                                               |
