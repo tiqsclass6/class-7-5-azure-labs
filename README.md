@@ -68,7 +68,7 @@ The lab is built in six stages. Each stage adds one capability and one identity.
  storm.com (Route 53)            |                          |                     claude-haiku-5-5
      |                           |                          |                     claude-opus-5-5
  01-05 (device code)        06 / 07 (app-only)        08: Claude Code + Azure          |
-                                                        MCP (read-only), lab1      09: Claude Code on Foundry,
+                                                        MCP (read-only), sso-labs  09: Claude Code on Foundry,
                                                                                     lab1-foundry-provider
                                                                                     (--strict-mcp-config: no MCP)
 
@@ -122,7 +122,7 @@ python -m pip install -r requirements.txt
 ## **Project Folder Structure**
 
 ```text
-lab1/                               # Repository root
+sso-labs/                           # Repository root
 ├── docs/
 │   ├── RUNBOOK.md                  # Operating procedure
 │   └── images/                     # Lab evidence (see Artifacts)
@@ -244,7 +244,7 @@ The script pulls the secret from Key Vault into memory, gets a token with `Envir
 
 ```bash
 python 08_setup_claude_azure_mcp.py --grant-reader   # one time: Reader on the resource group
-python 08_setup_claude_azure_mcp.py --launch         # starts Claude Code in lab1
+python 08_setup_claude_azure_mcp.py --launch         # starts Claude Code in sso-labs
 ```
 
 Script 08 writes `CLAUDE.md`, `.claude/settings.json` and `.mcp.json` (Azure MCP Server in `--read-only` mode), then launches Claude Code with the `graph-connector` secret in its process environment only. Inside Claude Code, `/mcp` shows the `azure` server. `CLAUDE.md`, `.claude/` and `.mcp.json` are git-ignored, so after a fresh clone run script 08 to create them.
@@ -336,7 +336,7 @@ Part 5 repeats the Part 3 pattern for the other two clouds: each MCP server gets
 
 4. **Shell guardrails:** user-level Claude Code settings (`~/.claude/settings.json`) make 56 `aws` and `gcloud` write commands ask first and deny `aws * delete-*`, `aws * terminate-*`, `aws s3 rm`, `aws s3 rb` and `gcloud * delete*`. Shell commands run as the operator's own logins, so these rules matter even though the MCP identities are read-only.
 
-The `azure` server stays in lab1's project `.mcp.json` only: outside `08 --launch` it would run as the operator's Owner login instead of `graph-connector`.
+The `azure` server stays in the `sso-labs` project `.mcp.json` only: outside `08 --launch` it would run as the operator's Owner login instead of `graph-connector`.
 
 ---
 
@@ -421,7 +421,7 @@ Run teardown commands in your own terminal: both Claude Code workspaces deny `az
 | **Claude deployments failed: `MarketplaceSubscriptionCannotBeCompleted`** | Registered `Microsoft.SaaS`, then a support ticket removed a purchase block   |
 | **`Azure AI User` role did not exist in the tenant**                      | Used `Cognitive Services User`, scoped to `tiqs-foundry-1`                    |
 | **Git Bash turned `/subscriptions/...` into a Windows path**              | Prefixed `az` commands with `MSYS_NO_PATHCONV=1`                              |
-| **Copied deny rules used `./` paths that pointed at the wrong folder**    | Rewrote them with `~/` paths to the real `lab1` files                         |
+| **Copied deny rules used `./` paths that pointed at the wrong folder**    | Rewrote them with `~/` paths to the real `sso-labs` files                     |
 | **GCP org policy rejected a Gmail account as impersonator**               | Granted Token Creator to an organization account instead                      |
 | **AWS MCP `--read-only` hid the tool that calls AWS APIs**                | Dropped the flag; the `ReadOnlyAccess` role is the read-only boundary         |
 | **User-scope MCP servers would also load in the Foundry workspace**       | Script 09 now launches Claude Code with `--strict-mcp-config`                 |
@@ -440,37 +440,37 @@ Run teardown commands in your own terminal: both Claude Code workspaces deny `az
 
 ### **Microsoft, Azure and Claude documentation**
 
-- Microsoft. (n.d.). *Add your custom domain name to your tenant*. Microsoft Learn. **<https://learn.microsoft.com/en-us/entra/fundamentals/add-custom-domain>**
-- Microsoft. (n.d.). *List domains* (Microsoft Graph v1.0). Microsoft Learn. **<https://learn.microsoft.com/en-us/graph/api/domain-list?view=graph-rest-1.0>**
-- Microsoft. (n.d.). *Create user* (Microsoft Graph v1.0). Microsoft Learn. **<https://learn.microsoft.com/en-us/graph/api/user-post-users?view=graph-rest-1.0>**
-- Microsoft. (n.d.). *Get user* (Microsoft Graph v1.0). Microsoft Learn. **<https://learn.microsoft.com/en-us/graph/api/user-get?view=graph-rest-1.0>**
-- Microsoft. (n.d.). *Get access without a user*. Microsoft Learn. **<https://learn.microsoft.com/en-us/graph/auth-v2-service>**
-- Microsoft. (n.d.). *Microsoft Graph permissions reference*. Microsoft Learn. **<https://learn.microsoft.com/en-us/graph/permissions-reference>**
-- Microsoft. (n.d.). *Azure Identity client library for Python*. Microsoft Learn. **<https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme>**
-- Microsoft. (n.d.). *Azure built-in roles*. Microsoft Learn. **<https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles>**
-- Microsoft. (n.d.). *Azure resource providers and types*. Microsoft Learn. **<https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types>**
-- Microsoft. (n.d.). *az cognitiveservices account deployment*. Microsoft Learn. **<https://learn.microsoft.com/en-us/cli/azure/cognitiveservices/account/deployment>**
-- Microsoft. (n.d.). *Azure MCP Server documentation*. Microsoft Learn. **<https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/>**
-- Microsoft. (n.d.). *Microsoft Foundry documentation*. Microsoft Learn. **<https://learn.microsoft.com/en-us/azure/ai-foundry/>**
-- Anthropic. (n.d.). *Claude Code on Microsoft Foundry*. Claude Code Docs. **<https://code.claude.com/docs/en/microsoft-foundry>**
-- Anthropic. (n.d.). *Claude Code settings*. Claude Code Docs. **<https://code.claude.com/docs/en/settings>**
-- Anthropic. (n.d.). *Connect Claude Code to tools via MCP*. Claude Code Docs. **<https://code.claude.com/docs/en/mcp>**
+- **[Add your custom domain name to your tenant](https://learn.microsoft.com/en-us/entra/fundamentals/add-custom-domain)** - Microsoft Learn
+- **[List domains](https://learn.microsoft.com/en-us/graph/api/domain-list?view=graph-rest-1.0)** - Microsoft Learn, Microsoft Graph v1.0
+- **[Create user](https://learn.microsoft.com/en-us/graph/api/user-post-users?view=graph-rest-1.0)** - Microsoft Learn, Microsoft Graph v1.0
+- **[Get user](https://learn.microsoft.com/en-us/graph/api/user-get?view=graph-rest-1.0)** - Microsoft Learn, Microsoft Graph v1.0
+- **[Get access without a user](https://learn.microsoft.com/en-us/graph/auth-v2-service)** - Microsoft Learn
+- **[Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference)** - Microsoft Learn
+- **[Azure Identity client library for Python](https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme)** - Microsoft Learn
+- **[Azure built-in roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles)** - Microsoft Learn
+- **[Azure resource providers and types](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types)** - Microsoft Learn
+- **[az cognitiveservices account deployment](https://learn.microsoft.com/en-us/cli/azure/cognitiveservices/account/deployment)** - Microsoft Learn
+- **[Azure MCP Server documentation](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)** - Microsoft Learn
+- **[Microsoft Foundry documentation](https://learn.microsoft.com/en-us/azure/ai-foundry/)** - Microsoft Learn
+- **[Claude Code on Microsoft Foundry](https://code.claude.com/docs/en/microsoft-foundry)** - Claude Code Docs
+- **[Claude Code settings](https://code.claude.com/docs/en/settings)** - Claude Code Docs
+- **[Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp)** - Claude Code Docs
 
 ### **Google Cloud and AWS documentation**
 
-- Google. (n.d.). *Cloud DNS documentation*. Google Cloud. **<https://cloud.google.com/dns/docs>**
-- Google. (n.d.). *Cloud Domains documentation*. Google Cloud. **<https://cloud.google.com/domains/docs>**
-- Amazon Web Services. (n.d.). *Amazon Route 53 developer guide*. AWS Documentation. **<https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/>**
-- Amazon Web Services. (n.d.). *Getting started with the AWS MCP Server*. AWS Documentation. **<https://docs.aws.amazon.com/aws-mcp/latest/userguide/getting-started-aws-mcp-server.html>**
-- Google. (n.d.). *Prevent read-write MCP tool use*. Google Cloud. **<https://docs.cloud.google.com/mcp/prevent-read-write-tool-use>**
-- Google. (n.d.). *Service account impersonation*. Google Cloud. **<https://cloud.google.com/iam/docs/service-account-impersonation>**
+- **[Cloud DNS documentation](https://cloud.google.com/dns/docs)** - Google Cloud
+- **[Cloud Domains documentation](https://cloud.google.com/domains/docs)** - Google Cloud
+- **[Amazon Route 53 developer guide](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/)** - AWS Documentation
+- **[Getting started with the AWS MCP Server](https://docs.aws.amazon.com/aws-mcp/latest/userguide/getting-started-aws-mcp-server.html)** - AWS Documentation
+- **[Prevent read-write MCP tool use](https://docs.cloud.google.com/mcp/prevent-read-write-tool-use)** - Google Cloud
+- **[Service account impersonation](https://cloud.google.com/iam/docs/service-account-impersonation)** - Google Cloud
 
 ### **Libraries and repositories**
 
-- dnspython contributors. (n.d.). *dnspython documentation*. **<https://dnspython.readthedocs.io/>**
-- Microsoft. (n.d.). *Azure SDK for Python* [GitHub repository]. **<https://github.com/Azure/azure-sdk-for-python>**
-- Amazon Web Services. (n.d.). *MCP Proxy for AWS* [GitHub repository]. **<https://github.com/aws/mcp-proxy-for-aws>**
-- Google. (n.d.). *gcloud MCP server* [GitHub repository]. **<https://github.com/googleapis/gcloud-mcp>**
+- **[dnspython documentation](https://dnspython.readthedocs.io/)** - dnspython contributors
+- **[Azure SDK for Python](https://github.com/Azure/azure-sdk-for-python)** - Microsoft, GitHub repository
+- **[MCP Proxy for AWS](https://github.com/aws/mcp-proxy-for-aws)** - Amazon Web Services, GitHub repository
+- **[gcloud MCP server](https://github.com/googleapis/gcloud-mcp)** - Google, GitHub repository
 
 ---
 

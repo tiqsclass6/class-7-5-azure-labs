@@ -48,7 +48,7 @@ IDs are shortened to their first block. The full values live in `lab1.env` (not 
 | Foundry resource         | `tiqs-foundry-1` (AIServices, S0, `westus`)                |
 | Claude deployments       | `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-opus-5-5` |
 | Deployment SKU           | GlobalStandard (pay per token)                             |
-| Foundry workspace        | `azure-labs/lab1-foundry-provider` (sibling of `lab1`)     |
+| Foundry workspace        | `azure-labs/lab1-foundry-provider` (sibling of `sso-labs`) |
 | AWS MCP role             | IAM role `claude-mcp-readonly` (`ReadOnlyAccess`)          |
 | AWS MCP profile          | `mcp-readonly` in `~/.aws/config` (assumes the role)       |
 | AWS MCP endpoint         | `https://aws-mcp.us-east-1.api.aws/mcp`                    |
@@ -299,7 +299,7 @@ Expected:
 
    Expected: `Reader role: FOUND`, `CLAUDE.md: unchanged`, `.claude\settings.json: unchanged`, `.mcp.json: unchanged`, and `[PASS]`.
 
-3. Launch Claude Code in `lab1` with the Key Vault secret in its process environment only:
+3. Launch Claude Code in `sso-labs` with the Key Vault secret in its process environment only:
 
    ```bash
    python 08_setup_claude_azure_mcp.py --launch
@@ -384,7 +384,7 @@ The launch:
    | `az cognitiveservices account keys list --help` | Blocked                  |
    | `az group delete --help`                        | Blocked                  |
    | `az keyvault secret show --help`                | Blocked                  |
-   | Read tool on `../lab1/lab1.env`                 | Blocked                  |
+   | Read tool on `../sso-labs/lab1.env`             | Blocked                  |
    | `az account show -o table`                      | Runs after your approval |
 
 ---
@@ -449,7 +449,7 @@ The `class-6-5-tiqs` project belongs to a Google Workspace organization whose po
 
 ### **5.3 Add the MCP servers at user scope**
 
-User scope (`~/.claude.json`) makes both servers load in every folder. The `azure` server stays in lab1's project `.mcp.json` only, because outside `08 --launch` it would run as your Owner login.
+User scope (`~/.claude.json`) makes both servers load in every folder. The `azure` server stays in the `sso-labs` project `.mcp.json` only, because outside `08 --launch` it would run as your Owner login.
 
 1. Cache the AWS proxy package. Its first download takes longer than Claude Code's 30-second connection timeout:
 
@@ -504,7 +504,7 @@ Read commands (list, describe, get) run without a prompt. Check the rules in any
 
 ## **Full Verification Sequence**
 
-Run from a fresh terminal in `lab1` after `az login`. Scripts 03-05 create and delete a real user.
+Run from a fresh terminal in `sso-labs` after `az login`. Scripts 03-05 create and delete a real user.
 
 | Order | Command                                      | Pass condition                                   |
 | ----- | -------------------------------------------- | ------------------------------------------------ |
@@ -662,23 +662,23 @@ Script 08 generates three files and refuses to run if any of them differs from w
 
 | File                    | Purpose                                                |
 | ----------------------- | ------------------------------------------------------ |
-| `CLAUDE.md`             | Ground rules for Claude Code in `lab1`                 |
-| `.claude/settings.json` | Allow, ask and deny rules for `lab1`                   |
+| `CLAUDE.md`             | Ground rules for Claude Code in `sso-labs`             |
+| `.claude/settings.json` | Allow, ask and deny rules for `sso-labs`               |
 | `.mcp.json`             | Azure MCP server `@azure/mcp@3.0.0` with `--read-only` |
 
 Script 08 also re-adds these `.gitignore` lines if they are removed: `lab1.env`, `.env`, `.env.*`, `!.env.example`, `!*.env.example`, `.venv/`, `__pycache__/`, `*.pyc`, `*.pem`, `*.key`, `.claude/settings.local.json`.
 
 ### **Deny rules by workspace**
 
-| Rule                                           | `lab1` | `lab1-foundry-provider`   |
-| ---------------------------------------------- | ------ | ------------------------- |
-| `Bash(az * delete*)`                           | Yes    | Yes                       |
-| `Bash(az * purge*)`                            | Yes    | Yes                       |
-| `Bash(az keyvault secret show *)`              | Yes    | Yes                       |
-| `Bash(az ad app credential *)`                 | Yes    | Yes                       |
-| `Bash(az ad sp credential *)`                  | Yes    | Yes                       |
-| `Bash(az cognitiveservices account keys *)`    | No     | Yes                       |
-| `Read` of `lab1.env`, `.env`, `*.pem`, `*.key` | Yes    | Yes (absolute `~/` paths) |
+| Rule                                           | `sso-labs` | `lab1-foundry-provider`   |
+| ---------------------------------------------- | ---------- | ------------------------- |
+| `Bash(az * delete*)`                           | Yes        | Yes                       |
+| `Bash(az * purge*)`                            | Yes        | Yes                       |
+| `Bash(az keyvault secret show *)`              | Yes        | Yes                       |
+| `Bash(az ad app credential *)`                 | Yes        | Yes                       |
+| `Bash(az ad sp credential *)`                  | Yes        | Yes                       |
+| `Bash(az cognitiveservices account keys *)`    | No         | Yes                       |
+| `Read` of `lab1.env`, `.env`, `*.pem`, `*.key` | Yes        | Yes (absolute `~/` paths) |
 
 The `aws` and `gcloud` delete rules live in user-level settings and apply in every folder; see **[Procedure 5.4](#54-shell-guardrails-user-settings)**. The Foundry session loads no MCP servers because 09 launches Claude Code with `--strict-mcp-config`.
 
