@@ -1,0 +1,617 @@
+# **Cross-Cloud IAM: One Entra ID User for AWS and Google Cloud**
+
+**What is this lab supposed to do?** Use Terraform alone to create one user in Microsoft Entra ID, require MFA for that user, and let them sign in to both AWS and Google Cloud with that single Entra login. All access to both clouds comes from one Entra group, so one change grants it and one change removes it everywhere.
+
+![Microsoft Entra ID](https://img.shields.io/badge/Microsoft%20Entra%20ID-SSO%20%2B%20MFA-0078D4?style=for-the-badge)
+![AWS](https://img.shields.io/badge/AWS-IAM%20Identity%20Center-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white)
+![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Workforce%20Identity%20Federation-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-1.10%2B-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)
+![Status](https://img.shields.io/badge/STATUS-VERIFIED%20%26%20TORN%20DOWN-blue?style=for-the-badge)
+
+Operating procedure, with every command and its expected output: [**docs/RUNBOOK.md**](docs/RUNBOOK.md). Plain-language overview for recruiters and business readers: [**RECRUITER.md**](RECRUITER.md). Next step, an OpenVAS vulnerability scanner on Google Cloud: [**openvas/README.md**](openvas/README.md).
+
+**Other labs in this repository:** each lab has its own branch. [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1), [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs), [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab), [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab).
+
+---
+
+## **Table of Contents**
+
+1. [**Lab Overview**](#1-lab-overview)
+2. [**Lab Requirements**](#2-lab-requirements)
+3. [**Project Folder Structure**](#3-project-folder-structure)
+4. [**Steps Used to Complete This Lab**](#4-steps-used-to-complete-this-lab)
+5. [**Artifacts**](#5-artifacts)
+6. [**Teardown**](#6-teardown)
+7. [**Lessons Learned**](#7-lessons-learned)
+8. [**References**](#8-references)
+9. [**Troubleshooting**](#9-troubleshooting)
+10. [**Author and Contributors**](#10-author-and-contributors)
+
+---
+
+## **1. Lab Overview**
+
+The earlier labs connected Entra ID to each cloud separately: [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab) to AWS IAM Identity Center, and [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab) to a Google Cloud server through Azure Arc. This project gives one Entra user access to both clouds at once, protected by MFA, and builds all of it with Terraform.
+
+```text
+                         entra-id-test-user@tiqs.net  (password + MFA)
+                                        │
+                           Microsoft Entra ID (one sign-in)
+                                        │
+                       group CrossCloud_EntraID_Users
+                    ┌───────────────────┴────────────────────┐
+                    ▼                                        ▼
+   Entra app "AWS IAM Identity Center"         Entra app "Google Cloud Workforce
+   (existing; SAML sign-in, SCIM sync)          Identity Federation" (OIDC, ID token)
+                    │                                        │
+                    ▼                                        ▼
+   AWS IAM Identity Center                     Google Cloud workforce pool
+   permission set BalericaBank-Operator        entra-cross-cloud-pool / entra-oidc
+   on the lab AWS account                      roles/editor on class-6-5-tiqs
+```
+
+| **Piece**                       | **Created or reused** | **Purpose**                                                           |
+|---------------------------------|-----------------------|-----------------------------------------------------------------------|
+| **Entra user**                  | Created               | One identity for both clouds, with a generated first password         |
+| **Five added users**            | Created               | Same access as the first user; `terraform apply` asks for their names |
+| **Conditional Access policy**   | Created               | Requires MFA for the project's users on every sign-in                 |
+| **Entra group**                 | Created               | Carries all access; the user is its only member                       |
+| **AWS Entra app**               | Reused                | Built in the AWS lab; SAML for sign-in and SCIM for provisioning      |
+| **`BalericaBank-Operator`**     | Reused                | Permission set from the AWS lab; assigned to the new group in stage 2 |
+| **Google Entra app**            | Created               | The OIDC app that Google Cloud trusts; no client secret               |
+| **Workforce pool and provider** | Created               | Google Cloud trusts Entra; the user needs no Google account           |
+| **Project role**                | Created               | `roles/editor` (read and write) on `class-6-5-tiqs` for the group     |
+
+How access is decided:
+
+```text
+IN GROUP  + MFA              =  AWS access portal and Google Cloud console open
+IN GROUP  + NO MFA           =  sign-in stops at Entra
+NOT IN GROUP (user_in_group = false)  =  neither app is offered; fresh sign-ins fail
+```
+
+The earlier labs are not changed. This project reads the AWS app and permission set without modifying them, and does not touch the GCP lab's Arc server or the AWS lab's Gate 12 groups.
+
+---
+
+## **2. Lab Requirements**
+
+| **Template item**           | **Used?** | **Details**                                                                     |
+|-----------------------------|-----------|---------------------------------------------------------------------------------|
+| **Terraform**               | Yes       | 1.10 or later (built with 1.17.3); AzureAD 3.x, AWS 6.x, Google 8.x, Random 3.x |
+| **AWS Console**             | Yes       | AWS access portal and EC2 console for the sign-in test                          |
+| **AWS CLI**                 | Yes       | Preflight, SCIM checks, and the optional CLI sign-in test                       |
+| **Git**                     | Yes       | Branch `cross-cloud-iam-entra-id-user-deployment` holds only this project       |
+| **GCP Console**             | Yes       | Federated sign-in test on `class-6-5-tiqs`                                      |
+| **Google SDK (gcloud CLI)** | Yes       | Application Default Credentials for Terraform, and verification                 |
+
+### **Additional requirements for this lab**
+
+| **Requirement**                                                                                             | **Purpose**                                                               |
+|-------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| **Azure CLI**, signed in to the tenant                                                                      | Terraform's Entra login, and verification                                 |
+| **Microsoft Entra ID P1 or P2**                                                                             | Conditional Access for MFA. Microsoft licenses it per user who is covered |
+| **Entra role:** Global Administrator, or Privileged Role, Application, and Conditional Access Administrator | Create the user, apps, assignments, and policy                            |
+| **Verified domain** `tiqs.net`                                                                              | The user's sign-in name                                                   |
+| **AWS credentials** with IAM Identity Center admin rights                                                   | Stage 2 account assignment                                                |
+| **Google Cloud organization admin** with `roles/iam.workforcePoolAdmin`                                     | Create the workforce pool                                                 |
+| **The AWS lab's identity connection**                                                                       | The Entra gallery app with SAML and SCIM, and `BalericaBank-Operator`     |
+| **GCS bucket** `class-7-5-assignments`                                                                      | Private, versioned Terraform state                                        |
+
+---
+
+## **3. Project Folder Structure**
+
+```text
+cross-cloud-iam-entra-id-user-deployment/
+├── docs/
+│   └── RUNBOOK.md                   Preflight, deploy, test, revoke, evidence, teardown, troubleshooting
+├── evidence/                        Masked proof of the build, sign-ins, and revocation (section 5)
+│   ├── 01-stage1-verification.txt
+│   ├── 02-scim-and-stage2.txt
+│   ├── 03-signin-results.txt
+│   ├── 04-revocation-and-restore.txt
+│   ├── 05-entra-my-apps-test-user.png
+│   ├── 06-aws-provision-on-demand-group.png
+│   ├── 07-aws-provisioning-log-name-required.png
+│   ├── 08-aws-saml-nameid-claim.png
+│   ├── 09-aws-signin-error-my-apps-tile.png
+│   ├── 10-aws-access-portal-operator.png
+│   ├── 11-gcp-console-class-6-5-tiqs.png
+│   ├── 12-entra-signin-log-mfa.png
+│   ├── 13-revoked-gcp-aadsts50105.png
+│   ├── 14-revoked-aws-signin-error.png
+│   ├── 15-entra-mfa-conditional-access-policy.png
+│   ├── 16-entra-group-members.png
+│   ├── 17-entra-google-app-assignments.png
+│   └── 18-revoked-entra-my-apps-no-tiles.png
+├── openvas/                         Next step: OpenVAS scanner on Google Cloud (own state; see openvas/README.md)
+│   ├── mcp_server/                  Remote MCP server that Claude Code users connect to
+│   │   ├── openvas_mcp/
+│   │   │   ├── backends/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── aws.py           Upstream AWS backend (unused: CLOUD=gcp)
+│   │   │   │   ├── base.py          Backend interface
+│   │   │   │   └── gcp.py           Compute Engine VMs, Cloud Storage reports, signed links
+│   │   │   ├── __init__.py
+│   │   │   ├── auth.py              Per-user bearer tokens (only SHA-256 hashes are stored)
+│   │   │   ├── config.py            Settings from environment variables
+│   │   │   ├── policy.py            Target allowlist and address cap
+│   │   │   ├── reports.py           Report parsing and finding filters
+│   │   │   └── server.py            MCP tools and HTTP app
+│   │   ├── tests/
+│   │   │   ├── __init__.py
+│   │   │   ├── test_gcp_backend.py
+│   │   │   ├── test_policy_auth.py
+│   │   │   └── test_server_http.py
+│   │   ├── Dockerfile
+│   │   ├── pyproject.toml
+│   │   ├── requirements-dev.txt
+│   │   └── requirements.txt
+│   ├── runner/                      Runs on the scan VM: drives gvmd, uploads reports
+│   │   ├── Dockerfile
+│   │   ├── requirements.txt
+│   │   ├── scan.py
+│   │   └── storage.py
+│   ├── terraform/
+│   │   ├── files/
+│   │   │   ├── compose.yaml.tftpl   Greenbone container stack for the scan VM
+│   │   │   ├── defaults.env.tftpl   Default scan settings
+│   │   │   └── startup.sh           Scan VM startup: Docker, scan, upload, self-delete
+│   │   ├── .terraform/              Provider downloads (local only; Git ignores it)
+│   │   ├── .terraform.lock.hcl      Provider versions in use
+│   │   ├── apis.tf                  APIs and the Artifact Registry repository
+│   │   ├── backend.tf               State in gs://class-7-5-assignments/cross-cloud-iam-entra-id-user-deployment-openvas
+│   │   ├── iam.tf                   Service accounts for the scan VM, MCP server, and scheduler
+│   │   ├── mcp.tf                   Cloud Run MCP server (stage 2), optional load balancer
+│   │   ├── network.tf               VPC, scanner subnet, Cloud NAT, optional IAP SSH
+│   │   ├── outputs.tf               MCP URL, bucket, image path, scanner identity
+│   │   ├── scan_vm.tf               Template for the self-deleting scan VM
+│   │   ├── schedule.tf              Monthly scan job (paused by default)
+│   │   ├── storage.tf               Scans bucket, scan settings, token-hash secret
+│   │   ├── terraform.tfvars.example Example settings with placeholders
+│   │   ├── tests/
+│   │   │   └── plan.tftest.hcl      Offline plan tests with a mock Google provider (terraform test)
+│   │   ├── test_target.tf           Optional lab scan target (Ubuntu + nginx, internal IP only)
+│   │   ├── variables.tf             Project, network, scan, VM, schedule, MCP, and test target settings
+│   │   └── versions.tf              Terraform and provider versions
+│   ├── build-images.sh              Builds and pushes the runner and MCP images
+│   ├── README.md                    How the scanner works, deploy, use, cost, teardown
+│   └── scanctl                      Admin CLI: users, scans, status, logs, reports
+├── python/
+│   ├── gate_checker.py              Read-only gate checks 01–12 (PASS, FAIL, ERROR, MANUAL); standard library only
+│   └── tests/
+│       └── test_gate_checker.py     Offline tests of the checker's logic (no cloud calls)
+├── reports/                         Checker reports (generated, local only; Git ignores it)
+├── terraform/
+│   ├── 0-authentication.tf          Terraform and provider versions; Entra, AWS, and Google sign-in
+│   ├── 1-backend.tf                 State in gs://class-7-5-assignments/cross-cloud-iam-entra-id-user-deployment
+│   ├── 2-variables.tf               Accounts, user, group, AWS and Google settings, stage and revocation switches
+│   ├── 3-locals.tf                  Google sign-in addresses and the group principal
+│   ├── 4-entra-user.tf              Generated password, Entra user, and group
+│   ├── 5-entra-gcp-app.tf           Entra app that Google Cloud trusts, its admin consent for sign-in, and its group assignment
+│   ├── 6-entra-mfa.tf               Conditional Access policy requiring MFA
+│   ├── 7-aws-access.tf              AWS app assignment (stage 1) and permission set assignment (stage 2)
+│   ├── 8-gcp-workforce.tf           Workforce pool, Entra provider, and project role
+│   ├── 9-outputs.tf                 Sign-in addresses, first passwords (sensitive), next steps
+│   ├── 10-additional-users.tf       Five added users (apply asks for their names) and the SCIM sync to AWS
+│   ├── .terraform/                  Provider downloads from terraform init (local only; Git ignores it)
+│   ├── .terraform.lock.hcl          Provider versions in use
+│   ├── terraform.tfvars             Real settings (local only; Git ignores it)
+│   └── terraform.tfvars.example     Example settings with placeholders
+├── .gitattributes                   LF line endings for Terraform, shell, template, and scanctl files
+├── .gitignore                       Settings, state, plans, and credentials stay out of Git
+├── CLAUDE.md                        Rules for Claude Code in this repository
+├── RECRUITER.md                     Plain-language guide: use case, executive, technical, and recruiter sections
+└── README.md                        This document
+```
+
+`terraform/terraform.tfvars` holds the real tenant, account, and organization IDs. Git ignores it and `terraform/.terraform/`, and both stay on the lab computer. Terraform state is not in the folder: it lives in the private bucket named in `1-backend.tf`.
+
+---
+
+## **4. Steps Used to Complete This Lab**
+
+Short form. Full commands and expected output are in [**docs/RUNBOOK.md**](docs/RUNBOOK.md).
+
+### **4.1 Preflight (read-only)**
+
+Sign in to all three clouds and confirm the prerequisites: verified domain, P2 license, the AWS app, the organization admin's workforce pool role, and the enabled Google APIs. [**Runbook section 1**](docs/RUNBOOK.md#1-preflight-read-only).
+
+```bash
+# Load the values first: Runbook section 1.0
+az login --tenant "$TENANT_ID"
+gcloud auth login                         # the organization admin account
+gcloud auth application-default login     # the same account, for Terraform
+aws sts get-caller-identity
+```
+
+### **4.2 Configure**
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars    # replace the placeholders
+terraform init
+terraform plan                                  # expect: 11 to add, 0 to change, 0 to destroy
+```
+
+### **4.3 Stage 1: user, MFA, Google Cloud, and the AWS app assignment**
+
+```bash
+terraform apply
+```
+
+Terraform creates the user with a generated password, the group, the MFA policy, the Google app, the workforce pool and provider, the project role, and the group's assignment to the AWS app. [**Runbook section 3**](docs/RUNBOOK.md#3-stage-1-user-mfa-google-cloud-aws-app-assignment).
+
+### **4.4 SCIM sync and stage 2: AWS permission set**
+
+SCIM copies the group and user to AWS within about 40 minutes, or at once with **Provision on demand** in Entra. Then set `aws_group_synced = true` and apply again (1 to add). [**Runbook sections 4 and 5**](docs/RUNBOOK.md#4-scim-sync-to-aws).
+
+### **4.5 First sign-in**
+
+```bash
+terraform output -raw initial_password     # read once, privately
+terraform output -raw gcp_console_sign_in_url
+```
+
+In a private window, the user signs in at **<https://myapps.microsoft.com>**, sets a new password, and registers MFA. The AWS access portal URL (`terraform output -raw aws_access_portal_url`) opens the account with `BalericaBank-Operator`; the My Apps tile does not work for AWS yet ([**Runbook section 6.2**](docs/RUNBOOK.md#62-aws)); the Google sign-in URL opens the Google Cloud console on `class-6-5-tiqs`. [**Runbook section 6**](docs/RUNBOOK.md#6-first-sign-in-and-access-tests).
+
+### **4.6 Revocation test**
+
+Set `user_in_group = false` and apply. After SCIM syncs, a fresh sign-in reaches neither cloud. Set it back to `true` to restore. [**Runbook section 7**](docs/RUNBOOK.md#7-revocation-test).
+
+### **4.7 Add five users**
+
+```bash
+terraform apply     # asks for five usernames as first.last; expect: 11 to add, 2 to change
+```
+
+Terraform creates the five users with generated first passwords, adds them to the group and the MFA policy, and asks Entra to copy them to AWS at once (provision on demand). Neither cloud needs a change, because access comes from the group. Revoke one with `revoked_new_users`. [**Runbook section 11**](docs/RUNBOOK.md#11-add-five-users).
+
+Verified on 2026-12-20: all five users were created in Entra and in AWS, and both groups had six members.
+
+### **4.8 Remove the added users**
+
+The tenant has one Entra ID P2 license, and Conditional Access needs one per covered user. To go back to the single user, set the five names to `""` in `terraform.tfvars`, which also stops the prompts:
+
+```bash
+terraform plan      # expect: 0 to add, 2 to change, 11 to destroy
+terraform apply
+```
+
+Done on 2026-12-20. The MFA policy covers one user again, and the first user's access did not change. [**Runbook section 11.6**](docs/RUNBOOK.md#116-remove-the-added-users-keep-the-rest).
+
+### **4.9 Gate checks**
+
+```bash
+python python/gate_checker.py               # all 12 gates; or --gates 3-5, --skip-plan, --expect-revoked
+python -m unittest discover -s python/tests # offline tests of the checker
+```
+
+Read-only checks for every part of the project: tools and sign-in, Terraform drift, the Entra user, group, and MFA policy, the Google app and workforce federation, SCIM and AWS IAM Identity Center, MFA sign-ins, added users, and repository hygiene. It ends with a FINAL SCOREBOARD (counts per gate and a RESULT line), like the AWS lab's checker. Each run writes `reports/gate_report.json`, `.txt`, and `.pdf`, with IDs masked. First run on 2026-12-20: 73 PASS, 0 FAIL, 1 MANUAL. [**Runbook section 12**](docs/RUNBOOK.md#12-gate-checks).
+
+### **4.10 Next step: OpenVAS on Google Cloud**
+
+```bash
+# first: create the dedicated project and link billing (Runbook 13.1)
+cd openvas/terraform
+cp terraform.tfvars.example terraform.tfvars   # set project_id to that project
+terraform init && terraform apply              # stage 1: network, identities, bucket, registry, test target
+../build-images.sh                             # build and push the runner and MCP server images
+# set images_pushed = true in terraform.tfvars
+terraform apply                                # stage 2: Cloud Run MCP server
+../scanctl run 10.60.0.10/32                   # scan the lab's test target
+```
+
+Greenbone Community Edition (OpenVAS) from the class's `openvas-ecs-Multi` project, Google Cloud only. Each scan runs on a fresh Compute Engine VM that deletes itself when done; reports go to a Cloud Storage bucket; Claude Code users start scans and read results through an MCP server on Cloud Run. It is a separate Terraform root with its own state, so it cannot change the Entra, AWS, or Workforce Identity resources. Changes from the class version: deployed from the lab computer (no GitHub pipeline), a dedicated VPC, a two-stage apply (`images_pushed`), lab-safe limits (no scheduled scans, 6-hour scan cap), and an optional test target VM reachable only from the scanner. Code added 2026-12-21; deployed 2026-12-22, first full scan finished the same day. [**openvas/README.md**](openvas/README.md) and [**Runbook section 13**](docs/RUNBOOK.md#13-openvas-on-google-cloud).
+
+---
+
+## **5. Artifacts**
+
+Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenant, account, or organization IDs, object or request IDs, admin accounts, personal details, IP addresses, or locations. The test user, group, app, and permission set names stay visible.
+
+### **5.1 Results**
+
+| **Test**                                         | **Result**                                                                                                                                                                                                                                                                   | **Evidence**                                             |
+|--------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| **Terraform stage 1 and stage 2**                | User, group, MFA policy, Google app, workforce pool, project role, and AWS assignment created                                                                                                                                                                                | 01, 02                                                   |
+| **SCIM to AWS**                                  | Group and user provisioned after the user was given a first and last name                                                                                                                                                                                                    | 02, 06, 07                                               |
+| **MFA**                                          | Every successful sign-in shows multifactor authentication and Conditional Access success                                                                                                                                                                                     | 03, 12, 15                                               |
+| **AWS sign-in**                                  | Access portal opens the account with `BalericaBank-Operator`                                                                                                                                                                                                                 | 03, 10                                                   |
+| **Google Cloud sign-in**                         | Console opens `class-6-5-tiqs` as the federated user                                                                                                                                                                                                                         | 03, 11                                                   |
+| **Revocation (`user_in_group = false`)**         | Google blocked by Entra (AADSTS50105); AWS refused at sign-in; My Apps shows neither tile                                                                                                                                                                                    | 04, 13, 14, 18                                           |
+| **Restore (`user_in_group = true`)**             | Membership back in Entra and AWS; `terraform plan` shows no changes                                                                                                                                                                                                          | 04, 16                                                   |
+| **Five added users (`terraform apply` prompts)** | Created, synced to AWS, then removed to stay within the P2 license                                                                                                                                                                                                           | [Runbook status](docs/RUNBOOK.md#current-status)         |
+| **Gate checks (`python/gate_checker.py`)**       | 73 PASS, 0 FAIL, 0 ERROR, 1 MANUAL (removed users still listed in the AWS group until Entra purges them)                                                                                                                                                                     | [Runbook 12.4](docs/RUNBOOK.md#124-first-run-2026-12-20) |
+| **OpenVAS code (`openvas/`)**                    | `terraform validate` and 6 offline plan tests pass; MCP server lint and 24 tests pass; gate 12 passes. Deployed 2026-12-22 in a dedicated project (stages 1 and 2, MCP service ready); first full scan finished after four fixes (CRLF, NAT ports, gvmd `/32`, pull retries) | [Runbook 13](docs/RUNBOOK.md#13-openvas-on-google-cloud) |
+| **Known issue: AWS tile in My Apps**             | IdP-initiated sign-in rejected; the access portal URL works                                                                                                                                                                                                                  | 03, 08, 09                                               |
+
+### **5.2 Screenshots**
+
+#### **5.2.1 Entra ID: the user, the group, and MFA**
+
+**Figure 1.** My Apps for the test user, with the AWS and Google Cloud tiles
+
+![entra my apps test user](evidence/05-entra-my-apps-test-user.png)
+
+**Figure 2.** `CrossCloud_EntraID_Users` with the test user as its only member
+
+![entra group members](evidence/16-entra-group-members.png)
+
+**Figure 3.** The Conditional Access policy that requires MFA, on, for this user only
+
+![entra mfa conditional access policy](evidence/15-entra-mfa-conditional-access-policy.png)
+
+**Figure 4.** Assignments on the Google Cloud app
+
+![entra google app assignments](evidence/17-entra-google-app-assignments.png)
+
+#### **5.2.2 SCIM sync to AWS**
+
+**Figure 5.** Provision on demand for the group: all steps succeeded
+
+![aws provision on demand group](evidence/06-aws-provision-on-demand-group.png)
+
+**Figure 6.** First attempt: the user failed because AWS requires a first and last name
+
+![aws provisioning log name required](evidence/07-aws-provisioning-log-name-required.png)
+
+#### **5.2.3 AWS sign-in**
+
+**Figure 7.** AWS access portal as the federated user, with `BalericaBank-Operator`
+
+![aws access portal operator](evidence/10-aws-access-portal-operator.png)
+
+**Figure 8.** The AWS app's Name ID claim: `user.userprincipalname`, Email address format
+
+![aws saml nameid claim](evidence/08-aws-saml-nameid-claim.png)
+
+**Figure 9.** Known issue: the My Apps AWS tile fails with "Something doesn't compute"
+
+![aws signin error my apps tile](evidence/09-aws-signin-error-my-apps-tile.png)
+
+#### **5.2.4 Google Cloud sign-in**
+
+**Figure 10.** Google Cloud console on `class-6-5-tiqs` as the federated user
+
+![gcp console class 6 5 tiqs](evidence/11-gcp-console-class-6-5-tiqs.png)
+
+#### **5.2.5 MFA on every sign-in**
+
+**Figure 11.** Entra sign-in log: multifactor authentication on every successful sign-in
+
+![entra signin log mfa](evidence/12-entra-signin-log-mfa.png)
+
+#### **5.2.6 Revocation**
+
+**Figure 12.** After revocation: Entra blocks the Google sign-in (AADSTS50105)
+
+![revoked gcp aadsts50105](evidence/13-revoked-gcp-aadsts50105.png)
+
+**Figure 13.** After revocation: AWS refuses the sign-in
+
+![revoked aws signin error](evidence/14-revoked-aws-signin-error.png)
+
+**Figure 14.** After revocation (rebuild on 2026-12-22): My Apps shows neither the AWS nor the Google Cloud tile
+
+![revoked entra my apps no tiles](evidence/18-revoked-entra-my-apps-no-tiles.png)
+
+### **5.3 All evidence files**
+
+| **File**                                                                                            | **Shows**                                                                                                       |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| [`01-stage1-verification.txt`](evidence/01-stage1-verification.txt)                                 | Terraform state, the user, group member, app assignments, MFA policy, workforce pool and provider, project role |
+| [`02-scim-and-stage2.txt`](evidence/02-scim-and-stage2.txt)                                         | AWS user and group, membership, SCIM log, and the `BalericaBank-Operator` assignment                            |
+| [`03-signin-results.txt`](evidence/03-signin-results.txt)                                           | Entra sign-in log and AWS CloudTrail sign-in events                                                             |
+| [`04-revocation-and-restore.txt`](evidence/04-revocation-and-restore.txt)                           | Member removed and re-added, blocked sign-in, state after restore, Terraform outputs                            |
+| [`05-entra-my-apps-test-user.png`](evidence/05-entra-my-apps-test-user.png)                         | My Apps for the test user, with the AWS and Google Cloud tiles                                                  |
+| [`06-aws-provision-on-demand-group.png`](evidence/06-aws-provision-on-demand-group.png)             | Provision on demand for the group: all steps succeeded                                                          |
+| [`07-aws-provisioning-log-name-required.png`](evidence/07-aws-provisioning-log-name-required.png)   | First SCIM attempt: the user failed because AWS requires a first and last name                                  |
+| [`08-aws-saml-nameid-claim.png`](evidence/08-aws-saml-nameid-claim.png)                             | The AWS app's Name ID claim: `user.userprincipalname`, Email address format                                     |
+| [`09-aws-signin-error-my-apps-tile.png`](evidence/09-aws-signin-error-my-apps-tile.png)             | The My Apps AWS tile: "Something doesn't compute" (known issue)                                                 |
+| [`10-aws-access-portal-operator.png`](evidence/10-aws-access-portal-operator.png)                   | AWS access portal with `BalericaBank-Operator`                                                                  |
+| [`11-gcp-console-class-6-5-tiqs.png`](evidence/11-gcp-console-class-6-5-tiqs.png)                   | Google Cloud console on `class-6-5-tiqs`                                                                        |
+| [`12-entra-signin-log-mfa.png`](evidence/12-entra-signin-log-mfa.png)                               | Entra sign-in log: multifactor authentication on every sign-in                                                  |
+| [`13-revoked-gcp-aadsts50105.png`](evidence/13-revoked-gcp-aadsts50105.png)                         | After revocation: Entra blocks the Google sign-in                                                               |
+| [`14-revoked-aws-signin-error.png`](evidence/14-revoked-aws-signin-error.png)                       | After revocation: AWS sign-in refused                                                                           |
+| [`15-entra-mfa-conditional-access-policy.png`](evidence/15-entra-mfa-conditional-access-policy.png) | The Conditional Access policy, on, for this user only                                                           |
+| [`16-entra-group-members.png`](evidence/16-entra-group-members.png)                                 | `CrossCloud_EntraID_Users` with the test user as its only member                                                |
+| [`17-entra-google-app-assignments.png`](evidence/17-entra-google-app-assignments.png)               | Assignments on the Google app                                                                                   |
+| [`18-revoked-entra-my-apps-no-tiles.png`](evidence/18-revoked-entra-my-apps-no-tiles.png)           | After revocation (2026-12-22 rebuild): My Apps without the AWS and Google Cloud tiles                           |
+
+---
+
+## **6. Teardown**
+
+```bash
+cd terraform
+terraform destroy
+```
+
+- The Entra user goes to **Deleted users** for 30 days and can be restored there.
+- Google Cloud keeps a deleted workforce pool for 30 days, and its ID cannot be reused during that time. To keep the pool through a teardown, or to restore and import it when rebuilding, see [**Runbook 9.1 and 9.2**](docs/RUNBOOK.md#92-rebuild-after-a-teardown); 9.2 also clears the disabled AWS user that would block the rebuilt one.
+- Once the group leaves the AWS app, the next SCIM cycle disables the user in AWS.
+
+Checks afterwards are in [**Runbook section 9**](docs/RUNBOOK.md#9-teardown).
+
+**OpenVAS** (`openvas/`): empty the scans bucket, then `cd openvas/terraform && terraform destroy`. The commands are in [**Runbook section 13.7**](docs/RUNBOOK.md#137-teardown). It has its own state, so destroying it leaves everything above in place.
+
+**Current state (2026-12-22):** torn down at 04:21 UTC after a full rebuild and revocation test. Terraform state is empty; the Entra user, group, Google app, MFA policy, and project role are gone. The workforce pool and provider were kept (`ACTIVE`, [**Runbook 9.1**](docs/RUNBOOK.md#91-keep-the-workforce-pool-through-a-teardown-optional-before-terraform-destroy)) for the next rebuild ([**Runbook 9.2**](docs/RUNBOOK.md#92-rebuild-after-a-teardown)); they grant nothing on their own. OpenVAS is deployed in its own project ([**Runbook 13**](docs/RUNBOOK.md#13-openvas-on-google-cloud)); its first full scan of the test target finished at 09:34 UTC, the report was downloaded off the repo, and OpenVAS was torn down at about 18:05 UTC (state empty; the empty project remains).
+
+---
+
+## **7. Lessons Learned**
+
+### **7.1 What is relatable to the user or customer**
+
+- **One group is one switch for both clouds.** Joining the group grants AWS and Google Cloud access; leaving it removes both. Offboarding happens in one place.
+- **MFA is enforced by policy, not left to the user.** The Conditional Access policy requires it on every sign-in, and Entra makes the user register a method before anything opens.
+- **Google Cloud does not need a second account.** Workforce Identity Federation trusts Entra directly, so there is no Google user to create, sync, or forget to delete.
+- **Reuse beats rebuild.** The AWS connection from the earlier lab was reused as read-only data, so the new project adds access without risking the old one.
+
+### **7.2 Struggles during the build**
+
+| **Struggle**                                                                                                                                               | **Resolution**                                                                                                                                                                                                   |
+|------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **The AWS account assignment needs a group that only SCIM can create**                                                                                     | Two stages: the `aws_group_synced` switch adds the assignment after the sync                                                                                                                                     |
+| **A generated password ends up in Terraform state**                                                                                                        | State lives in a private, versioned bucket; the user must change the password at first sign-in, and Terraform ignores it afterwards                                                                              |
+| **A portal change to group membership would be undone by the next apply**                                                                                  | The `user_in_group` switch makes revocation a Terraform change too                                                                                                                                               |
+| **The personal Gmail account cannot see the Google Cloud organization**                                                                                    | Terraform runs with the organization admin's Application Default Credentials                                                                                                                                     |
+| **The read-only AWS MCP identity is denied IAM Identity Center**                                                                                           | By design; Terraform reads Identity Center with the normal AWS admin credentials                                                                                                                                 |
+| **An OIDC code flow would need a client secret in Entra and Google**                                                                                       | The ID-token flow needs no secret, so nothing secret is stored for the Google app                                                                                                                                |
+| **SCIM failed to create the user in AWS: "The attribute name is required"**                                                                                | Terraform now sets a first and last name (`user_given_name`, `user_surname`) and `mail`                                                                                                                          |
+| **Provision on demand takes one group with at most five members, and the azuread provider's resource cannot list members**                                 | A `terraform_data` step calls the Graph `provisionOnDemand` API with `az rest` for the group and its five added users                                                                                            |
+| **Five more users would need five more P2 licenses for Conditional Access**                                                                                | The users were removed after the test; an empty username now means no user                                                                                                                                       |
+| **A rebuild after `terraform destroy` failed: the workforce pool ID was still reserved, and `terraform import` stopped on "Invalid count argument"**       | Undeleted the pool and provider and adopted them with `import` blocks; the SCIM step's `count` now uses usernames (known at plan time) instead of object IDs                                                     |
+| **The My Apps AWS tile failed: "Something doesn't compute"**                                                                                               | CloudTrail showed "invalid name id policy format"; the decoded SAML response had a persistent Name ID. Sign-in starts from the AWS access portal URL instead                                                     |
+| **OpenVAS: the class's multi-cloud AWS folder still runs Greenbone's 15 containers as one ECS task (limit 10)**                                            | Use only the Google Cloud version, which runs the same stack with Docker Compose on a Compute Engine VM                                                                                                          |
+| **OpenVAS: the deploy pipeline needs a `main` branch and a broad deploy identity, but this repo is public with one branch per lab**                        | Deploy from the lab computer: `apis.tf` replaces the bootstrap and `build-images.sh` replaces the image step                                                                                                     |
+| **OpenVAS: the first scan VM's startup script failed with exit status 127 (files copied from Windows had CRLF line endings)**                              | Converted `openvas/` to LF; `terraform test` now fails if the startup script or `config/` templates contain `\r`                                                                                                 |
+| **OpenVAS: the second scan VM deleted itself after 30 seconds; `docker compose up` failed with `dial tcp ...:443: i/o timeout` from Greenbone's registry** | Cloud NAT logs showed hundreds of `DROPPED` connections: the default 64 ports per VM ran out during parallel image pulls. Turned on dynamic port allocation (1,024 to 8,192 ports per VM); a plan test checks it |
+| **OpenVAS: the third scan loaded all feeds (199,103 tests), then gvmd refused the target: `400 Error in host specification` for `10.60.0.10/32`**          | gvmd accepts IPv4 CIDR blocks only up to /30. The runner now sends single-address CIDRs as plain IPs (and a /31 as two addresses) before creating the target                                                     |
+| **OpenVAS: the fourth scan VM deleted itself during image pulls: `failed to copy: read tcp ... read: connection timed out` (no NAT drops)**                | A download from Greenbone's registry stalled. `startup.sh` now runs `docker compose pull` up to 5 times (waits of 30 to 120 s; layers already downloaded are kept) before `docker compose up`                    |
+| **OpenVAS: a firewall rule cannot combine a source service account with target tags**                                                                      | The test target gets its own service account with no roles, and the rule targets that account                                                                                                                    |
+
+### **7.3 Saving money and teardown challenges**
+
+- **Nothing in the Terraform state is billed.** Entra users, groups, apps, and assignments come with the tenant; AWS IAM Identity Center is free; Google Cloud does not charge for Workforce Identity Federation; role grants and the generated password cost nothing. The state file is a few kilobytes in the shared bucket.
+- **Licensing is the real cost.** Conditional Access needs an Entra ID P1 or P2 license for each covered user. The tenant has one paid P2 license, so the five added users were removed after the test instead of buying five more.
+- **The access itself can cost money.** `roles/editor` lets the user create billable Google Cloud resources, and `BalericaBank-Operator` can start the AWS lab's tagged instance. Setting `user_in_group = false` turns off both without deleting anything.
+- **OpenVAS costs only while it runs.** The Cloud Run MCP server is about $0 when idle; each scan VM (e2-standard-4) runs for a few hours and deletes itself; Cloud NAT is about $1 a day while it exists; the e2-micro test target is in the free tier in us-central1. Scheduled scans are off and scans stop after 6 hours, so nothing runs up cost unattended.
+- **Teardown challenge:** a deleted workforce pool reserves its ID for 30 days, so a quick rebuild needs a new `workforce_pool_id`.
+- **Teardown challenge:** users deleted in Entra cannot be provisioned on demand, so their AWS users stay until the next SCIM cycle disables them.
+
+---
+
+## **8. References**
+
+### **Microsoft Entra ID**
+
+- [**Conditional Access: require MFA for all users**](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-mfa-strength)
+- [**What is automated app user provisioning (SCIM)?**](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/user-provisioning)
+- [**On-demand provisioning**](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/provision-on-demand)
+- [**Configure group claims for applications**](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-group-claims)
+- [**Microsoft Graph: synchronizationJob provisionOnDemand**](https://learn.microsoft.com/en-us/graph/api/synchronization-synchronizationjob-provisionondemand)
+- [**What is Conditional Access? (license requirements)**](https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview)
+
+### **AWS**
+
+- [**AWS IAM Identity Center: SCIM provisioning**](https://docs.aws.amazon.com/singlesignon/latest/userguide/provision-automatically.html)
+- [**AWS IAM Identity Center: Microsoft Entra ID as the identity source**](https://docs.aws.amazon.com/singlesignon/latest/userguide/idp-microsoft-entra.html)
+
+### **Google Cloud**
+
+- [**Configure Workforce Identity Federation with Microsoft Entra ID**](https://docs.cloud.google.com/iam/docs/workforce-sign-in-microsoft-entra-id)
+- [**Best practices for Workforce Identity Federation**](https://docs.cloud.google.com/iam/docs/best-practices-workforce-identity-federation)
+- [**Troubleshoot Workforce Identity Federation**](https://docs.cloud.google.com/iam/docs/troubleshooting-workforce-identity-federation)
+
+### **OpenVAS**
+
+- [**Greenbone Community Containers**](https://greenbone.github.io/docs/latest/22.4/container/)
+- [**Cloud Run documentation**](https://cloud.google.com/run/docs)
+- [**Limit a VM's run time (`max_run_duration`)**](https://cloud.google.com/compute/docs/instances/limit-vm-runtime)
+- [**VPC firewall rules**](https://cloud.google.com/firewall/docs/firewalls)
+
+### **Terraform**
+
+- [**AzureAD provider**](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs)
+- [**AWS provider**](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
+- [**Google provider**](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
+- [**Random provider**](https://registry.terraform.io/providers/hashicorp/random/latest/docs)
+- [**The terraform_data resource**](https://developer.hashicorp.com/terraform/language/resources/terraform-data)
+- [**GCS backend**](https://developer.hashicorp.com/terraform/language/backend/gcs)
+
+### **Repositories**
+
+- [**This repository: `class-7-5-azure-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs)
+- [**`cross-cloud-iam-azure-to-aws-lab`**: the AWS connection this project reuses](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab)
+- [**`cross-cloud-iam-azure-to-gcp-lab`**: the earlier Entra to Google Cloud lab](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab)
+
+---
+
+## **9. Troubleshooting**
+
+### **9.1 Symptoms and fixes**
+
+| **Symptom**                                                                  | **Likely cause**                                                                                              | **Fix**                                                                                             |
+|------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| **Stage 2 fails: group not found in the identity store**                     | SCIM has not copied the group to AWS yet                                                                      | **Provision on demand**, or wait for the next cycle                                                 |
+| **Google console: 403 or "not authorized" after sign-in**                    | No `groups` claim in the token, or the role is not bound                                                      | Check the group is assigned to the Google app; use **Debug IdP token** on the provider              |
+| **Google sign-in: AADSTS50105**                                              | The user is not in the group                                                                                  | Check `user_in_group = true`                                                                        |
+| **Workforce pool creation: permission denied**                               | Application Default Credentials belong to the wrong account                                                   | `gcloud auth application-default login` as the organization admin                                   |
+| **Plan: `allowed_account_ids` error**                                        | The AWS login is for another account                                                                          | Set `aws_profile`, or sign in to the lab account                                                    |
+| **The user is blocked at sign-in**                                           | Another Conditional Access policy applies                                                                     | Entra **Sign-in logs** > the failed sign-in > **Conditional Access** tab                            |
+| **SCIM: user `Failure`, "The attribute name is required"**                   | The user has no first or last name                                                                            | Set `user_given_name` and `user_surname`, apply, then provision on demand                           |
+| **Apply: the SCIM step fails with `az: command not found` or a WSL message** | `bash` resolved to WSL, not Git Bash                                                                          | Run `terraform apply` in Git Bash                                                                   |
+| **AWS: "Something doesn't compute" from the My Apps tile**                   | IdP-initiated sign-in gets a persistent Name ID                                                               | Start from `terraform output -raw aws_access_portal_url`                                            |
+| **OpenVAS plan: "images_pushed = true needs runner_image_tag..."**           | The images were not built yet                                                                                 | Run `openvas/build-images.sh` first                                                                 |
+| **OpenVAS: no scan heartbeat after 15 minutes**                              | The scan VM is still installing Docker or pulling images, or its startup script failed (see `scanctl serial`) | `openvas/scanctl serial <SCAN_ID>`; more in [**Runbook 13.8**](docs/RUNBOOK.md#138-troubleshooting) |
+
+### **9.2 Commands used to troubleshoot**
+
+Read-only. Each one checks one layer: Entra sign-in, SCIM, AWS, Google Cloud, or Terraform.
+
+```bash
+# Entra: sign-ins for the user, with the error code and the Conditional Access result
+az rest --method get \
+  --url "https://graph.microsoft.com/v1.0/auditLogs/signIns?\$filter=userPrincipalName eq 'entra-id-test-user@tiqs.net'&\$top=10" \
+  --query "value[].{time:createdDateTime,app:appDisplayName,error:status.errorCode,ca:conditionalAccessStatus}" -o table
+
+# SCIM: the AWS app's provisioning log
+SP=$(az ad sp list --display-name "AWS IAM Identity Center (successor to AWS Single Sign-On)" --query "[0].id" -o tsv)
+az rest --method get \
+  --url "https://graph.microsoft.com/v1.0/auditLogs/provisioning?\$filter=servicePrincipal/id eq '$SP'&\$top=20" \
+  --query "value[].{time:activityDateTime,who:sourceIdentity.displayName,action:provisioningAction,status:provisioningStatusInfo.status}" -o table
+
+# AWS: is the user there, and how many members does the group have?
+STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
+aws identitystore list-users --identity-store-id "$STORE_ID" \
+  --filters AttributePath=UserName,AttributeValue=entra-id-test-user@tiqs.net --query "Users[0].[UserName,Name.GivenName,Name.FamilyName]"
+GROUP_AWS=$(aws identitystore get-group-id --identity-store-id "$STORE_ID" \
+  --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' --query GroupId --output text)
+aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" --query "length(GroupMemberships)"
+
+# AWS: console sign-ins (CloudTrail)
+aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=ConsoleLogin \
+  --max-results 10 --query "Events[].[EventTime,Username]" --output text
+
+# Google Cloud: provider state and the project role for the workforce pool
+gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global --format="value(state)"
+gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" \
+  --filter="bindings.members:workforcePools" --format="table(bindings.role)"
+
+# Terraform: does the deployment match the code?
+cd terraform && terraform state list && terraform plan
+```
+
+The decoded SAML response (browser developer tools, the `SAMLResponse` form field) showed why the My Apps tile failed: a persistent Name ID instead of the email address. More cases: [**Runbook section 10**](docs/RUNBOOK.md#10-troubleshooting).
+
+---
+
+## **10. Author and Contributors**
+
+| **Role**            | **Name**                                                    |
+|---------------------|-------------------------------------------------------------|
+| **Author**          | T.I.Q.S.                                                    |
+| **Group Leader**    | John Sweeney                                                |
+| **Group Name**      | JerMutants - Brotherhood of the Wolfpack                    |
+| **Cloud Platforms** | Azure, AWS, Google Cloud                                    |
+| **Project**         | Cross-Cloud IAM: One Entra ID User for AWS and Google Cloud |
+| **Version**         | 1.7                                                         |
+| **Last Updated**    | December 22, 2026                                           |
+
+### **Version history**
+
+| **Version** | **Date**   | **Changes**                                                                                                                                                                                                                                                                |
+|-------------|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **0.1**     | 2026-12-19 | Terraform for the user, MFA, Google workforce federation, and AWS access; validated and planned                                                                                                                                                                            |
+| **0.2**     | 2026-12-19 | Runbook added; revocation switch `user_in_group`; README follows the lab template                                                                                                                                                                                          |
+| **1.0**     | 2026-12-20 | Deployed and verified: both sign-ins with MFA, revocation, and restore; Artifacts section; user names and `mail` for SCIM                                                                                                                                                  |
+| **1.1**     | 2026-12-20 | Five added users (apply prompts) built, verified, and removed; README completed against the lab template: all files, all screenshots, troubleshooting commands, cost review                                                                                                |
+| **1.2**     | 2026-12-20 | Gate checker (`python/gate_checker.py`, 12 gates, read-only) and offline tests                                                                                                                                                                                             |
+| **1.3**     | 2026-12-20 | Gate checker scoreboard and JSON, text, and PDF reports; RECRUITER.md                                                                                                                                                                                                      |
+| **1.4**     | 2026-12-21 | OpenVAS on Google Cloud (`openvas/`): Google Cloud parts of the class project, local deploy, lab-safe defaults, optional test target; runbook section 13                                                                                                                   |
+| **1.5**     | 2026-12-21 | Code review fixes: gate 10 passes a revocation only on AADSTS50105; OpenVAS `scanctl mcp-user` stops on a failed read; unique scan IDs and create-only scan requests; scan VM bucket access split by prefix; load balancer waits for stage 2; offline Terraform plan tests |
+| **1.6**     | 2026-12-22 | Rebuild after a destroy: workforce pool undeleted and imported; SCIM step `count` fixed for import; OpenVAS runbook creates its project and bills API calls to it                                                                                                          |
+| **1.7**     | 2026-12-22 | Google app admin consent (fixes "Need admin approval"); gate 06 checks the tenant-wide consent grant (unit-tested); OpenVAS deployed, first full scan, torn down                                                                                                           |

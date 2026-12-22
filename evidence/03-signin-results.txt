@@ -1,0 +1,51 @@
+# Sign-in results (Entra sign-in log and AWS CloudTrail), read-only
+# Captured 2026-12-20T05:54Z. IP addresses and locations are omitted.
+
+$ Entra sign-in log for entra-id-test-user@tiqs.net (UTC)
+2026-12-20T03:25:57Z | My Apps | error 50072 | CA failure | Due to a configuration change made by your administrator, or because y
+2026-12-20T04:22:30Z | My Apps | error 50055 | CA success | The password is expired.
+2026-12-20T04:22:54Z | My Apps | error 0 | CA success | Other.
+2026-12-20T04:23:29Z | My Apps | error 0 | CA success | Other.
+2026-12-20T04:23:30Z | AWS IAM Identity Center (successor to AWS Single Sign-On) | error 0 | CA success | Other.
+2026-12-20T04:24:06Z | AWS IAM Identity Center (successor to AWS Single Sign-On) | error 0 | CA success | Other.
+2026-12-20T04:40:43Z | My Apps | error 50140 | CA success | This occurred due to 'Keep me signed in' interrupt when the user was s
+2026-12-20T04:40:45Z | My Apps | error 0 | CA success | Other.
+2026-12-20T04:40:57Z | My Apps | error 0 | CA success | Other.
+2026-12-20T04:40:58Z | AWS IAM Identity Center (successor to AWS Single Sign-On) | error 0 | CA success | Other.
+2026-12-20T04:50:26Z | Google Cloud Workforce Identity Federation | error 0 | CA success | Other.
+2026-12-20T04:50:58Z | AWS IAM Identity Center (successor to AWS Single Sign-On) | error 0 | CA success | Other.
+2026-12-20T05:15:54Z | AWS IAM Identity Center (successor to AWS Single Sign-On) | error 0 | CA success | Other.
+2026-12-20T05:22:20Z | AWS IAM Identity Center (successor to AWS Single Sign-On) | error 0 | CA success | Other.
+2026-12-20T05:30:59Z | AWS IAM Identity Center (successor to AWS Single Sign-On) | error 0 | CA success | Other.
+2026-12-20T05:42:27Z | Google Cloud Workforce Identity Federation | error 50105 | CA success | Your administrator has configured the application {appName} ('{appId}'
+2026-12-20T05:44:01Z | Azure Portal | error 0 | CA success | Other.
+2026-12-20T05:44:17Z | Azure Portal | error 0 | CA success | Other.
+2026-12-20T05:47:04Z | Google Cloud Workforce Identity Federation | error 0 | CA success | Other.
+
+$ AWS CloudTrail signin.amazonaws.com events for the test user's sign-ins (UTC)
+2026-12-20T04:23:31Z ExternalIdPDirectoryLogin | Response contains invalid name id policy format
+2026-12-20T04:23:31Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T04:24:06Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T04:24:06Z ExternalIdPDirectoryLogin | Response contains invalid name id policy format
+2026-12-20T04:40:58Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T04:40:58Z ExternalIdPDirectoryLogin | Response contains invalid name id policy format
+2026-12-20T04:50:59Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T04:50:59Z ExternalIdPDirectoryLogin | Response contains invalid name id policy format
+2026-12-20T05:15:55Z ExternalIdPDirectoryLogin | Response contains invalid name id policy format
+2026-12-20T05:15:55Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T05:22:21Z ExternalIdPDirectoryLogin | Response contains invalid name id policy format
+2026-12-20T05:22:21Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T05:24:05Z ExternalIdPDirectoryLogin | Response contains invalid name id policy format
+2026-12-20T05:24:05Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T05:24:51Z ExternalIdPDirectoryLogin | Response is no longer valid as issue instant past its validity period
+2026-12-20T05:24:51Z CredentialVerification | {"CredentialVerification": "Failure"}
+2026-12-20T05:30:59Z CredentialChallenge | {"CredentialChallenge": "Success"}
+2026-12-20T05:31:00Z CredentialVerification | {"CredentialVerification": "Success"}
+2026-12-20T05:31:00Z UserAuthentication | {"UserAuthentication": "Success"}
+2026-12-20T05:32:31Z GetSigninToken | {}
+2026-12-20T05:32:31Z ConsoleLogin | {}
+2026-12-20T05:50:10Z CredentialChallenge | {"CredentialChallenge": "Success"}
+2026-12-20T05:50:11Z UserAuthentication | {"UserAuthentication": "Success"}
+2026-12-20T05:50:11Z CredentialVerification | {"CredentialVerification": "Success"}
+2026-12-20T05:50:55Z GetSigninToken | {}
+2026-12-20T05:50:55Z ConsoleLogin | {}

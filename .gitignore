@@ -1,0 +1,71 @@
+# --- Claude Code ------------------------------------------------------------
+CLAUDE.local.md
+.claude/
+
+# --- Secrets and credentials ------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.rdp
+credentials.json
+*service-account*.json
+*.secret
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Terraform --------------------------------------------------------------
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# --- Node -------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+
+# --- Editors and IDEs -------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Operating system files -------------------------------------------------
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# --- Logs and temporary files -----------------------------------------------
+*.log
+*.tmp
+*.bak
+*.orig
+
+# --- Gate checker reports (generated; object IDs and run details) ---------------
+reports/
+
+# --- Source archives (the OpenVAS zip from the class repo; contents are in openvas/) ---
+*.zip

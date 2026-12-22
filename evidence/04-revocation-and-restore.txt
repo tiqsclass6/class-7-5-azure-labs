@@ -1,0 +1,34 @@
+# Revocation and restore, read-only
+# Captured 2026-12-20T05:55Z
+
+$ Entra audit log for group CrossCloud_EntraID_Users (UTC)
+2026-12-20T05:38:51Z Remove member from group
+2026-12-20T05:46:53Z Add member to group
+
+$ Sign-ins after revocation (member removed 05:38:51Z; re-added 05:46:53Z)
+2026-12-20T05:42:27Z | Google Cloud Workforce Identity Federation | error 50105 | Your administrator has configured the application {appName} ('{appId}') to block users unless they are specifi
+2026-12-20T05:44:01Z | Azure Portal | error 0 | Other.
+2026-12-20T05:44:17Z | Azure Portal | error 0 | Other.
+2026-12-20T05:47:04Z | Google Cloud Workforce Identity Federation | error 0 | Other.
+
+$ Current state after restore
+Entra group members: entra-id-test-user@tiqs.net
+AWS group members: 1
+
+$ terraform plan
+No changes. Your infrastructure matches the configuration.
+
+$ terraform output (initial_password = <sensitive>, not shown)
+aws_access = "Assigned: CrossCloud_EntraID_Users has BalericaBank-Operator on the AWS account."
+aws_access_portal_url = "https://<identity-store-id>.awsapps.com/start"
+entra_my_apps_url = "https://myapps.microsoft.com"
+gcp_console_sign_in_url = "https://auth.cloud.google/signin/locations/global/workforcePools/entra-cross-cloud-pool/providers/entra-oidc?continueUrl=https%3A%2F%2Fconsole.cloud.google%2Fhome%2Fdashboard%3Fproject%3Dclass-6-5-tiqs"
+group_object_id = "<id>"
+next_steps = <<EOT
+1. Give the user their sign-in name and the password from: terraform output -raw initial_password
+2. The user signs in at https://myapps.microsoft.com in a private window, sets a new password, and registers MFA.
+3. Google Cloud: open the gcp_console_sign_in_url output.
+4. AWS: after stage 2, open the aws_access_portal_url output (not the My Apps tile; see docs/RUNBOOK.md section 6.2).
+
+EOT
+user_upn = "entra-id-test-user@tiqs.net"

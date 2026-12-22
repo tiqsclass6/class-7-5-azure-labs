@@ -1,0 +1,91 @@
+# Stage 1 verification (Microsoft Entra ID and Google Cloud), read-only
+# Captured 2026-12-20T05:53Z
+
+$ terraform state list
+data.aws_identitystore_groups.all[0]
+data.aws_ssoadmin_instances.this[0]
+data.aws_ssoadmin_permission_set.operator[0]
+data.azuread_service_principal.aws
+aws_ssoadmin_account_assignment.cross_cloud[0]
+azuread_app_role_assignment.aws
+azuread_app_role_assignment.gcp
+azuread_application.gcp
+azuread_conditional_access_policy.mfa
+azuread_group.cross_cloud
+azuread_service_principal.gcp
+azuread_user.cross_cloud
+google_iam_workforce_pool.entra
+google_iam_workforce_pool_provider.entra
+google_project_iam_member.cross_cloud
+random_password.user
+
+$ az ad user show --id entra-id-test-user@tiqs.net
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users(userPrincipalName,displayName,givenName,surname,mail,accountEnabled,userType)/$entity",
+  "accountEnabled": true,
+  "displayName": "Entra ID Test User",
+  "givenName": "EntraID",
+  "mail": "entra-id-test-user@tiqs.net",
+  "surname": "TestUser",
+  "userPrincipalName": "entra-id-test-user@tiqs.net",
+  "userType": "Member"
+}
+
+$ az ad group member list --group CrossCloud_EntraID_Users
+[
+  "entra-id-test-user@tiqs.net"
+]
+
+$ group app role assignments
+App                                                        Created
+---------------------------------------------------------  ----------------------------
+AWS IAM Identity Center (successor to AWS Single Sign-On)  2026-12-20T03:01:33.4214718Z
+Google Cloud Workforce Identity Federation                 2026-12-20T03:01:33.4278685Z
+
+$ Conditional Access policy
+{
+  "displayName": "Require MFA for Entra ID Test User",
+  "state": "enabled",
+  "includeUsers": [
+    "<id>"
+  ],
+  "includeApplications": [
+    "All"
+  ],
+  "clientAppTypes": [
+    "all"
+  ],
+  "grantControls": [
+    "mfa"
+  ]
+}
+
+$ Google app service principal
+Name                                        AssignmentRequired    Enabled
+------------------------------------------  --------------------  ---------
+Google Cloud Workforce Identity Federation  True                  True
+
+$ gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global
+displayName: Entra ID cross-cloud users
+name: locations/global/workforcePools/entra-cross-cloud-pool
+parent: organizations/<GCP_ORGANIZATION_ID>
+sessionDuration: 3600s
+state: ACTIVE
+
+$ gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global
+attributeCondition: assertion.tid == '<TENANT_ID>'
+attributeMapping:
+  google.display_name: assertion.preferred_username
+  google.groups: assertion.groups
+  google.subject: assertion.oid
+name: locations/global/workforcePools/entra-cross-cloud-pool/providers/entra-oidc
+oidc:
+  issuerUri: https://login.microsoftonline.com/<TENANT_ID>/v2.0
+  webSsoConfig:
+    assertionClaimsBehavior: ONLY_ID_TOKEN_CLAIMS
+    responseType: ID_TOKEN
+state: ACTIVE
+
+$ gcloud projects get-iam-policy class-6-5-tiqs (workforce pool members only)
+ROLE: roles/editor
+MEMBERS: principalSet://iam.googleapis.com/locations/global/workforcePools/entra-cross-cloud-pool/group/<id>

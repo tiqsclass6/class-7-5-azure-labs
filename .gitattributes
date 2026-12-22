@@ -1,0 +1,6 @@
+# Shell scripts and Terraform files keep LF line endings on every platform.
+*.sh text eol=lf
+*.tf text eol=lf
+# Files the scan VM reads as-is: CRLF would end up inside env values.
+*.tftpl text eol=lf
+openvas/scanctl text eol=lf

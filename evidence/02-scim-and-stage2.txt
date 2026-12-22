@@ -1,0 +1,61 @@
+# SCIM provisioning and stage 2 (AWS IAM Identity Center), read-only
+# Captured 2026-12-20T05:54Z
+
+$ aws identitystore get-user-id ... entra-id-test-user@tiqs.net
+{
+    "UserName": "entra-id-test-user@tiqs.net",
+    "DisplayName": "Entra ID Test User",
+    "Name": {
+        "Formatted": "EntraID TestUser",
+        "FamilyName": "TestUser",
+        "GivenName": "EntraID"
+    },
+    "Emails": [
+        "entra-id-test-user@tiqs.net"
+    ]
+}
+
+$ aws identitystore get-group-id ... CrossCloud_EntraID_Users
+{
+    "IdentityStoreId": "<identity-store-id>",
+    "GroupId": "<id>",
+    "GroupArn": "arn:aws:identitystore:::group/<id>"
+}
+
+$ aws identitystore list-group-memberships ...
+[
+    "<id>"
+]
+
+$ Entra provisioning log for the AWS app (since stage 1)
+2026-12-20T03:07:17Z create | CrossCloud_EntraID_Users | success 
+2026-12-20T03:07:18Z other | CrossCloud_EntraID_Users | skipped 
+2026-12-20T03:07:18Z create | Entra ID Test User | failure "detail":"name: The attribute name is required","status":"40
+2026-12-20T03:17:46Z other | CrossCloud_EntraID_Users | skipped 
+2026-12-20T03:17:48Z other | CrossCloud_EntraID_Users | skipped 
+2026-12-20T03:17:48Z create | Entra ID Test User | success 
+2026-12-20T03:17:49Z update | CrossCloud_EntraID_Users | success 
+2026-12-20T03:21:16Z other | CrossCloud_EntraID_Users | skipped 
+2026-12-20T03:21:16Z other | Entra ID Test User | skipped 
+2026-12-20T03:21:17Z update | CrossCloud_EntraID_Users | success 
+2026-12-20T03:21:17Z update | CrossCloud_EntraID_Users | success 
+2026-12-20T04:41:33Z other | Entra ID Test User | skipped 
+2026-12-20T04:54:53Z update | Entra ID Test User | success 
+2026-12-20T05:41:19Z other | CrossCloud_EntraID_Users | skipped 
+2026-12-20T05:41:20Z disable | Entra ID Test User | success 
+2026-12-20T05:41:21Z update | CrossCloud_EntraID_Users | success 
+2026-12-20T05:41:21Z other | CrossCloud_EntraID_Users | skipped 
+
+$ permission set assignment (stage 2)
+[
+    {
+        "AccountId": "############",
+        "PermissionSetArn": "arn:aws:sso:::permissionSet/<instance-id>/<permission-set-id>",
+        "PrincipalType": "GROUP",
+        "PrincipalId": "<id>"
+    }
+]
+{
+    "Name": "BalericaBank-Operator",
+    "SessionDuration": "PT1H"
+}

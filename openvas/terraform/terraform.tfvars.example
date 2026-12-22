@@ -1,0 +1,36 @@
+# Copy to terraform.tfvars (Git ignores it) and fill in.
+# Image tags are written to images.auto.tfvars by ../build-images.sh.
+
+# A dedicated project with billing. Not the project used by the main
+# deployment or the paused GCP lab: the scanner can create and delete VMs
+# anywhere in its project.
+project_id = "my-openvas-project"
+region     = "us-central1"
+zone       = "us-central1-a"
+
+# Lab default: Terraform creates a VPC, the scanner subnet and Cloud NAT.
+create_network      = true
+scanner_subnet_cidr = "10.60.0.0/24"
+
+# Lab scan target: a small Ubuntu + nginx VM at 10.60.0.10 (test_target.tf).
+create_test_target = true
+
+# Only hosts you own and are authorized to scan. The MCP server refuses
+# anything outside allowed_target_cidrs (defaults to scan_targets).
+scan_targets       = ["10.60.0.10/32"]
+scan_exclude_hosts = []
+
+# Stage switch: leave false for the first apply, run ../build-images.sh,
+# then set true and apply again to create the Cloud Run MCP server.
+images_pushed = false
+
+# Lab-safe limits (these are already the defaults).
+schedule_enabled = false
+max_scan_hours   = 6
+feed_wait_hours  = 4
+use_spot         = false
+
+# Optional HTTPS load balancer + Cloud Armor allowlist (about $20-25/month).
+# Empty means users connect to the Cloud Run URL with a bearer token only.
+mcp_domain_name   = ""
+mcp_allowed_cidrs = []
