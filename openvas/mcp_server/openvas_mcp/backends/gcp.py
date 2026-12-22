@@ -113,10 +113,14 @@ class GcpBackend(ScanBackend):
         return sid
 
     def active_scans(self) -> list[dict[str, Any]]:
-        out = []
-        for inst in self.compute.list(
+        from google.cloud import compute_v1
+
+        # The client takes only project and zone as keywords; a filter needs a request object.
+        request = compute_v1.ListInstancesRequest(
             project=self.s.gcp_project, zone=self.s.gcp_zone, filter='labels.openvas-scan = "true"'
-        ):
+        )
+        out = []
+        for inst in self.compute.list(request=request):
             if inst.status in _ACTIVE:
                 out.append(self._view(inst, self._status_doc(inst.name)))
         return sorted(out, key=lambda x: x["created_at"] or "", reverse=True)
@@ -163,13 +167,15 @@ class GcpBackend(ScanBackend):
         req_blob.upload_from_string(render_env(request), content_type="text/plain", if_generation_match=0)
         try:
             op = self.compute.insert(
-                project=self.s.gcp_project,
-                zone=self.s.gcp_zone,
-                source_instance_template=self.s.instance_template,
-                instance_resource=compute_v1.Instance(
-                    name=scan_id,
-                    labels={"openvas-scan": "true", "requested-by": label_value(user)},
-                ),
+                request=compute_v1.InsertInstanceRequest(
+                    project=self.s.gcp_project,
+                    zone=self.s.gcp_zone,
+                    source_instance_template=self.s.instance_template,
+                    instance_resource=compute_v1.Instance(
+                        name=scan_id,
+                        labels={"openvas-scan": "true", "requested-by": label_value(user)},
+                    ),
+                )
             )
             op.result(timeout=180)
         except Exception:

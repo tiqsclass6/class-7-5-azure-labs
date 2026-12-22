@@ -1,0 +1,24 @@
+# AI agent permission tests on the live MCP server (BAM 2 and 3), 2026-12-22, UTC
+# Claude Code connected as two agents created by Terraform (openvas/terraform/agents.tf).
+
+$ scanctl mcp-agents
+claude-code-operator	operator
+claude-code-viewer	viewer
+
+$ MCP server log (Cloud Run): one line per test
+2026-12-22 21:32:44,825 INFO mcp.server.mcpserver.server Tool 'start_scan' failed: 'Error executing tool start_scan: user claude-code-viewer (role viewer) is not allowed to do this (scans:write)'
+2026-12-22 21:32:58,011 INFO mcp.server.mcpserver.server Tool 'start_scan' failed: 'Error executing tool start_scan: 203.0.113.10/32 is outside the allowed scan ranges'
+2026-12-22 21:33:25,172 INFO openvas_mcp.audit user=claude-code-operator action=start_scan scan=openvas-scan-20261222-213304-292d targets=10.60.0.10/32 excluded=
+2026-12-22 21:33:33,586 INFO openvas_mcp.audit user=claude-code-operator action=stop_scan scan=openvas-scan-20261222-213304-292d force=True
+
+  viewer,   scan 10.60.0.10/32    refused: the viewer role lacks scans:write
+  operator, scan 203.0.113.10/32  refused: outside the allowed ranges
+  operator, scan 10.60.0.10/32    started
+  operator, force stop            accepted
+
+$ Google Cloud audit log for that scan VM: who created and deleted it
+2026-12-22T21:33:04.392466Z  v1.compute.instances.insert  openvas-mcp@<OPENVAS_PROJECT>.iam.gserviceaccount.com
+2026-12-22T21:33:22.531210Z  v1.compute.instances.insert  openvas-mcp@<OPENVAS_PROJECT>.iam.gserviceaccount.com
+2026-12-22T21:33:33.286485Z  v1.compute.instances.delete  openvas-mcp@<OPENVAS_PROJECT>.iam.gserviceaccount.com
+
+The MCP server's service account did both, with the custom roles from iam.tf. No person's sign-in was used.

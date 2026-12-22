@@ -99,7 +99,7 @@ A scan takes about 5 minutes to start, then 1-3 hours to load the feeds, then th
 
 ```bash
 cd openvas/terraform && terraform init -backend=false && terraform test   # 10 tests, mock Google provider
-cd ../mcp_server && python -m pytest -q                                   # 24 tests (after pip install -r requirements*.txt)
+cd ../mcp_server && python -m pytest -q                                   # 27 tests (after pip install -r requirements*.txt)
 ```
 
 ## Cost (rough)

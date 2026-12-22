@@ -20,7 +20,8 @@ def fake_google(monkeypatch):
     google = types.ModuleType("google")
     cloud = types.ModuleType("google.cloud")
     compute_v1 = types.ModuleType("google.cloud.compute_v1")
-    compute_v1.Instance = lambda **kw: types.SimpleNamespace(**kw)
+    for message in ("Instance", "ListInstancesRequest", "InsertInstanceRequest"):
+        setattr(compute_v1, message, lambda **kw: types.SimpleNamespace(**kw))
     api_core = types.ModuleType("google.api_core")
     exceptions = types.ModuleType("google.api_core.exceptions")
     exceptions.NotFound = NotFound
@@ -86,13 +87,14 @@ class Compute:
         self.instances = {}
         self.deleted = []
 
-    def insert(self, project, zone, source_instance_template, instance_resource):
+    def insert(self, *, request):
+        instance_resource = request.instance_resource
         self.instances[instance_resource.name] = types.SimpleNamespace(
             name=instance_resource.name,
             status="PROVISIONING",
             creation_timestamp="2026-12-17T10:00:00Z",
             labels=instance_resource.labels,
-            template=source_instance_template,
+            template=request.source_instance_template,
         )
         return Op()
 
@@ -101,8 +103,8 @@ class Compute:
             raise NotFound(instance)
         return self.instances[instance]
 
-    def list(self, project, zone, filter):
-        assert "openvas-scan" in filter
+    def list(self, *, request):
+        assert "openvas-scan" in request.filter
         return list(self.instances.values())
 
     def delete(self, project, zone, instance):

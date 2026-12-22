@@ -72,14 +72,15 @@ def server_url():
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
-    sock.close()
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-    t = threading.Thread(target=srv.run, daemon=True)
+    srv = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+    # Hand over the bound socket, so no other program can take the port in between.
+    t = threading.Thread(target=srv.run, kwargs={"sockets": [sock]}, daemon=True)
     t.start()
-    for _ in range(100):
-        if srv.started:
-            break
+    # A busy computer can need more than 5 seconds; fail here, not in the first test.
+    deadline = time.monotonic() + 30
+    while not srv.started and time.monotonic() < deadline:
         time.sleep(0.05)
+    assert srv.started, "test server did not start within 30 seconds"
     yield f"http://127.0.0.1:{port}", backend
     srv.should_exit = True
     t.join(5)

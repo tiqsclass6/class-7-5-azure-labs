@@ -83,6 +83,11 @@ run "stage2_with_domain" {
     condition     = length(google_cloud_run_v2_service.mcp) == 1 && length(google_compute_region_network_endpoint_group.mcp) == 1
     error_message = "Stage 2 with a domain must create Cloud Run and the load balancer."
   }
+  # A slow cold start once took longer than 30 seconds and failed the deploy.
+  assert {
+    condition     = google_cloud_run_v2_service.mcp[0].template[0].containers[0].startup_probe[0].period_seconds * google_cloud_run_v2_service.mcp[0].template[0].containers[0].startup_probe[0].failure_threshold >= 60
+    error_message = "The MCP server needs at least 60 seconds to start."
+  }
 }
 
 run "stage2_needs_image_tags" {

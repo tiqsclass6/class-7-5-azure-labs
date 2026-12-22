@@ -69,7 +69,8 @@ resource "google_cloud_run_v2_service" "mcp" {
           cpu    = "1"
           memory = "512Mi"
         }
-        cpu_idle = true
+        cpu_idle          = true
+        startup_cpu_boost = true
       }
 
       dynamic "env" {
@@ -84,8 +85,9 @@ resource "google_cloud_run_v2_service" "mcp" {
         http_get {
           path = "/healthz"
         }
+        # Up to 2 minutes. Normal starts take 15-21 s, but a slow one passed the old 30 s limit.
         period_seconds    = 3
-        failure_threshold = 10
+        failure_threshold = 40
       }
     }
   }
