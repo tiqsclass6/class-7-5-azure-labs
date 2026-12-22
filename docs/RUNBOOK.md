@@ -24,6 +24,7 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 12. [**Add five users**](#11-add-five-users)
 13. [**Gate checks**](#12-gate-checks)
 14. [**OpenVAS on Google Cloud**](#13-openvas-on-google-cloud)
+15. [**AI audit agent in Entra**](#14-ai-audit-agent-in-entra)
 
 ---
 
@@ -50,6 +51,8 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 | 2026-12-22 | **Images rebuilt** (07:13). **Fourth scan failed at image pull** (07:22, registry stall). Pull retries applied 07:27; fifth scan pulled in 9 min on attempt 1, heartbeat 07:40 (`loading_feeds`).                                                                                                                                                                                                                                                                                            |
 | 2026-12-22 | **Fifth scan finished** (09:34, exit 0). Feeds ready 09:25 (199,103 tests); target created as `10.60.0.10` (the `/32` fix works); scan took 9 min; report uploaded (2 Low, 17 Log) and the VM deleted itself. Test target still running.                                                                                                                                                                                                                                                     |
 | 2026-12-22 | **OpenVAS torn down** (about 18:05 UTC). First destroy hit an expired Google sign-in and left a stale lock after removing most resources; after a re-login and `force-unlock`, the second destroy removed the last 12 (bucket and API entries). State empty; no VMs, Cloud Run, VPC, registry, secrets, or buckets left in the project. APIs stay enabled (no cost). The duplicate project was deleted (restorable for 30 days); the deployed project remains for a redeploy.                |
+| 2026-12-22 | **Local cleanup:** Python and lint caches and old gate reports deleted; `openvas/terraform/images.auto.tfvars` deleted and `images_pushed = false`, so a redeploy starts at stage 1; the 4 local OpenVAS images removed from Docker Desktop.                                                                                                                                                                                                                                                 |
+| 2026-12-22 | **AI agent permissions written, not deployed yet** (sections 13.6 and 14): read-only Entra audit agent; MCP agents and tokens in Terraform; custom roles replace `roles/compute.instanceAdmin.v1`; gate 13. Plans: main 21 to add, OpenVAS 10 offline tests pass. Both `openvas-lab-*` projects are now pending deletion, the deployed one included: restore it (section 13.1) before a redeploy.                                                                                            |
 
 Update this table after every apply or destroy.
 
@@ -154,7 +157,7 @@ cd terraform
 terraform init
 terraform fmt -check
 terraform validate
-terraform plan        # expect: Plan: 11 to add, 0 to change, 0 to destroy
+terraform plan        # expect: Plan: 21 to add, 0 to change, 0 to destroy
 ```
 
 ---
@@ -185,7 +188,7 @@ git check-ignore -v terraform/terraform.tfvars    # must print a .gitignore rule
 
 ```bash
 cd terraform
-terraform plan        # review: 11 to add
+terraform plan        # review: 21 to add (9 of them are the AI audit agent, section 14)
 terraform apply
 ```
 
@@ -207,7 +210,7 @@ az rest --method get --url "https://graph.microsoft.com/v1.0/groups/$GROUP_ID/ap
 # expect both apps: AWS IAM Identity Center (successor to AWS Single Sign-On) and Google Cloud Workforce Identity Federation
 
 az rest --method get --url "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies" \
-  --query "value[?displayName=='Require MFA for Entra ID Test User'].state" -o tsv
+  --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
 # expect: enabled
 ```
 
@@ -483,8 +486,8 @@ done
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
 terraform apply
-# expect with steps 2-3: 2 to import, 10 to add, 1 to change (the provider points at the new Google app)
-# expect after a purge:  12 to add
+# expect with steps 2-3: 2 to import, 19 to add, 1 to change (the provider points at the new Google app)
+# expect after a purge:  21 to add
 rm -f import-workforce.tf
 terraform plan                 # expect: No changes
 ```
@@ -647,20 +650,21 @@ terraform apply
 
 `python/gate_checker.py` checks each part of the project and reports **PASS**, **FAIL**, **ERROR**, or **MANUAL** for every check. It only reads: it changes nothing, runs `terraform plan` with `-lock=false`, never reads the password outputs, and masks the tenant, account, and organization IDs in its output and report. It needs Python 3.9 or later and no extra packages. Sign in first (section 1.0).
 
-| **Gate** | **Checks**                        | **Passes when**                                                                                                                                                                                   |
-|----------|-----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **01**   | Tools and sign-in                 | terraform, az, aws, gcloud, and git are installed; az, aws, and gcloud are signed in to the lab tenant, account, and organization; the domain is verified                                         |
-| **02**   | Terraform code and state          | `terraform validate` passes and `terraform plan` shows no changes (run with `-lock=false`)                                                                                                        |
-| **03**   | Entra user                        | The user exists, is enabled, and has a first name, last name, and `mail`                                                                                                                          |
-| **04**   | Entra group and membership        | The security group exists and its members match the code (`user_in_group`, added users, `revoked_new_users`)                                                                                      |
-| **05**   | MFA policy and licensing          | The policy is on, requires MFA, covers exactly the project's users (no All, groups, or roles), and there is a P1/P2 license per covered user                                                      |
-| **06**   | Google Cloud app in Entra         | Single tenant, ID tokens, correct redirect URI, assigned groups in the token, no client secret, assignment required, group assigned, tenant-wide admin consent for exactly `openid profile email` |
-| **07**   | Google Cloud workforce federation | Pool and provider active; issuer, client ID, attribute mapping, tenant condition, and one-hour sessions correct; the group has the project role                                                   |
-| **08**   | AWS app assignment and SCIM       | The group is assigned to the AWS app; the SCIM job runs, is not quarantined, and its last result for each user succeeded                                                                          |
-| **09**   | AWS IAM Identity Center           | The group and users are in AWS with names, AWS group members match Entra, and `BalericaBank-Operator` is assigned to the group                                                                    |
-| **10**   | Sign-ins with MFA                 | Each user signed in to both apps with MFA in the last 7 days; with `--expect-revoked`, the latest attempt was refused as not assigned (AADSTS50105); any other error is MANUAL                    |
-| **11**   | Added users                       | The added users in `terraform.tfvars` exist with the right names; with none, no extra members remain and `--removed-users` are gone                                                               |
-| **12**   | Repository hygiene                | `terraform.tfvars`, state, and reports cannot be committed; the lock file is kept; no real tenant, account, or organization ID in the files                                                       |
+| **Gate** | **Checks**                        | **Passes when**                                                                                                                                                                                                                          |
+|----------|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **01**   | Tools and sign-in                 | terraform, az, aws, gcloud, and git are installed; az, aws, and gcloud are signed in to the lab tenant, account, and organization; the domain is verified                                                                                |
+| **02**   | Terraform code and state          | `terraform validate` passes and `terraform plan` shows no changes (run with `-lock=false`)                                                                                                                                               |
+| **03**   | Entra user                        | The user exists, is enabled, and has a first name, last name, and `mail`                                                                                                                                                                 |
+| **04**   | Entra group and membership        | The security group exists and its members match the code (`user_in_group`, added users, `revoked_new_users`)                                                                                                                             |
+| **05**   | MFA policy and licensing          | The policy is on, requires MFA, covers exactly the project's users (no All, groups, or roles), and there is a P1/P2 license per covered user                                                                                             |
+| **06**   | Google Cloud app in Entra         | Single tenant, ID tokens, correct redirect URI, assigned groups in the token, no client secret, assignment required, group assigned, tenant-wide admin consent for exactly `openid profile email`                                        |
+| **07**   | Google Cloud workforce federation | Pool and provider active; issuer, client ID, attribute mapping, tenant condition, and one-hour sessions correct; the group has the project role                                                                                          |
+| **08**   | AWS app assignment and SCIM       | The group is assigned to the AWS app; the SCIM job runs, is not quarantined, and its last result for each user succeeded                                                                                                                 |
+| **09**   | AWS IAM Identity Center           | The group and users are in AWS with names, AWS group members match Entra, and `BalericaBank-Operator` is assigned to the group                                                                                                           |
+| **10**   | Sign-ins with MFA                 | Each user signed in to both apps with MFA in the last 7 days; with `--expect-revoked`, the latest attempt was refused as not assigned (AADSTS50105); any other error is MANUAL                                                           |
+| **11**   | Added users                       | The added users in `terraform.tfvars` exist with the right names; with none, no extra members remain and `--removed-users` are gone                                                                                                      |
+| **12**   | Repository hygiene                | `terraform.tfvars`, state, and reports cannot be committed; the lock file is kept; no real tenant, account, or organization ID in the files                                                                                              |
+| **13**   | AI agent identity                 | The audit agent's app is single tenant with one unexpired client secret; it holds exactly the read-only Graph permissions in `11-ai-agent.tf`, no permissions on other apps, and no directory roles or groups; enabled or stopped as set |
 
 ### **12.1 Run it**
 
@@ -684,7 +688,7 @@ IDs are masked in all three, but the files still describe the lab, so review the
 
 ### **12.2 Reading the results**
 
-After gate 12 (or the last gate you selected) the checker prints a **FINAL SCOREBOARD**: one line per gate with its PASS, FAIL, ERROR, and MANUAL counts and the gate's result, the totals, how many gates fully passed, and a RESULT line:
+After gate 13 (or the last gate you selected) the checker prints a **FINAL SCOREBOARD**: one line per gate with its PASS, FAIL, ERROR, and MANUAL counts and the gate's result, the totals, how many gates fully passed, and a RESULT line:
 
 ```text
 Gate 09: AWS IAM Identity Center            PASS=07  FAIL=00  ERROR=00  MANUAL=01  -> MANUAL
@@ -692,7 +696,7 @@ Gate 09: AWS IAM Identity Center            PASS=07  FAIL=00  ERROR=00  MANUAL=0
 RESULT: AUTOMATED CHECKS PASSED - complete the remaining MANUAL items.
 ```
 
-- `ALL 12 GATES PASSED`: every check passed.
+- `ALL 13 GATES PASSED`: every check passed.
 - `AUTOMATED CHECKS PASSED`: no FAIL or ERROR, but some MANUAL items are left.
 - `NOT READY`: at least one FAIL or ERROR (exit code 2).
 
@@ -705,7 +709,7 @@ RESULT: AUTOMATED CHECKS PASSED - complete the remaining MANUAL items.
 | **After**                     | **Gates**                          |
 |-------------------------------|------------------------------------|
 | Preflight (section 1)         | 01                                 |
-| Stage 1 (section 3)           | 01–07, 12                          |
+| Stage 1 (section 3)           | 01–07, 12, 13                      |
 | SCIM sync and stage 2 (4–5)   | 08, 09                             |
 | First sign-in (section 6)     | 10                                 |
 | Revocation (section 7)        | 04, 09, 10 with `--expect-revoked` |
@@ -716,7 +720,7 @@ RESULT: AUTOMATED CHECKS PASSED - complete the remaining MANUAL items.
 ### **12.3 Offline tests**
 
 ```bash
-python -m unittest discover -s python/tests -v     # 37 tests of the checker's logic; no cloud calls
+python -m unittest discover -s python/tests -v     # 44 tests of the checker's logic; no cloud calls
 ```
 
 ### **12.4 First run (2026-12-20)**
@@ -729,11 +733,11 @@ python -m unittest discover -s python/tests -v     # 37 tests of the checker's l
 
 Greenbone Community Edition (OpenVAS) as an on-demand vulnerability scanner, from the class's `openvas-ecs-Multi` project without its AWS parts or GitHub pipeline. How it works, the file list, and cost: [**openvas/README.md**](../openvas/README.md).
 
-It is a separate Terraform root (`openvas/terraform`) with its own state, `gs://class-7-5-assignments/cross-cloud-iam-entra-id-user-deployment-openvas`. Applying or destroying it cannot change sections 1–12. Gates 01–11 do not look at it; gate 12 scans its files.
+It is a separate Terraform root (`openvas/terraform`) with its own state, `gs://class-7-5-assignments/cross-cloud-iam-entra-id-user-deployment-openvas`. Applying or destroying it cannot change sections 1–12. Only gate 12 looks at it: it scans the files.
 
 **Rules:**
 
-- **Dedicated project.** The MCP server and scheduler get `roles/compute.instanceAdmin.v1` on the whole project. Never use `class-6-5-tiqs` or the paused GCP lab's project.
+- **Dedicated project.** The MCP server and scheduler can create VMs in it (only VMs named `openvas-scan-*`). Never use `class-6-5-tiqs` or the paused GCP lab's project.
 - **Authorized targets only.** The lab target is the test VM at `10.60.0.10`. The MCP server refuses anything outside `allowed_target_cidrs` (defaults to `scan_targets`).
 - **Reports stay out of Git and the chat.** They describe real vulnerabilities. `scanctl fetch` saves them to the Desktop.
 - **Evidence:** `scanctl` records your Windows username in the scan's `requested-by` label and the report's `REQUESTED_BY`. Mask it, along with the project number and bearer tokens.
@@ -765,6 +769,17 @@ gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleap
 
 Terraform charges its API calls to this project (`billing_project` in `versions.tf`), which is why Service Usage is enabled here first. To use an existing empty project instead, skip the three create lines and set `OV_PROJECT` to its ID.
 
+**Or restore the project you deleted.** A deleted project can be restored for 30 days. This brings back the one in `terraform.tfvars`, so skip the create lines above and the settings below:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/openvas/terraform"
+OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
+gcloud projects undelete "$OV_PROJECT"
+BILLING=$(gcloud billing projects describe class-6-5-tiqs --format='value(billingAccountName)')
+gcloud billing projects link "$OV_PROJECT" --billing-account="${BILLING#billingAccounts/}" --format="value(billingEnabled)"   # expect: True
+gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleapis.com --project "$OV_PROJECT"
+```
+
 **Settings:**
 
 ```bash
@@ -789,6 +804,7 @@ The example settings already have the lab values:
 | `create_test_target` | `true`              | Ubuntu + nginx VM at `10.60.0.10`, internal IP only       |
 | `scan_targets`       | `["10.60.0.10/32"]` | Only the test target                                      |
 | `images_pushed`      | `false`             | Stage 1 has no Cloud Run service                          |
+| `mcp_agents`         | viewer and operator | Two AI agents, one per role (section 13.6)                |
 | `schedule_enabled`   | `false`             | No monthly scan; start scans by hand                      |
 | `max_scan_hours`     | `6`                 | The runner stops and uploads a partial report             |
 | `feed_wait_hours`    | `4`                 | Feeds usually load in 1–3 hours                           |
@@ -860,16 +876,65 @@ RUN_ID=$(../scanctl reports | head -1)
 ../scanctl fetch "$RUN_ID"                 # to ~/Desktop/OpenVAS-Reports/<RUN_ID>/: report.xml, .csv, .txt, summary.json
 ```
 
-### **13.6 Claude Code users (MCP)**
+### **13.6 AI agents (MCP)**
+
+Terraform creates the AI agents. Each entry in `mcp_agents` (`terraform.tfvars`) gets its own token and one role:
+
+| **Agent in the example settings** | **Role**   | **Can**                      | **Cannot**                                   |
+|-----------------------------------|------------|------------------------------|----------------------------------------------|
+| `claude-code-viewer`              | `viewer`   | Read scan status and reports | Start or stop scans                          |
+| `claude-code-operator`            | `operator` | Also start and stop scans    | Scan anything outside `allowed_target_cidrs` |
+
+An agent never holds a Google Cloud credential. The MCP server acts for it with its own service account, `openvas-mcp`:
+
+| **`openvas-mcp` may**                                         | **Limited to**                                              | **Granted by (`iam.tf`)**                                  |
+|---------------------------------------------------------------|-------------------------------------------------------------|------------------------------------------------------------|
+| Create, read, and delete VMs and create their boot disks      | Names that start with `openvas-scan-`, in one zone          | Custom role `openvas_scan_launcher` with a condition       |
+| List VMs, use the scan template and subnet, follow operations | The dedicated project                                       | Custom role `openvas_scan_launch_context`                  |
+| Run VMs as a service account                                  | Only the scan VM's account                                  | `roles/iam.serviceAccountUser` on that account             |
+| Read the scans bucket                                         | That bucket                                                 | `roles/storage.objectViewer`                               |
+| Write and clear scan requests                                 | `requests/` only, never `config/`, `status/`, or `reports/` | Custom role `openvas_scan_request_writer` with a condition |
+| Read the agents' token hashes                                 | One secret                                                  | `roles/secretmanager.secretAccessor`                       |
+| Sign report download links                                    | Its own account                                             | `roles/iam.serviceAccountTokenCreator`                     |
+| Pull its image                                                | One registry                                                | `roles/artifactregistry.reader`                            |
+
+**Connect Claude Code** after stage 2. The token goes straight from the Terraform state to Claude Code and is not shown:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
-../scanctl mcp-user add lab-operator operator   # prints the token ONCE, with the claude mcp add command
-../scanctl mcp-user list
-../scanctl mcp-user remove lab-operator         # revoked within about a minute
+../scanctl mcp-agents                          # expect: claude-code-operator  operator, claude-code-viewer  viewer
+../scanctl mcp-connect claude-code-viewer      # expect: added openvas-claude-code-viewer to Claude Code
+../scanctl mcp-connect claude-code-operator
 ```
 
-Run the printed `claude mcp add` command yourself. Do not paste the token into the chat, a file, or a screenshot.
+Claude Code keeps the token in `~/.claude.json`. Don't share that file or the output of `claude mcp get`, which can show the header.
+
+**Permission tests.** Start a new Claude Code session and ask for each step:
+
+| **Ask Claude Code**                                  | **Expect**                                                                  |
+|------------------------------------------------------|-----------------------------------------------------------------------------|
+| "Call whoami on both OpenVAS servers"                | `viewer` without `scans:write`; `operator` with it                          |
+| "With the viewer, start a scan of 10.60.0.10/32"     | Refused: `is not allowed to do this (scans:write)`                          |
+| "With the operator, start a scan of 203.0.113.10/32" | Refused: `outside the allowed scan ranges`                                  |
+| "With the operator, start a scan of 10.60.0.10/32"   | A scan ID; the VM starts, which also proves the custom roles are sufficient |
+
+To end the last test without the 1–3 hour feed load, ask the operator to stop that scan with `force`. That deletes the VM with no report, and it also tests the delete permission.
+
+**Permissions as deployed (read-only).** Mask the project ID before you save the output:
+
+```bash
+OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
+gcloud projects get-iam-policy "$OV_PROJECT" --flatten="bindings[].members" \
+  --filter="bindings.members:openvas-mcp@" --format="table(bindings.role,bindings.condition.expression)"
+# expect two rows: openvas_scan_launch_context, and openvas_scan_launcher with the openvas-scan- condition
+```
+
+**Revoke or rotate.** To revoke an agent, delete its line from `mcp_agents` and apply; the server stops accepting its token within about a minute. For a new token, replace it and connect again:
+
+```bash
+terraform apply -replace='random_password.mcp_agent["claude-code-viewer"]'
+../scanctl mcp-connect claude-code-viewer
+```
 
 ### **13.7 Teardown**
 
@@ -881,6 +946,14 @@ terraform destroy
 ```
 
 `terraform destroy` removes the VPC, NAT, test target, service accounts, bucket, registry (with its images), secret, Cloud Run service, and scheduler job. The APIs stay enabled. To remove everything, delete the dedicated project in the console afterwards.
+
+Reset the local settings so a redeploy starts at stage 1 (the image tags point at the destroyed registry), and remove the local copies of the images:
+
+```bash
+rm -f images.auto.tfvars
+sed -i 's/^images_pushed *= *true/images_pushed = false/' terraform.tfvars
+docker images --format '{{.Repository}}:{{.Tag}}' | grep '/openvas/\(mcp\|runner\):' | xargs -r docker rmi
+```
 
 ### **13.8 Troubleshooting**
 
@@ -900,7 +973,9 @@ terraform destroy
 | **`curl .../healthz` from outside: `404`, HTML page, nothing in the Cloud Run logs**                                                             | Cloud Run reserves some paths that end in `z`; Google's front end answers before the app                                                                                                                                                 | Not a fault. Check readiness with `gcloud run services list` (section 13.3)                                                                                                                                                                                                                                  |
 | **Two `openvas-lab-*` projects**                                                                                                                 | The create lines in 13.1 were run twice                                                                                                                                                                                                  | Keep the one in `terraform.tfvars`; delete the other with `gcloud projects delete <ID>` (recoverable for 30 days)                                                                                                                                                                                            |
 | **The scan finds no hosts**                                                                                                                      | The target is down, or the firewall rule is missing                                                                                                                                                                                      | Check section 13.2's instance and firewall listings                                                                                                                                                                                                                                                          |
-| **`scanctl mcp-user`: "cannot read ... nothing changed"**                                                                                        | The gcloud login expired, or the account cannot read the token secret                                                                                                                                                                    | `gcloud auth login`, then run the command again. It stops instead of saving a user list without the existing users                                                                                                                                                                                           |
+| **`scanctl mcp-connect`: "no agent ..."**                                                                                                        | The name is not in `mcp_agents`, or it was added but not applied                                                                                                                                                                         | Add it to `terraform.tfvars` and run `terraform apply`                                                                                                                                                                                                                                                       |
+| **An agent's `start_scan` fails with 403 `Required 'compute...' permission`**                                                                    | The custom roles in `iam.tf` lack a permission, for example after a change to the VM template                                                                                                                                            | Add the named permission to `scan_launcher` (acts on the VM or its disk) or `scan_launch_context` (anything else), then apply                                                                                                                                                                                |
+| **`terraform plan`: "Project ... has been deleted"**                                                                                             | The dedicated project is pending deletion                                                                                                                                                                                                | Restore it (section 13.1)                                                                                                                                                                                                                                                                                    |
 | **`terraform destroy` stops at the bucket**                                                                                                      | The bucket still holds objects or old versions                                                                                                                                                                                           | Run the `gcloud storage rm --all-versions` line in section 13.7, then destroy again                                                                                                                                                                                                                          |
 | **`terraform` (any command): `invalid_grant` "reauth related error (invalid_rapt)"**                                                             | The organization makes Google sign-ins expire; Terraform's Application Default Credentials timed out. Nothing ran                                                                                                                        | `gcloud auth application-default login` (Terraform) and `gcloud auth login` (gcloud, `scanctl`), then run the command again                                                                                                                                                                                  |
 | **`terraform destroy`: "Error acquiring the state lock", `Error 412 ... conditionNotMet`**                                                       | An earlier run ended (expired sign-in, Ctrl+C) without releasing its lock                                                                                                                                                                | Check that no other `terraform.exe` is running (`tasklist \| grep -i terraform`; VS Code's `ms-terraform-lsp.exe` takes no locks), then `terraform force-unlock` with the lock ID from the error; `terraform plan -destroy` shows what is left                                                               |
@@ -912,18 +987,73 @@ Neither needs credentials or makes cloud calls. Run both after any change in `op
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 terraform init -backend=false     # once; leaves the state bucket alone
-terraform test                    # expect: Success! 6 passed, 0 failed (mock Google provider; your terraform.tfvars does not change the results)
+terraform test                    # expect: Success! 10 passed, 0 failed (mock Google provider; your terraform.tfvars does not change the results)
 
 cd ../mcp_server
 python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt -r requirements-dev.txt
 .venv/Scripts/python -m ruff check . && .venv/Scripts/python -m pytest -q   # expect: 24 passed
 ```
 
-| **Test**                          | **Checks**                                                                                                                                                    |
-|-----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `stage1_defaults`                 | Stage 1 has no Cloud Run service; the monthly job is paused; no test target unless asked; the startup script and the two `config/` files have LF line endings |
-| `stage1_with_domain`              | With `mcp_domain_name` set, stage 1 still plans (the load balancer waits for stage 2)                                                                         |
-| `stage2_with_domain`              | Stage 2 creates Cloud Run and the load balancer                                                                                                               |
-| `stage2_needs_image_tags`         | `images_pushed = true` without image tags is refused                                                                                                          |
-| `test_target`                     | The test target is at `10.60.0.10` with no external IP                                                                                                        |
-| `scan_vm_bucket_access_by_prefix` | The scan VM only reads `config/`, and its write access never reaches `config/` or `requests/`                                                                 |
+| **Test**                            | **Checks**                                                                                                                                                    |
+|-------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `stage1_defaults`                   | Stage 1 has no Cloud Run service; the monthly job is paused; no test target unless asked; the startup script and the two `config/` files have LF line endings |
+| `stage1_with_domain`                | With `mcp_domain_name` set, stage 1 still plans (the load balancer waits for stage 2)                                                                         |
+| `stage2_with_domain`                | Stage 2 creates Cloud Run and the load balancer                                                                                                               |
+| `stage2_needs_image_tags`           | `images_pushed = true` without image tags is refused                                                                                                          |
+| `test_target`                       | The test target is at `10.60.0.10` with no external IP                                                                                                        |
+| `scan_vm_bucket_access_by_prefix`   | The scan VM only reads `config/`, and its write access never reaches `config/` or `requests/`                                                                 |
+| `launchers_reach_only_scan_vms`     | The MCP server and scheduler can change only VMs named `openvas-scan-*`; the test target does not match; the role without a condition cannot change VMs       |
+| `mcp_server_writes_only_requests`   | The MCP server reads the bucket and writes only `requests/`                                                                                                   |
+| `agent_tokens_are_stored_as_hashes` | Secret Manager gets each agent's role and token hash, never a token                                                                                           |
+| `agent_role_must_be_known`          | A role other than `viewer` or `operator` is refused                                                                                                           |
+
+---
+
+## **14. AI audit agent in Entra**
+
+`terraform/11-ai-agent.tf` creates an identity for an AI agent that audits this lab: the app registration and service principal `CrossCloud AI Audit Agent`. It can read the lab's Entra objects and change nothing. Stage 1 (section 3) or a rebuild (section 9.2) creates it; it needs no steps of its own.
+
+| **Microsoft Graph permission**  | **The agent needs it to check**                     |
+|---------------------------------|-----------------------------------------------------|
+| `User.Read.All`                 | The lab users                                       |
+| `GroupMember.Read.All`          | The group and its members                           |
+| `Application.Read.All`          | The AWS and Google Cloud apps and their assignments |
+| `Policy.Read.ConditionalAccess` | The MFA policy                                      |
+| `AuditLog.Read.All`             | Sign-ins with MFA                                   |
+
+- **Read-only:** `terraform plan` refuses any permission in the list that is not a Read permission, and gate 13 fails on extra ones.
+- **Whole tenant:** Graph has no narrower scope for these, so the agent can read users and sign-ins outside the lab too. Keep its secret as private as an admin's.
+- **Credential:** one client secret that expires after `ai_agent_secret_days` (30). The first apply after that makes a new one, so `terraform plan` shows a change then. It exists only in the Terraform state.
+- **No MFA:** Conditional Access policies for users do not cover service principals. The short-lived secret and read-only permissions are the controls.
+
+### **14.1 Test the permissions**
+
+This signs in as the agent in a temporary Azure CLI profile, so your own `az` login stays as it is. The secret is not printed.
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+TENANT_ID=$(sed -n 's/^tenant_id *= *"\(.*\)"/\1/p' terraform.tfvars)
+export AZURE_CONFIG_DIR=$(mktemp -d)
+az login --service-principal --username "$(terraform output -raw ai_agent_client_id)" \
+  --password "$(terraform output -raw ai_agent_client_secret)" --tenant "$TENANT_ID" --allow-no-subscriptions --output none
+
+GRAPH=https://graph.microsoft.com/v1.0
+az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query "{upn:userPrincipalName}" -o tsv
+# expect: entra-id-test-user@tiqs.net
+az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
+# expect: enabled
+az rest --method patch --url "$GRAPH/users/entra-id-test-user@tiqs.net" --body '{"jobTitle":"changed by the AI agent"}'
+# expect: Forbidden, Authorization_RequestDenied "Insufficient privileges to complete the operation."
+
+rm -rf "$AZURE_CONFIG_DIR"; unset AZURE_CONFIG_DIR
+```
+
+New permissions can take a few minutes to work. If a read is refused right after the apply, wait, then run the block again from `export`.
+
+### **14.2 Stop the agent**
+
+Set `ai_agent_enabled = false` in `terraform.tfvars` and apply. Entra then refuses new sign-ins by the agent; a token it already has works until it expires, about an hour. Set it back to `true` and apply to restore it.
+
+```bash
+python python/gate_checker.py --gates 13      # from the repo root; follows ai_agent_enabled
+```

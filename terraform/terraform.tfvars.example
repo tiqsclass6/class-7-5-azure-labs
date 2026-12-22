@@ -35,5 +35,8 @@ revoked_new_users = []
 # Copy the added users to AWS at once after apply (provision on demand). Needs bash and the Azure CLI.
 scim_provision_on_demand = true
 
+# Read-only AI audit agent (11-ai-agent.tf). Set to false to refuse its sign-ins, then apply.
+ai_agent_enabled = true
+
 # Read and write access to the Google Cloud project.
 gcp_role = "roles/editor"

@@ -2,7 +2,7 @@
 # openvas/scanctl - admin CLI for the GCP deployment (needs gcloud credentials).
 # Everyday users go through the MCP server from Claude Code instead.
 #
-# Requires: gcloud, terraform, jq, openssl. Reads settings from `terraform output`
+# Requires: gcloud, terraform, jq. Reads settings from `terraform output`
 # in TF_DIR (default: ./terraform next to this script).
 set -euo pipefail
 
@@ -41,9 +41,9 @@ Usage: openvas/scanctl <command> [args]
   fetch RUN_ID [DIR]        Download one run (default: ~/Desktop/OpenVAS-Reports/RUN_ID)
   sync-desktop [DIR]        Mirror all reports to ~/Desktop/OpenVAS-Reports
 
-  mcp-user add NAME [viewer|operator]   Create an MCP user; prints their token ONCE
-  mcp-user remove NAME                  Revoke a user (effective within ~60 s)
-  mcp-user list                         Show users and roles
+  mcp-connect NAME          Add the MCP server to Claude Code as AI agent NAME (token not shown)
+  mcp-agents                Agents and roles the MCP server accepts now
+                            (add or revoke agents with mcp_agents in terraform.tfvars, then apply)
 USAGE
 }
 
@@ -132,73 +132,27 @@ cmd_sync_desktop() {
   echo "reports mirrored to $dir (schedule this with cron/launchd for automatic delivery)"
 }
 
-tokens_json() {
-  local out enabled
-  if out="$(gcloud secrets versions access latest --secret "$SECRET" "${G[@]}" 2>/dev/null)"; then
-    printf '%s' "$out"
-    return
-  fi
-  # Start from an empty store only when the secret has no enabled version yet.
-  # Any other failure (expired login, no permission, network) must stop here:
-  # writing a store without the existing users would revoke all of them.
-  enabled="$(gcloud secrets versions list "$SECRET" "${G[@]}" --filter='state=ENABLED' --format='value(name)')" \
-    || die "cannot read $SECRET (run gcloud auth login and check the project); nothing changed"
-  [[ -z "$enabled" ]] || die "cannot read the latest version of $SECRET; nothing changed"
-  echo '{"users":{}}'
+cmd_mcp_agents() {
+  local out
+  out="$(gcloud secrets versions access latest --secret "$SECRET" "${G[@]}")" \
+    || die "cannot read $SECRET (run gcloud auth login and check the project)"
+  jq -r '.users | to_entries[] | "\(.key)\t\(.value.role)"' <<<"$out"
 }
 
-put_tokens() {
-  printf '%s' "$1" | gcloud secrets versions add "$SECRET" "${G[@]}" --data-file=- >/dev/null
-  # Keep only the newest version enabled so old hashes can't be resurrected.
-  gcloud secrets versions list "$SECRET" "${G[@]}" --filter='state=ENABLED' --sort-by=~createTime \
-    --format='value(name)' | tail -n +2 | while read -r v; do
-      gcloud secrets versions disable "$v" --secret "$SECRET" "${G[@]}" --quiet >/dev/null
-    done
-}
-
-cmd_mcp_user() {
-  need openssl
-  local action="${1:-}" name="${2:-}" role="${3:-viewer}" current updated token hash
-  case "$action" in
-    list)
-      tokens_json | jq -r '.users | to_entries[] | "\(.key)\t\(.value.role)\t\(.value.created // "")"' | column -t
-      ;;
-    add)
-      [[ "$name" =~ ^[A-Za-z0-9._@-]{1,64}$ ]] || die "NAME: 1-64 chars of letters, digits, . _ @ -"
-      [[ "$role" == viewer || "$role" == operator ]] || die "role must be viewer or operator"
-      current="$(tokens_json)"
-      jq -e --arg n "$name" '.users[$n]' <<<"$current" >/dev/null && die "user $name exists (remove first to rotate)"
-      token="ovm_$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
-      hash="$(printf '%s' "$token" | openssl dgst -sha256 | awk '{print $NF}')"
-      updated=$(jq --arg n "$name" --arg h "$hash" --arg r "$role" --arg c "$(date -u +%FT%TZ)" \
-        '.users[$n] = {sha256:$h, role:$r, created:$c}' <<<"$current")
-      put_tokens "$updated"
-      cat <<EOT
-
-User '$name' ($role) created. This token is shown ONCE. Send it to them over a secure channel.
-
-  $token
-
-They connect Claude Code with ONE of:
-
-  # (a) CLI, saved in their ~/.claude.json
-  claude mcp add --transport http --scope user openvas-gcp $MCP_URL/mcp \\
-    --header "Authorization: Bearer $token"
-
-  # (b) the repo's .mcp.json; the token stays in an env var
-  export OPENVAS_GCP_MCP_TOKEN='$token'
-
-EOT
-      ;;
-    remove)
-      [[ -n "$name" ]] || die "usage: openvas/scanctl mcp-user remove NAME"
-      current="$(tokens_json)"
-      jq -e --arg n "$name" '.users[$n]' <<<"$current" >/dev/null || die "no such user $name"
-      put_tokens "$(jq --arg n "$name" 'del(.users[$n])' <<<"$current")"
-      echo "revoked $name (the server picks this up within about a minute)"
-      ;;
-    *) die "usage: openvas/scanctl mcp-user add NAME [viewer|operator] | remove NAME | list" ;;
-  esac
+cmd_mcp_connect() {
+  local name="${1:-}" token server
+  [[ -n "$name" ]] || die "usage: openvas/scanctl mcp-connect NAME"
+  need claude
+  [[ "$MCP_URL" != null ]] || die "the MCP server is not deployed yet (images_pushed = false)"
+  token="$(terraform -chdir="$TF_DIR" output -json mcp_agent_tokens | jq -r --arg n "$name" '.[$n] // empty')"
+  [[ -n "$token" ]] || die "no agent '$name': add it to mcp_agents in terraform.tfvars and apply"
+  server="openvas-$(printf '%s' "$name" | tr -c 'A-Za-z0-9_-' '-')"
+  claude mcp remove --scope user "$server" >/dev/null 2>&1 || true
+  # claude echoes the header, so hide its output: it would show the token.
+  claude mcp add --transport http --scope user "$server" "$MCP_URL/mcp" \
+    --header "Authorization: Bearer $token" >/dev/null 2>&1 || die "claude mcp add failed for $server"
+  echo "added $server to Claude Code. Start a new Claude Code session to use it."
+  echo "remove it with: claude mcp remove --scope user $server"
 }
 
 main() {
@@ -215,7 +169,8 @@ main() {
     reports) cmd_reports "$@" ;;
     fetch) cmd_fetch "$@" ;;
     sync-desktop) cmd_sync_desktop "$@" ;;
-    mcp-user) cmd_mcp_user "$@" ;;
+    mcp-agents) cmd_mcp_agents ;;
+    mcp-connect) cmd_mcp_connect "$@" ;;
     *) usage; exit 1 ;;
   esac
 }

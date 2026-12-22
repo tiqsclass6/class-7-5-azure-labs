@@ -3,6 +3,17 @@ output "mcp_url" {
   value       = var.images_pushed ? local.mcp_url : null
 }
 
+output "mcp_agents" {
+  description = "AI agents and their roles"
+  value       = var.mcp_agents
+}
+
+output "mcp_agent_tokens" {
+  description = "Bearer token per AI agent. Do not print it: ../scanctl mcp-connect NAME hands it to Claude Code."
+  value       = local.mcp_agent_tokens
+  sensitive   = true
+}
+
 output "image_base" {
   description = "Artifact Registry path that ../build-images.sh pushes to"
   value       = local.image_base

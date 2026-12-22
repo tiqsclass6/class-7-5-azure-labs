@@ -58,6 +58,7 @@ GATES = {
     10: "Sign-ins with MFA",
     11: "Added users",
     12: "Repository hygiene",
+    13: "AI agent identity",
 }
 
 
@@ -71,6 +72,8 @@ def _parse_value(raw: str) -> Any:
         return raw == "true"
     if raw.startswith('"') and raw.endswith('"'):
         return raw[1:-1]
+    if raw.isdigit():
+        return int(raw)
     if raw.startswith("["):
         try:
             return json.loads(raw)
@@ -200,6 +203,44 @@ def evaluate_consent_grant(grants: List[Dict[str, Any]], graph_sp_id: str,
     if extra:
         return FAIL, f"grants more than sign-in: extra scope(s) {extra}"
     return PASS, f"AllPrincipals: {' '.join(granted)}"
+
+
+def parse_agent_roles(text: str) -> List[str]:
+    """Read local.ai_agent_graph_roles from terraform/11-ai-agent.tf, so the check follows the code."""
+    match = re.search(r"ai_agent_graph_roles\s*=\s*\[([^\]]*)\]", text)
+    return re.findall(r'"([^"]+)"', match.group(1)) if match else []
+
+
+def evaluate_agent_roles(assignments: List[Dict[str, Any]], graph_sp: Dict[str, Any],
+                         wanted: List[str]) -> List[Tuple[str, str, str]]:
+    """The agent holds exactly the Graph permissions in the code, all of them read-only."""
+    check = "Exactly the Microsoft Graph permissions in the code"
+    if not wanted:
+        return [(check, ERROR, "could not read ai_agent_graph_roles from 11-ai-agent.tf")]
+    names = {role["id"]: role.get("value") or role["id"] for role in graph_sp.get("appRoles") or []}
+    on_graph = [a for a in assignments if a.get("resourceId") == graph_sp.get("id")]
+    granted = sorted(names.get(a.get("appRoleId"), "unknown permission") for a in on_graph)
+    missing, extra = sorted(set(wanted) - set(granted)), sorted(set(granted) - set(wanted))
+    detail = " ".join(granted) or "none"
+    out = [(check, FAIL if missing or extra else PASS,
+            detail + (f"; missing {missing}" if missing else "") + (f"; extra {extra}" if extra else ""))]
+    writes = [n for n in granted if not re.search(r"\.Read(Basic)?(\.|$)", n)]
+    out.append(("Every permission is read-only", FAIL if writes or not granted else PASS,
+                f"not read-only: {writes}" if writes else f"{len(granted)} permission(s)"))
+    other = len(assignments) - len(on_graph)
+    out.append(("No permissions on other apps", FAIL if other else PASS, f"{other} found"))
+    return out
+
+
+def evaluate_agent_secret(credentials: List[Dict[str, Any]], max_days: int, now: datetime) -> Tuple[str, str]:
+    """One client secret, not expired, that ends within ai_agent_secret_days."""
+    if len(credentials) != 1:
+        return FAIL, f"{len(credentials)} client secrets; expected 1 (from Terraform)"
+    end = datetime.strptime(credentials[0]["endDateTime"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    days = (end - now).total_seconds() / 86400
+    if days <= 0:
+        return FAIL, "expired: terraform apply makes a new one"
+    return (PASS if days <= max_days else FAIL), f"expires in {days:.0f} day(s); limit {max_days}"
 
 
 def evaluate_provider(provider: Dict[str, Any], tenant_id: str, client_id: str) -> List[Tuple[str, str, str]]:
@@ -822,6 +863,34 @@ class Checker:
                 leaks.append(name)
         self.add(12, "No real tenant, account, or organization ID in committable files", FAIL if leaks else PASS,
                  f"found in: {leaks}" if leaks else f"{len(files)} files searched")
+
+    def gate13(self) -> None:
+        name = self.cfg["ai_agent_app_name"]
+        apps = self.graph_list(f"/applications?$filter=displayName eq '{name}'"
+                               "&$select=id,appId,signInAudience,passwordCredentials,keyCredentials")
+        if len(apps) != 1:
+            self.add(13, f"App registration '{name}' exists", FAIL, f"expected one, found {len(apps)}: apply stage 1")
+            return
+        app = apps[0]
+        self.add(13, f"App registration '{name}' exists", PASS, "found")
+        self.add(13, "Single tenant", PASS if app.get("signInAudience") == "AzureADMyOrg" else FAIL,
+                 f"signInAudience = {app.get('signInAudience')}")
+        status, detail = evaluate_agent_secret(app.get("passwordCredentials") or [], int(self.cfg["ai_agent_secret_days"]),
+                                               datetime.now(timezone.utc))
+        self.add(13, "Client secret is short-lived", status, detail)
+        sps = self.graph_list(f"/servicePrincipals?$filter=appId eq '{app['appId']}'&$select=id,accountEnabled", pages=1)
+        if not sps:
+            self.add(13, "Service principal exists", FAIL, "not found: apply stage 1")
+            return
+        sp, want = sps[0], bool(self.cfg["ai_agent_enabled"])
+        self.add(13, f"Agent is {'enabled' if want else 'stopped'}", PASS if sp.get("accountEnabled") == want else FAIL,
+                 f"accountEnabled = {sp.get('accountEnabled')}")
+        graph_sp = self.graph_list(f"/servicePrincipals?$filter=appId eq '{MSGRAPH_APP_ID}'&$select=id,appRoles", pages=1)
+        wanted = parse_agent_roles((self.args.terraform_dir / "11-ai-agent.tf").read_text(encoding="utf-8"))
+        assignments = self.graph_list(f"/servicePrincipals/{sp['id']}/appRoleAssignments")
+        self.add_all(13, evaluate_agent_roles(assignments, graph_sp[0] if graph_sp else {}, wanted))
+        memberships = self.graph_list(f"/servicePrincipals/{sp['id']}/transitiveMemberOf?$select=id")
+        self.add(13, "No directory roles or group memberships", FAIL if memberships else PASS, f"{len(memberships)} found")
 
     # -- run ------------------------------------------------------------------
     def run(self, gates: List[int]) -> int:

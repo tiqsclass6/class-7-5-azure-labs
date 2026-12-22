@@ -246,3 +246,30 @@ variable "gcp_role" {
   type        = string
   default     = "roles/editor"
 }
+
+# ---------------------------------------------------------------------------
+# AI agent (11-ai-agent.tf)
+# ---------------------------------------------------------------------------
+
+variable "ai_agent_app_name" {
+  description = "Display name of the Entra app that the read-only AI audit agent signs in with."
+  type        = string
+  default     = "CrossCloud AI Audit Agent"
+}
+
+variable "ai_agent_enabled" {
+  description = "Set to false to stop the AI agent: Entra refuses its sign-ins. The app and its permissions stay."
+  type        = bool
+  default     = true
+}
+
+variable "ai_agent_secret_days" {
+  description = "Days until the AI agent's client secret expires. The first apply after that makes a new one."
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.ai_agent_secret_days >= 1 && var.ai_agent_secret_days <= 90
+    error_message = "ai_agent_secret_days must be 1 to 90."
+  }
+}

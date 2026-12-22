@@ -49,6 +49,17 @@ output "aws_access_portal_url" {
   value       = var.aws_group_synced ? "https://${tolist(data.aws_ssoadmin_instances.this[0].identity_store_ids)[0]}.awsapps.com/start" : "Available after stage 2."
 }
 
+output "ai_agent_client_id" {
+  description = "Client ID the AI audit agent signs in with."
+  value       = azuread_application.ai_agent.client_id
+}
+
+output "ai_agent_client_secret" {
+  description = "The AI audit agent's client secret. Do not print it; docs/RUNBOOK.md section 14 passes it straight to the sign-in."
+  value       = azuread_application_password.ai_agent.value
+  sensitive   = true
+}
+
 output "next_steps" {
   description = "What to do after apply."
   value       = <<-EOT

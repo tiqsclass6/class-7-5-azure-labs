@@ -1,0 +1,618 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-labelledby="diagram-title diagram-description">
+<title id="diagram-title">CROSS-CLOUD IAM — ONE ENTRA ID USER FOR AWS AND GOOGLE CLOUD</title>
+<desc id="diagram-description">An 18-second diagram of one sign-in, read from left to right. The Entra ID user signs in, Conditional Access requires MFA, and membership in the group CrossCloud_EntraID_Users opens two enterprise apps. AWS access goes through SAML to IAM Identity Center, where SCIM has already created the group, and lands on the BalericaBank-Operator permission set. Google Cloud access goes through an OIDC ID token to a workforce identity pool, where the group&#x27;s principalSet holds roles/editor. The decision panel and the access lifecycle show that removing the user from the group denies both clouds. The twelve gate checks stay visible throughout.</desc>
+<style type="text/css">
+.motion { opacity: 0; }
+.moving-dot { fill: #f5fdff; stroke: var(--dot-color); stroke-width: 1.65; filter: drop-shadow(0 0 3.3px var(--dot-color)); offset-rotate: 0deg; transform-box: view-box; offset-anchor: 0px 0px; }
+.emphasis { animation-duration: 18s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+@keyframes heartbeat { 0% { offset-distance: 0%; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 98%, 100% { offset-distance: 100%; opacity: 0; } }
+@supports not (offset-path: url(#route-x)) { .moving-dot { display: none; } }
+@media (prefers-reduced-motion: reduce) { .motion { animation: none !important; display: none; } }
+@keyframes hl-allow {
+  0% { opacity: 0; }
+  53.3333% { opacity: 0; }
+  56.1111% { opacity: 1; }
+  83.8889% { opacity: 1; }
+  86.6667% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-deny {
+  0% { opacity: 0; }
+  87.7778% { opacity: 0; }
+  90.5556% { opacity: 1; }
+  96.6667% { opacity: 1; }
+  99.4444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes travel-signin-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  1.6667% { offset-distance: 0%; opacity: 0; }
+  2.7500% { opacity: 1; }
+  7.8056% { opacity: 1; }
+  8.8889% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-signin-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  7.7778% { offset-distance: 0%; opacity: 0; }
+  8.8611% { opacity: 1; }
+  13.9167% { opacity: 1; }
+  15.0000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-mfa-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  15.5556% { offset-distance: 0%; opacity: 0; }
+  16.5556% { opacity: 1; }
+  21.2222% { opacity: 1; }
+  22.2222% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-mfa-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  21.1111% { offset-distance: 0%; opacity: 0; }
+  22.1111% { opacity: 1; }
+  26.7778% { opacity: 1; }
+  27.7778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-assign-aws-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  30.0000% { offset-distance: 0%; opacity: 0; }
+  31.3333% { opacity: 1; }
+  37.5556% { opacity: 1; }
+  38.8889% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-assign-gcp-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  31.1111% { offset-distance: 0%; opacity: 0; }
+  32.1944% { opacity: 1; }
+  37.2500% { opacity: 1; }
+  38.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-decide-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  42.2222% { offset-distance: 0%; opacity: 0; }
+  43.7222% { opacity: 1; }
+  50.7222% { opacity: 1; }
+  52.2222% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-saml-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  53.3333% { offset-distance: 0%; opacity: 0; }
+  54.4167% { opacity: 1; }
+  59.4722% { opacity: 1; }
+  60.5556% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-saml-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  57.7778% { offset-distance: 0%; opacity: 0; }
+  58.8611% { opacity: 1; }
+  63.9167% { opacity: 1; }
+  65.0000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-aws-perm-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  64.4444% { offset-distance: 0%; opacity: 0; }
+  65.1111% { opacity: 1; }
+  68.2222% { opacity: 1; }
+  68.8889% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-aws-portal-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  68.3333% { offset-distance: 0%; opacity: 0; }
+  69.0833% { opacity: 1; }
+  72.5833% { opacity: 1; }
+  73.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-oidc-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  70.0000% { offset-distance: 0%; opacity: 0; }
+  71.1667% { opacity: 1; }
+  76.6111% { opacity: 1; }
+  77.7778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-oidc-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  73.8889% { offset-distance: 0%; opacity: 0; }
+  75.0556% { opacity: 1; }
+  80.5000% { opacity: 1; }
+  81.6667% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-gcp-iam-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  81.1111% { offset-distance: 0%; opacity: 0; }
+  81.6944% { opacity: 1; }
+  84.4167% { opacity: 1; }
+  85.0000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-gcp-console-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  84.4444% { offset-distance: 0%; opacity: 0; }
+  85.1111% { opacity: 1; }
+  88.2222% { opacity: 1; }
+  88.8889% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes hl-step-1 {
+  0% { opacity: 0; }
+  0.0000% { opacity: 0; }
+  2.7778% { opacity: 1; }
+  13.8889% { opacity: 1; }
+  16.6667% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-2 {
+  0% { opacity: 0; }
+  14.4444% { opacity: 0; }
+  17.2222% { opacity: 1; }
+  28.3333% { opacity: 1; }
+  31.1111% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-3 {
+  0% { opacity: 0; }
+  28.8889% { opacity: 0; }
+  31.6667% { opacity: 1; }
+  50.5556% { opacity: 1; }
+  53.3333% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-4 {
+  0% { opacity: 0; }
+  52.2222% { opacity: 0; }
+  55.0000% { opacity: 1; }
+  71.6667% { opacity: 1; }
+  74.4444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-5 {
+  0% { opacity: 0; }
+  68.8889% { opacity: 0; }
+  71.6667% { opacity: 1; }
+  87.2222% { opacity: 1; }
+  90.0000% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-1 {
+  0% { opacity: 0; }
+  2.2222% { opacity: 0; }
+  4.1667% { opacity: 0.94; }
+  10.2778% { opacity: 0.94; }
+  12.2222% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-2 {
+  0% { opacity: 0; }
+  10.0000% { opacity: 0; }
+  11.9444% { opacity: 0.94; }
+  18.0556% { opacity: 0.94; }
+  20.0000% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-3 {
+  0% { opacity: 0; }
+  17.7778% { opacity: 0; }
+  19.7222% { opacity: 0.94; }
+  25.8333% { opacity: 0.94; }
+  27.7778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-4 {
+  0% { opacity: 0; }
+  25.5556% { opacity: 0; }
+  27.5000% { opacity: 0.94; }
+  33.6111% { opacity: 0.94; }
+  35.5556% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-5 {
+  0% { opacity: 0; }
+  33.3333% { opacity: 0; }
+  35.2778% { opacity: 0.94; }
+  41.3889% { opacity: 0.94; }
+  43.3333% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-6 {
+  0% { opacity: 0; }
+  41.1111% { opacity: 0; }
+  43.0556% { opacity: 0.94; }
+  49.1667% { opacity: 0.94; }
+  51.1111% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-7 {
+  0% { opacity: 0; }
+  48.8889% { opacity: 0; }
+  50.8333% { opacity: 0.94; }
+  56.9444% { opacity: 0.94; }
+  58.8889% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-8 {
+  0% { opacity: 0; }
+  56.6667% { opacity: 0; }
+  58.6111% { opacity: 0.94; }
+  64.7222% { opacity: 0.94; }
+  66.6667% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-9 {
+  0% { opacity: 0; }
+  64.4444% { opacity: 0; }
+  66.3889% { opacity: 0.94; }
+  72.5000% { opacity: 0.94; }
+  74.4444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-10 {
+  0% { opacity: 0; }
+  72.2222% { opacity: 0; }
+  74.1667% { opacity: 0.94; }
+  80.2778% { opacity: 0.94; }
+  82.2222% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-11 {
+  0% { opacity: 0; }
+  80.0000% { opacity: 0; }
+  81.9444% { opacity: 0.94; }
+  88.0556% { opacity: 0.94; }
+  90.0000% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-12 {
+  0% { opacity: 0; }
+  87.7778% { opacity: 0; }
+  89.7222% { opacity: 0.94; }
+  95.8333% { opacity: 0.94; }
+  97.7778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes travel-life-0-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  75.5556% { offset-distance: 0%; opacity: 0; }
+  76.3056% { opacity: 1; }
+  79.8056% { opacity: 1; }
+  80.5556% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-life-1-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  83.3333% { offset-distance: 0%; opacity: 0; }
+  84.0833% { opacity: 1; }
+  87.5833% { opacity: 1; }
+  88.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-life-2-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  88.3333% { offset-distance: 0%; opacity: 0; }
+  89.0833% { opacity: 1; }
+  92.5833% { opacity: 1; }
+  93.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-life-3-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  93.3333% { offset-distance: 0%; opacity: 0; }
+  94.0833% { opacity: 1; }
+  97.5833% { opacity: 1; }
+  98.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+</style>
+<defs><linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#070C18"/><stop offset="1" stop-color="#0E1830"/></linearGradient><radialGradient id="wash-indigo"><stop stop-color="#A78BFA" stop-opacity="0.15"/><stop offset="1" stop-color="#A78BFA" stop-opacity="0"/></radialGradient><radialGradient id="wash-ocean"><stop stop-color="#60A5FA" stop-opacity="0.11"/><stop offset="1" stop-color="#60A5FA" stop-opacity="0"/></radialGradient><radialGradient id="wash-cyan"><stop stop-color="#22D3EE" stop-opacity="0.1"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient><radialGradient id="wash-amber"><stop stop-color="#FBBF24" stop-opacity="0.075"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></radialGradient><radialGradient id="wash-orange"><stop stop-color="#FB923C" stop-opacity="0.08"/><stop offset="1" stop-color="#FB923C" stop-opacity="0"/></radialGradient><filter id="line-glow" x="-180%" y="-180%" width="460%" height="460%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.55" result="soft"/><feComponentTransfer in="soft" result="dim"><feFuncA type="linear" slope="0.92"/></feComponentTransfer><feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="route-glow" filterUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><feGaussianBlur in="SourceGraphic" stdDeviation="2.55" result="soft"/><feComponentTransfer in="soft" result="dim"><feFuncA type="linear" slope="0.92"/></feComponentTransfer><feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="card-glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="5.4" result="bloom"/><feComponentTransfer in="bloom" result="dim"><feFuncA type="linear" slope=".64"/></feComponentTransfer><feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><marker id="tip-cyan" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#22D3EE"/></marker><marker id="tip-violet" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#A78BFA"/></marker><marker id="tip-green" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#34D399"/></marker><marker id="tip-amber" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#FBBF24"/></marker><marker id="tip-blue" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#60A5FA"/></marker><marker id="tip-orange" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#FB923C"/></marker><marker id="tip-pink" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#F472B6"/></marker><marker id="tip-allow" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#4ADE80"/></marker><marker id="tip-deny" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#F87171"/></marker></defs>
+<rect width="1672" height="941" fill="url(#background)"/>
+<rect x="-24" y="48" width="760" height="575" fill="url(#wash-indigo)"/><rect x="1000" y="300" width="700" height="500" fill="url(#wash-ocean)"/><rect x="1000" y="-40" width="700" height="460" fill="url(#wash-orange)"/><rect x="200" y="380" width="900" height="420" fill="url(#wash-amber)"/><rect x="-100" y="80" width="500" height="420" fill="url(#wash-cyan)"/>
+<rect x="28" y="24" width="52" height="52" rx="13" fill="#102037" stroke="#22D3EE" stroke-opacity="0.85" stroke-width="1.5"/>
+<g transform="translate(42 38) scale(1.0)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" filter="url(#line-glow)"><path d="M12 2.5 20 6v5.4c0 4.8-3.5 8.4-8 10.1-4.5-1.7-8-5.3-8-10.1V6zM8.8 12l2 2 4.5-4.6"/></g>
+<text x="94.00" y="62.25" font-size="25" font-weight="700" fill="#E6EDF7">SEIR-1</text>
+<path d="M198 28V79" stroke="#455477" stroke-opacity=".68" stroke-width="1.3"/>
+<text x="218.00" y="51.76" font-size="32" font-weight="700" fill="#E6EDF7">CROSS-CLOUD IAM — ONE ENTRA ID USER, TWO CLOUDS</text>
+<text x="218.00" y="78.42" font-size="15.5" font-weight="400" fill="#92DBF5">Entra ID proves who you are · MFA proves it is you · the group decides · AWS by SAML + SCIM · Google Cloud by OIDC</text>
+<rect x="1443" y="30" width="201" height="45" rx="22.5" fill="#102A20" stroke="#4ADE80" stroke-opacity="0.92" stroke-width="1.5" filter="url(#card-glow)"/>
+<circle cx="1469" cy="52" r="10.5" fill="#4ADE80"/>
+<g transform="translate(1461 44) scale(0.6667)" fill="none" stroke="#173927" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.4 4.2 4 8.8-9.1"/></g>
+<text x="1487.00" y="57.45" font-size="15" font-weight="700" fill="#A5F3BB">73 PASS · 0 FAIL</text>
+<path d="M28 97H1644" stroke="#35405E" stroke-opacity=".68"/>
+<rect x="30" y="130" width="220" height="150" rx="12" fill="#111B30" stroke="#22D3EE" stroke-opacity="0.68" stroke-width="1.5" filter="url(#card-glow)"/>
+<g transform="translate(43 142) scale(1.0)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M4 20v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2z"/></g>
+<text x="78.00" y="159.00" font-size="15" font-weight="700" fill="#E6EDF7">Entra ID Test User</text>
+<text x="45.00" y="188.00" font-size="12.5" font-weight="700" fill="#22D3EE">entra-id-test-user@tiqs.net</text>
+<text x="45.00" y="207.00" font-size="12.5" font-weight="400" fill="#94A3B8">Member user, same tenant</text>
+<text x="45.00" y="226.00" font-size="12.5" font-weight="400" fill="#94A3B8">MFA at every sign-in</text>
+<text x="45.00" y="245.00" font-size="12.5" font-weight="400" fill="#94A3B8">+ up to 5 added users</text>
+<rect x="30" y="296" width="220" height="170" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(43 308) scale(1.0)" fill="none" stroke="#60A5FA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/></g>
+<text x="78.00" y="325.00" font-size="15" font-weight="700" fill="#E6EDF7">Terraform</text>
+<text x="45.00" y="354.00" font-size="12.5" font-weight="400" fill="#94A3B8">Everything below is code</text>
+<text x="45.00" y="373.00" font-size="12.5" font-weight="700" fill="#E6EDF7">Stage 1</text>
+<text x="45.00" y="392.00" font-size="12.5" font-weight="400" fill="#94A3B8">Entra, Google federation</text>
+<text x="45.00" y="411.00" font-size="12.5" font-weight="700" fill="#E6EDF7">Stage 2</text>
+<text x="45.00" y="430.00" font-size="12.5" font-weight="400" fill="#94A3B8">AWS account assignment</text>
+<rect x="30" y="482" width="220" height="130" rx="10" fill="#10192C" stroke="#60A5FA" stroke-opacity="0.29" stroke-width="1.5"/>
+<text x="44.00" y="504.00" font-size="12" font-weight="700" fill="#CFDBF4">LEGEND</text>
+<path d="M44 522H55" fill="none" stroke="#A78BFA" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="60.00" y="526.16" font-size="12" font-weight="400" fill="#A78BFA">Sign-in</text>
+<path d="M144 522H155" fill="none" stroke="#FBBF24" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="526.16" font-size="12" font-weight="400" fill="#FBBF24">Assignment</text>
+<path d="M44 537H55" fill="none" stroke="#FB923C" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="60.00" y="541.16" font-size="12" font-weight="400" fill="#FB923C">SAML · AWS</text>
+<path d="M144 537H147.5 M151.5 537H155" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="541.16" font-size="12" font-weight="400" fill="#34D399">SCIM sync</text>
+<path d="M44 552H55" fill="none" stroke="#60A5FA" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="60.00" y="556.16" font-size="12" font-weight="400" fill="#60A5FA">OIDC · Google</text>
+<path d="M144 552H155" fill="none" stroke="#4ADE80" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="556.16" font-size="12" font-weight="400" fill="#4ADE80">Access</text>
+<circle cx="49.5" cy="567" r="5.35" fill="#4ADE80"/><path d="m46.95 567 1.65 1.65 3.45-3.45" fill="none" stroke="#0D2519" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60.00" y="571.16" font-size="12" font-weight="400" fill="#4ADE80">ALLOW</text>
+<path d="M144 567H155" fill="none" stroke="#F87171" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="571.16" font-size="12" font-weight="400" fill="#F87171">DENY</text>
+<rect x="270" y="112" width="790" height="288" rx="12" fill="#101827" stroke="#A78BFA" stroke-opacity="0.41" stroke-width="1.5"/>
+<text x="288.00" y="134.60" font-size="12.5" font-weight="700" fill="#A78BFA">MICROSOFT ENTRA ID · IDENTITY, MFA, AND APPS</text>
+<rect x="288" y="152" width="260" height="104" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(301 164) scale(1.0)" fill="none" stroke="#A78BFA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 6v5.4c0 4.8-3.5 8.4-8 10.1-4.5-1.7-8-5.3-8-10.1V6zM8.8 12l2 2 4.5-4.6"/></g>
+<text x="336.00" y="181.00" font-size="15" font-weight="700" fill="#E6EDF7">Conditional Access</text>
+<text x="303.00" y="210.00" font-size="12" font-weight="700" fill="#A78BFA">Require MFA for cross-cloud users</text>
+<text x="303.00" y="228.50" font-size="12" font-weight="400" fill="#94A3B8">Only this project&#x27;s users</text>
+<rect x="288" y="290" width="260" height="96" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(301 302) scale(1.0)" fill="none" stroke="#FBBF24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="3"/><path d="M2.5 19v-1.5a4.6 4.6 0 0 1 4.6-4.6h3.8a4.6 4.6 0 0 1 4.6 4.6V19zM16 4.7a3 3 0 0 1 0 5.7m2 2.7a4.5 4.5 0 0 1 3.5 4.4V19"/></g>
+<text x="336.00" y="319.00" font-size="15" font-weight="700" fill="#E6EDF7">Security group</text>
+<text x="303.00" y="345.00" font-size="12.5" font-weight="700" fill="#FBBF24">CrossCloud_EntraID_Users</text>
+<text x="303.00" y="364.00" font-size="12.5" font-weight="400" fill="#94A3B8">Membership = access</text>
+<rect x="588" y="152" width="454" height="104" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(601 164) scale(1.0)" fill="none" stroke="#FB923C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></g>
+<text x="636.00" y="181.00" font-size="15" font-weight="700" fill="#E6EDF7">AWS IAM Identity Center app</text>
+<text x="603.00" y="210.00" font-size="12.5" font-weight="400" fill="#94A3B8">Gallery app from the AWS lab, read as data only</text>
+<text x="603.00" y="229.00" font-size="12.5" font-weight="400" fill="#94A3B8">SAML 2.0 sign-in · SCIM 2.0 provisioning</text>
+<rect x="588" y="290" width="454" height="96" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(601 302) scale(1.0)" fill="none" stroke="#60A5FA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></g>
+<text x="636.00" y="319.00" font-size="15" font-weight="700" fill="#E6EDF7">Google Cloud Workforce Identity Federation app</text>
+<text x="603.00" y="343.00" font-size="12.5" font-weight="400" fill="#94A3B8">OIDC · ID tokens · groups claim (assigned groups only)</text>
+<text x="603.00" y="362.00" font-size="12.5" font-weight="400" fill="#94A3B8">Admin consent: openid profile email · no client secret</text>
+<rect x="1100" y="112" width="544" height="248" rx="12" fill="#101827" stroke="#FB923C" stroke-opacity="0.41" stroke-width="1.5"/>
+<text x="1118.00" y="134.60" font-size="12.5" font-weight="700" fill="#FB923C">AWS · IAM IDENTITY CENTER (us-east-1)</text>
+<rect x="1118" y="152" width="250" height="190" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1131 164) scale(1.0)" fill="none" stroke="#FB923C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="4.5"/><path d="m11.4 12.4 7.1 7.1 2-2m-3.9.1 2-2"/></g>
+<text x="1166.00" y="181.00" font-size="15" font-weight="700" fill="#E6EDF7">Identity Center</text>
+<text x="1133.00" y="210.00" font-size="12.5" font-weight="400" fill="#94A3B8">Organization instance</text>
+<text x="1133.00" y="229.00" font-size="12.5" font-weight="400" fill="#94A3B8">External IdP: Entra ID</text>
+<text x="1133.00" y="248.00" font-size="12.5" font-weight="700" fill="#E6EDF7">Identity store</text>
+<text x="1133.00" y="267.00" font-size="12.5" font-weight="700" fill="#34D399">CrossCloud_EntraID_Users</text>
+<text x="1133.00" y="286.00" font-size="12.5" font-weight="400" fill="#94A3B8">user and group made by SCIM</text>
+<rect x="1390" y="152" width="236" height="80" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1403 164) scale(1.0)" fill="none" stroke="#FBBF24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g>
+<text x="1438.00" y="181.00" font-size="15" font-weight="700" fill="#E6EDF7">Permission set</text>
+<text x="1405.00" y="208.00" font-size="13" font-weight="700" fill="#FBBF24">BalericaBank-Operator</text>
+<rect x="1390" y="262" width="236" height="80" rx="12" fill="#111B30" stroke="#4ADE80" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1403 274) scale(1.0)" fill="none" stroke="#4ADE80" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></g>
+<text x="1438.00" y="291.00" font-size="15" font-weight="700" fill="#E6EDF7">AWS access portal</text>
+<text x="1405.00" y="318.00" font-size="12.5" font-weight="400" fill="#94A3B8">Group assigned to the account</text>
+<rect x="1100" y="380" width="544" height="232" rx="12" fill="#101827" stroke="#60A5FA" stroke-opacity="0.41" stroke-width="1.5"/>
+<text x="1118.00" y="402.60" font-size="12.5" font-weight="700" fill="#60A5FA">GOOGLE CLOUD · WORKFORCE IDENTITY FEDERATION</text>
+<rect x="1118" y="418" width="250" height="178" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1131 430) scale(1.0)" fill="none" stroke="#60A5FA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.7 5.7 3.7 9s-1.2 6.3-3.7 9c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z"/></g>
+<text x="1166.00" y="447.00" font-size="15" font-weight="700" fill="#E6EDF7">Workforce pool</text>
+<text x="1133.00" y="476.00" font-size="12.5" font-weight="700" fill="#22D3EE">entra-cross-cloud-pool</text>
+<text x="1133.00" y="495.00" font-size="12.5" font-weight="400" fill="#94A3B8">Organization level · 1-hour</text>
+<text x="1133.00" y="514.00" font-size="12.5" font-weight="700" fill="#E6EDF7">Provider entra-oidc</text>
+<text x="1133.00" y="533.00" font-size="12.5" font-weight="400" fill="#94A3B8">subject = oid, groups = groups</text>
+<text x="1133.00" y="552.00" font-size="12.5" font-weight="400" fill="#94A3B8">Only this tenant&#x27;s tokens</text>
+<rect x="1390" y="418" width="236" height="80" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1403 430) scale(1.0)" fill="none" stroke="#FBBF24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g>
+<text x="1438.00" y="447.00" font-size="15" font-weight="700" fill="#E6EDF7">Project IAM</text>
+<text x="1405.00" y="474.00" font-size="12" font-weight="700" fill="#FBBF24">roles/editor · group principalSet</text>
+<rect x="1390" y="524" width="236" height="72" rx="12" fill="#111B30" stroke="#4ADE80" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1403 536) scale(1.0)" fill="none" stroke="#4ADE80" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></g>
+<text x="1438.00" y="553.00" font-size="15" font-weight="700" fill="#E6EDF7">Google Cloud console</text>
+<text x="1405.00" y="578.00" font-size="12.5" font-weight="400" fill="#94A3B8">Signed in as the Entra user</text>
+<rect x="270" y="416" width="790" height="196" rx="12" fill="#101827" stroke="#FBBF24" stroke-opacity="0.41" stroke-width="1.5"/>
+<text x="288.00" y="438.60" font-size="12.5" font-weight="700" fill="#FBBF24">THE GROUP DECIDES</text>
+<rect x="288" y="452" width="370" height="146" rx="12" fill="#172B2B" stroke="#4ADE80" stroke-opacity="0.89" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect class="motion emphasis" x="289" y="453" width="368" height="144" rx="11" fill="#4ADE80" fill-opacity=".105" stroke="#4ADE80" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-allow" aria-hidden="true"/>
+<text x="305.00" y="480.00" font-size="17" font-weight="700" fill="#4ADE80">ALLOW</text>
+<text x="370.00" y="479.00" font-size="13.5" font-weight="400" fill="#E6EDF7">— in the group, MFA passed</text>
+<text x="305.00" y="508.00" font-size="13" font-weight="400" fill="#E6EDF7">AWS: access portal → BalericaBank-Operator</text>
+<text x="305.00" y="529.00" font-size="13" font-weight="400" fill="#E6EDF7">Google: console as the user, roles/editor</text>
+<text x="305.00" y="556.00" font-size="12.5" font-weight="700" fill="#4ADE80">user_in_group = true</text>
+<text x="305.00" y="578.00" font-size="12" font-weight="400" fill="#94A3B8">Gates 8, 9, and 10</text>
+<rect x="672" y="452" width="370" height="146" rx="12" fill="#2B202B" stroke="#F87171" stroke-opacity="0.87" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect class="motion emphasis" x="673" y="453" width="368" height="144" rx="11" fill="#F87171" fill-opacity=".105" stroke="#F87171" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-deny" aria-hidden="true"/>
+<text x="689.00" y="480.00" font-size="17" font-weight="700" fill="#F87171">DENY</text>
+<text x="742.00" y="479.00" font-size="13.5" font-weight="400" fill="#E6EDF7">— removed from the group</text>
+<text x="689.00" y="508.00" font-size="13" font-weight="400" fill="#E6EDF7">Google: AADSTS50105, not assigned to the app</text>
+<text x="689.00" y="529.00" font-size="13" font-weight="400" fill="#E6EDF7">AWS: SCIM removes the user, sign-in refused</text>
+<text x="689.00" y="556.00" font-size="12.5" font-weight="700" fill="#F87171">user_in_group = false</text>
+<text x="689.00" y="578.00" font-size="12" font-weight="400" fill="#94A3B8">Gate 10 · evidence 13, 14, and 18</text>
+<path id="route-signin" d="M250 204H288" fill="none" stroke="#A78BFA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-violet)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-signin); animation: travel-signin-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-signin); animation: travel-signin-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="262" cy="204" r="2.65" fill="#A78BFA" filter="url(#line-glow)"/><circle cx="262" cy="204" r="1.22" fill="#F0FBFF"/>
+<path id="route-mfa" d="M418 256V290" fill="none" stroke="#A78BFA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-violet)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-mfa); animation: travel-mfa-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #A78BFA; offset-path: url(#route-mfa); animation: travel-mfa-2 18s linear infinite" aria-hidden="true"/>
+<path id="route-assign-aws" d="M548 318H568V204H588" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-assign-aws); animation: travel-assign-aws-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="568" cy="260" r="2.65" fill="#FBBF24" filter="url(#line-glow)"/><circle cx="568" cy="260" r="1.22" fill="#F0FBFF"/>
+<path id="route-assign-gcp" d="M548 338H588" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-assign-gcp); animation: travel-assign-gcp-1 18s linear infinite" aria-hidden="true"/>
+<path id="route-decide" d="M500 386V452" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-decide); animation: travel-decide-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="500" cy="420" r="2.65" fill="#FBBF24" filter="url(#line-glow)"/><circle cx="500" cy="420" r="1.22" fill="#F0FBFF"/>
+<path id="route-saml" d="M1042 192H1118" fill="none" stroke="#FB923C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-orange)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-saml); animation: travel-saml-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-saml); animation: travel-saml-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="1080" cy="192" r="2.65" fill="#FB923C" filter="url(#line-glow)"/><circle cx="1080" cy="192" r="1.22" fill="#F0FBFF"/>
+<path id="route-scim" d="M1042 226H1118" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-green)" stroke-dasharray="6 6"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #34D399; offset-path: url(#route-scim); animation: heartbeat 3s linear 0s infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #34D399; offset-path: url(#route-scim); animation: heartbeat 3s linear -1.5s infinite" aria-hidden="true"/>
+<path id="route-aws-perm" d="M1368 192H1390" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-aws-perm); animation: travel-aws-perm-1 18s linear infinite" aria-hidden="true"/>
+<path id="route-aws-portal" d="M1508 232V262" fill="none" stroke="#4ADE80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-aws-portal); animation: travel-aws-portal-1 18s linear infinite" aria-hidden="true"/>
+<path id="route-oidc" d="M1042 338H1080V466H1118" fill="none" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-blue)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #60A5FA; offset-path: url(#route-oidc); animation: travel-oidc-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #60A5FA; offset-path: url(#route-oidc); animation: travel-oidc-2 18s linear infinite" aria-hidden="true"/>
+<circle cx="1080" cy="400" r="2.65" fill="#60A5FA" filter="url(#line-glow)"/><circle cx="1080" cy="400" r="1.22" fill="#F0FBFF"/>
+<path id="route-gcp-iam" d="M1368 458H1390" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-gcp-iam); animation: travel-gcp-iam-1 18s linear infinite" aria-hidden="true"/>
+<path id="route-gcp-console" d="M1508 498V524" fill="none" stroke="#4ADE80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-gcp-console); animation: travel-gcp-console-1 18s linear infinite" aria-hidden="true"/>
+<text x="1049.00" y="211.00" font-size="11.5" font-weight="700" fill="#FB923C">SAML</text>
+<text x="1049.00" y="244.00" font-size="11.5" font-weight="700" fill="#34D399">SCIM</text>
+<text x="1047.00" y="331.00" font-size="11.5" font-weight="700" fill="#60A5FA">OIDC</text>
+<circle cx="262" cy="180" r="12" fill="#A78BFA" filter="url(#line-glow)"/>
+<text x="262.00" y="185.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">1</text>
+<circle cx="440" cy="273" r="12" fill="#A78BFA" filter="url(#line-glow)"/>
+<text x="440.00" y="278.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">2</text>
+<circle cx="568" cy="290" r="12" fill="#FBBF24" filter="url(#line-glow)"/>
+<text x="568.00" y="295.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">3</text>
+<circle cx="1080" cy="160" r="12" fill="#FB923C" filter="url(#line-glow)"/>
+<text x="1080.00" y="165.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">4</text>
+<circle cx="1080" cy="430" r="12" fill="#60A5FA" filter="url(#line-glow)"/>
+<text x="1080.00" y="435.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">5</text>
+<rect x="30" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="31" y="629" width="202" height="112" rx="11" fill="#A78BFA" fill-opacity=".105" stroke="#A78BFA" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-1" aria-hidden="true"/>
+<circle cx="54" cy="652" r="12" fill="#A78BFA" filter="url(#line-glow)"/>
+<text x="54.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">1</text>
+<text x="73.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Sign in</text>
+<text x="46.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">Entra ID checks the user&#x27;s</text>
+<text x="46.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">password at My Apps or a</text>
+<text x="46.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">cloud&#x27;s sign-in page.</text>
+<rect x="246" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="247" y="629" width="202" height="112" rx="11" fill="#A78BFA" fill-opacity=".105" stroke="#A78BFA" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-2" aria-hidden="true"/>
+<circle cx="270" cy="652" r="12" fill="#A78BFA" filter="url(#line-glow)"/>
+<text x="270.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">2</text>
+<text x="289.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Prove it with MFA</text>
+<text x="262.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">Conditional Access asks</text>
+<text x="262.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">for MFA. It covers only</text>
+<text x="262.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">this project&#x27;s users.</text>
+<rect x="462" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="463" y="629" width="202" height="112" rx="11" fill="#FBBF24" fill-opacity=".105" stroke="#FBBF24" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-3" aria-hidden="true"/>
+<circle cx="486" cy="652" r="12" fill="#FBBF24" filter="url(#line-glow)"/>
+<text x="486.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">3</text>
+<text x="505.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Group opens apps</text>
+<text x="478.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">CrossCloud_EntraID_Users</text>
+<text x="478.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">is assigned to both</text>
+<text x="478.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">enterprise apps.</text>
+<rect x="678" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="679" y="629" width="202" height="112" rx="11" fill="#FB923C" fill-opacity=".105" stroke="#FB923C" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-4" aria-hidden="true"/>
+<circle cx="702" cy="652" r="12" fill="#FB923C" filter="url(#line-glow)"/>
+<text x="702.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">4</text>
+<text x="721.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">AWS by SAML</text>
+<text x="694.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">Identity Center trusts</text>
+<text x="694.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">Entra; SCIM already made</text>
+<text x="694.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">the group. Operator role.</text>
+<rect x="894" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="895" y="629" width="202" height="112" rx="11" fill="#60A5FA" fill-opacity=".105" stroke="#60A5FA" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-5" aria-hidden="true"/>
+<circle cx="918" cy="652" r="12" fill="#60A5FA" filter="url(#line-glow)"/>
+<text x="918.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">5</text>
+<text x="937.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Google by OIDC</text>
+<text x="910.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">The ID token reaches the</text>
+<text x="910.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">pool; the group&#x27;s</text>
+<text x="910.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">principalSet has editor.</text>
+<rect x="30" y="754" width="1068" height="140" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.25" stroke-width="1.5"/>
+<text x="48.00" y="780.09" font-size="13" font-weight="700" fill="#CFDBF4">TWELVE GATES — READ-ONLY CHECKS IN python/gate_checker.py</text>
+<path d="M78 816H1050" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" filter="url(#route-glow)"/>
+<circle class="motion emphasis" cx="78.0" cy="816" r="16.4" fill="none" stroke="#22D3EE" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-1" aria-hidden="true"/>
+<circle cx="78.0" cy="816" r="14" fill="#10192C" stroke="#22D3EE" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="78.00" y="820.40" font-size="12" font-weight="700" fill="#22D3EE" text-anchor="middle">1</text>
+<text x="78.00" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Tools</text>
+<text x="78.00" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">sign-in</text>
+<circle class="motion emphasis" cx="166.36363636363637" cy="816" r="16.4" fill="none" stroke="#60A5FA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-2" aria-hidden="true"/>
+<circle cx="166.36363636363637" cy="816" r="14" fill="#10192C" stroke="#60A5FA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="166.36" y="820.40" font-size="12" font-weight="700" fill="#60A5FA" text-anchor="middle">2</text>
+<text x="166.36" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Terraform</text>
+<text x="166.36" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">no drift</text>
+<circle class="motion emphasis" cx="254.72727272727272" cy="816" r="16.4" fill="none" stroke="#A78BFA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-3" aria-hidden="true"/>
+<circle cx="254.72727272727272" cy="816" r="14" fill="#10192C" stroke="#A78BFA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="254.73" y="820.40" font-size="12" font-weight="700" fill="#A78BFA" text-anchor="middle">3</text>
+<text x="254.73" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">User</text>
+<text x="254.73" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">Entra</text>
+<circle class="motion emphasis" cx="343.09090909090907" cy="816" r="16.4" fill="none" stroke="#FBBF24" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-4" aria-hidden="true"/>
+<circle cx="343.09090909090907" cy="816" r="14" fill="#10192C" stroke="#FBBF24" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="343.09" y="820.40" font-size="12" font-weight="700" fill="#FBBF24" text-anchor="middle">4</text>
+<text x="343.09" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Group</text>
+<text x="343.09" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">members</text>
+<circle class="motion emphasis" cx="431.45454545454544" cy="816" r="16.4" fill="none" stroke="#A78BFA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-5" aria-hidden="true"/>
+<circle cx="431.45454545454544" cy="816" r="14" fill="#10192C" stroke="#A78BFA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="431.45" y="820.40" font-size="12" font-weight="700" fill="#A78BFA" text-anchor="middle">5</text>
+<text x="431.45" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">MFA</text>
+<text x="431.45" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">policy</text>
+<circle class="motion emphasis" cx="519.8181818181818" cy="816" r="16.4" fill="none" stroke="#60A5FA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-6" aria-hidden="true"/>
+<circle cx="519.8181818181818" cy="816" r="14" fill="#10192C" stroke="#60A5FA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="519.82" y="820.40" font-size="12" font-weight="700" fill="#60A5FA" text-anchor="middle">6</text>
+<text x="519.82" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Google app</text>
+<text x="519.82" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">consent</text>
+<circle class="motion emphasis" cx="608.1818181818181" cy="816" r="16.4" fill="none" stroke="#60A5FA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-7" aria-hidden="true"/>
+<circle cx="608.1818181818181" cy="816" r="14" fill="#10192C" stroke="#60A5FA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="608.18" y="820.40" font-size="12" font-weight="700" fill="#60A5FA" text-anchor="middle">7</text>
+<text x="608.18" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Workforce</text>
+<text x="608.18" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">pool</text>
+<circle class="motion emphasis" cx="696.5454545454545" cy="816" r="16.4" fill="none" stroke="#34D399" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-8" aria-hidden="true"/>
+<circle cx="696.5454545454545" cy="816" r="14" fill="#10192C" stroke="#34D399" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="696.55" y="820.40" font-size="12" font-weight="700" fill="#34D399" text-anchor="middle">8</text>
+<text x="696.55" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">SCIM</text>
+<text x="696.55" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">sync</text>
+<circle class="motion emphasis" cx="784.9090909090909" cy="816" r="16.4" fill="none" stroke="#FB923C" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-9" aria-hidden="true"/>
+<circle cx="784.9090909090909" cy="816" r="14" fill="#10192C" stroke="#FB923C" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="784.91" y="820.40" font-size="12" font-weight="700" fill="#FB923C" text-anchor="middle">9</text>
+<text x="784.91" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">AWS IdC</text>
+<text x="784.91" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">assigned</text>
+<circle class="motion emphasis" cx="873.2727272727273" cy="816" r="16.4" fill="none" stroke="#4ADE80" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-10" aria-hidden="true"/>
+<circle cx="873.2727272727273" cy="816" r="14" fill="#10192C" stroke="#4ADE80" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="873.27" y="820.40" font-size="12" font-weight="700" fill="#4ADE80" text-anchor="middle">10</text>
+<text x="873.27" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Sign-ins</text>
+<text x="873.27" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">with MFA</text>
+<circle class="motion emphasis" cx="961.6363636363636" cy="816" r="16.4" fill="none" stroke="#A78BFA" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-11" aria-hidden="true"/>
+<circle cx="961.6363636363636" cy="816" r="14" fill="#10192C" stroke="#A78BFA" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="961.64" y="820.40" font-size="12" font-weight="700" fill="#A78BFA" text-anchor="middle">11</text>
+<text x="961.64" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Added</text>
+<text x="961.64" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">users</text>
+<circle class="motion emphasis" cx="1050.0" cy="816" r="16.4" fill="none" stroke="#22D3EE" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-12" aria-hidden="true"/>
+<circle cx="1050.0" cy="816" r="14" fill="#10192C" stroke="#22D3EE" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="1050.00" y="820.40" font-size="12" font-weight="700" fill="#22D3EE" text-anchor="middle">12</text>
+<text x="1050.00" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Hygiene</text>
+<text x="1050.00" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">repo</text>
+<rect x="1122" y="628" width="522" height="266" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.25" stroke-width="1.5"/>
+<text x="1140.00" y="655.09" font-size="13" font-weight="700" fill="#CFDBF4">ACCESS LIFECYCLE — VERIFIED RESULTS</text>
+<rect x="1140" y="668" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="668" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-life-0" d="M1352 689H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-life-0); animation: travel-life-0-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="694.60" font-size="12.5" font-weight="400" fill="#E6EDF7">In the group, MFA passed</text>
+<text x="1393.00" y="694.60" font-size="12.5" font-weight="700" fill="#4ADE80">ALLOW — AWS and Google</text>
+<rect x="1140" y="718" width="206" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="718" width="244" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-life-1" d="M1352 739H1377" fill="none" stroke="#F87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-deny)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F87171; offset-path: url(#route-life-1); animation: travel-life-1-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="744.60" font-size="12.5" font-weight="400" fill="#E6EDF7">user_in_group = false</text>
+<text x="1393.00" y="744.60" font-size="12.5" font-weight="700" fill="#F87171">DENY — Google AADSTS50105</text>
+<rect x="1140" y="768" width="206" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="768" width="244" height="44" rx="9" fill="#292333" stroke="#F87171" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-life-2" d="M1352 789H1377" fill="none" stroke="#F87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-deny)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F87171; offset-path: url(#route-life-2); animation: travel-life-2-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="794.60" font-size="12.5" font-weight="400" fill="#E6EDF7">SCIM sync runs</text>
+<text x="1393.00" y="794.60" font-size="12.5" font-weight="700" fill="#F87171">DENY — AWS sign-in refused</text>
+<rect x="1140" y="818" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="818" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-life-3" d="M1352 839H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-life-3); animation: travel-life-3-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="844.60" font-size="12.5" font-weight="400" fill="#E6EDF7">user_in_group = true</text>
+<text x="1393.00" y="844.60" font-size="12.5" font-weight="700" fill="#4ADE80">ALLOW — both clouds again</text>
+<text x="1140.00" y="880.16" font-size="12" font-weight="400" fill="#94A3B8">Gate checker: 73 PASS / 0 FAIL / 1 MANUAL (first run, 2026-12-20)</text>
+<rect x="30" y="904" width="1614" height="32" rx="8" fill="#0E192D" stroke="#60A5FA" stroke-opacity="0.3" stroke-width="1.5"/>
+<text x="837" y="926.41" font-size="15.5" font-weight="700" text-anchor="middle" xml:space="preserve"><tspan fill="#A78BFA">ENTRA = IDENTITY</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#A78BFA">MFA = PROOF</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#FBBF24">GROUP = ACCESS</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#FB923C">SAML + SCIM = AWS</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#60A5FA">OIDC = GOOGLE CLOUD</tspan></text>
+</svg>

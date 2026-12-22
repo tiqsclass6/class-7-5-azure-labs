@@ -1,0 +1,565 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-labelledby="diagram-title diagram-description">
+<title id="diagram-title">OPENVAS ON GOOGLE CLOUD — HOW A SCAN FLOWS</title>
+<desc id="diagram-description">An 18-second diagram of one OpenVAS scan in a dedicated Google Cloud project, read from left to right. scanctl or the MCP server on Cloud Run saves a scan request in Cloud Storage and starts a fresh scan VM. The VM has no public IP: it pulls the Greenbone images and feeds through Cloud NAT, scans only the test target 10.60.0.10, writes a heartbeat every minute, uploads the report to the bucket, and deletes itself. The bottom row shows the four fixes found during the first five scans and the verified timeline of the fifth scan, which finished with 19 results: 2 Low and 17 Log.</desc>
+<style type="text/css">
+.motion { opacity: 0; }
+.moving-dot { fill: #f5fdff; stroke: var(--dot-color); stroke-width: 1.65; filter: drop-shadow(0 0 3.3px var(--dot-color)); offset-rotate: 0deg; transform-box: view-box; offset-anchor: 0px 0px; }
+.emphasis { animation-duration: 18s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+@keyframes heartbeat { 0% { offset-distance: 0%; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 98%, 100% { offset-distance: 100%; opacity: 0; } }
+@supports not (offset-path: url(#route-x)) { .moving-dot { display: none; } }
+@media (prefers-reduced-motion: reduce) { .motion { animation: none !important; display: none; } }
+@keyframes hl-vm-done {
+  0% { opacity: 0; }
+  92.2222% { opacity: 0; }
+  95.0000% { opacity: 1; }
+  96.6667% { opacity: 1; }
+  99.4444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-done {
+  0% { opacity: 0; }
+  83.3333% { opacity: 0; }
+  86.1111% { opacity: 1; }
+  96.6667% { opacity: 1; }
+  99.4444% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes travel-request-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  1.6667% { offset-distance: 0%; opacity: 0; }
+  2.6667% { opacity: 1; }
+  7.3333% { opacity: 1; }
+  8.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-request-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  6.6667% { offset-distance: 0%; opacity: 0; }
+  7.6667% { opacity: 1; }
+  12.3333% { opacity: 1; }
+  13.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-mcp-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  3.3333% { offset-distance: 0%; opacity: 0; }
+  4.8333% { opacity: 1; }
+  11.8333% { opacity: 1; }
+  13.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-create-vm-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  14.4444% { offset-distance: 0%; opacity: 0; }
+  15.3611% { opacity: 1; }
+  19.6389% { opacity: 1; }
+  20.5556% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-image-ar-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  22.2222% { offset-distance: 0%; opacity: 0; }
+  23.3889% { opacity: 1; }
+  28.8333% { opacity: 1; }
+  30.0000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-egress-vm-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  23.3333% { offset-distance: 0%; opacity: 0; }
+  24.3333% { opacity: 1; }
+  29.0000% { opacity: 1; }
+  30.0000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-egress-vm-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  36.6667% { offset-distance: 0%; opacity: 0; }
+  37.6667% { opacity: 1; }
+  42.3333% { opacity: 1; }
+  43.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-egress-vm-3 {
+  0% { offset-distance: 0%; opacity: 0; }
+  44.4444% { offset-distance: 0%; opacity: 0; }
+  45.4444% { opacity: 1; }
+  50.1111% { opacity: 1; }
+  51.1111% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-egress-nat-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  30.0000% { offset-distance: 0%; opacity: 0; }
+  31.1667% { opacity: 1; }
+  36.6111% { opacity: 1; }
+  37.7778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-egress-nat-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  43.3333% { offset-distance: 0%; opacity: 0; }
+  44.5000% { opacity: 1; }
+  49.9444% { opacity: 1; }
+  51.1111% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-egress-nat-3 {
+  0% { offset-distance: 0%; opacity: 0; }
+  51.1111% { offset-distance: 0%; opacity: 0; }
+  52.1111% { opacity: 1; }
+  56.7778% { opacity: 1; }
+  57.7778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-scan-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  58.8889% { offset-distance: 0%; opacity: 0; }
+  59.5556% { opacity: 1; }
+  62.6667% { opacity: 1; }
+  63.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-scan-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  63.3333% { offset-distance: 0%; opacity: 0; }
+  64.0000% { opacity: 1; }
+  67.1111% { opacity: 1; }
+  67.7778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-scan-3 {
+  0% { offset-distance: 0%; opacity: 0; }
+  67.7778% { offset-distance: 0%; opacity: 0; }
+  68.4444% { opacity: 1; }
+  71.5556% { opacity: 1; }
+  72.2222% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-scan-4 {
+  0% { offset-distance: 0%; opacity: 0; }
+  72.2222% { offset-distance: 0%; opacity: 0; }
+  72.8889% { opacity: 1; }
+  76.0000% { opacity: 1; }
+  76.6667% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-report-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  77.7778% { offset-distance: 0%; opacity: 0; }
+  78.6111% { opacity: 1; }
+  82.5000% { opacity: 1; }
+  83.3333% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-report-2 {
+  0% { offset-distance: 0%; opacity: 0; }
+  80.5556% { offset-distance: 0%; opacity: 0; }
+  81.3889% { opacity: 1; }
+  85.2778% { opacity: 1; }
+  86.1111% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-fetch-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  86.6667% { offset-distance: 0%; opacity: 0; }
+  87.5000% { opacity: 1; }
+  91.3889% { opacity: 1; }
+  92.2222% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes hl-step-1 {
+  0% { opacity: 0; }
+  0.0000% { opacity: 0; }
+  2.7778% { opacity: 1; }
+  18.3333% { opacity: 1; }
+  21.1111% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-2 {
+  0% { opacity: 0; }
+  20.0000% { opacity: 0; }
+  22.7778% { opacity: 1; }
+  35.0000% { opacity: 1; }
+  37.7778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-3 {
+  0% { opacity: 0; }
+  36.6667% { opacity: 0; }
+  39.4444% { opacity: 1; }
+  55.0000% { opacity: 1; }
+  57.7778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-4 {
+  0% { opacity: 0; }
+  56.6667% { opacity: 0; }
+  59.4444% { opacity: 1; }
+  75.0000% { opacity: 1; }
+  77.7778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hl-step-5 {
+  0% { opacity: 0; }
+  76.6667% { opacity: 0; }
+  79.4444% { opacity: 1; }
+  96.1111% { opacity: 1; }
+  98.8889% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-1 {
+  0% { opacity: 0; }
+  3.3333% { opacity: 0; }
+  5.2778% { opacity: 0.94; }
+  18.0556% { opacity: 0.94; }
+  20.0000% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-2 {
+  0% { opacity: 0; }
+  22.2222% { opacity: 0; }
+  24.1667% { opacity: 0.94; }
+  36.9444% { opacity: 0.94; }
+  38.8889% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-3 {
+  0% { opacity: 0; }
+  41.1111% { opacity: 0; }
+  43.0556% { opacity: 0.94; }
+  55.8333% { opacity: 0.94; }
+  57.7778% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-4 {
+  0% { opacity: 0; }
+  60.0000% { opacity: 0; }
+  61.9444% { opacity: 0.94; }
+  74.7222% { opacity: 0.94; }
+  76.6667% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes node-5 {
+  0% { opacity: 0; }
+  78.8889% { opacity: 0; }
+  80.8333% { opacity: 0.94; }
+  93.6111% { opacity: 0.94; }
+  95.5556% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes travel-time-0-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  5.5556% { offset-distance: 0%; opacity: 0; }
+  6.3056% { opacity: 1; }
+  9.8056% { opacity: 1; }
+  10.5556% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-time-1-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  27.7778% { offset-distance: 0%; opacity: 0; }
+  28.5278% { opacity: 1; }
+  32.0278% { opacity: 1; }
+  32.7778% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-time-2-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  50.0000% { offset-distance: 0%; opacity: 0; }
+  50.7500% { opacity: 1; }
+  54.2500% { opacity: 1; }
+  55.0000% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes travel-time-3-1 {
+  0% { offset-distance: 0%; opacity: 0; }
+  81.1111% { offset-distance: 0%; opacity: 0; }
+  81.8611% { opacity: 1; }
+  85.3611% { opacity: 1; }
+  86.1111% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+</style>
+<defs><linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#070C18"/><stop offset="1" stop-color="#0E1830"/></linearGradient><radialGradient id="wash-indigo"><stop stop-color="#A78BFA" stop-opacity="0.15"/><stop offset="1" stop-color="#A78BFA" stop-opacity="0"/></radialGradient><radialGradient id="wash-ocean"><stop stop-color="#60A5FA" stop-opacity="0.11"/><stop offset="1" stop-color="#60A5FA" stop-opacity="0"/></radialGradient><radialGradient id="wash-cyan"><stop stop-color="#22D3EE" stop-opacity="0.1"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient><radialGradient id="wash-amber"><stop stop-color="#FBBF24" stop-opacity="0.075"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></radialGradient><radialGradient id="wash-orange"><stop stop-color="#FB923C" stop-opacity="0.08"/><stop offset="1" stop-color="#FB923C" stop-opacity="0"/></radialGradient><filter id="line-glow" x="-180%" y="-180%" width="460%" height="460%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.55" result="soft"/><feComponentTransfer in="soft" result="dim"><feFuncA type="linear" slope="0.92"/></feComponentTransfer><feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="route-glow" filterUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><feGaussianBlur in="SourceGraphic" stdDeviation="2.55" result="soft"/><feComponentTransfer in="soft" result="dim"><feFuncA type="linear" slope="0.92"/></feComponentTransfer><feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="card-glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="5.4" result="bloom"/><feComponentTransfer in="bloom" result="dim"><feFuncA type="linear" slope=".64"/></feComponentTransfer><feMerge><feMergeNode in="dim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><marker id="tip-cyan" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#22D3EE"/></marker><marker id="tip-violet" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#A78BFA"/></marker><marker id="tip-green" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#34D399"/></marker><marker id="tip-amber" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#FBBF24"/></marker><marker id="tip-blue" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#60A5FA"/></marker><marker id="tip-orange" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#FB923C"/></marker><marker id="tip-pink" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#F472B6"/></marker><marker id="tip-allow" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#4ADE80"/></marker><marker id="tip-deny" viewBox="0 0 10 10" markerWidth="8.5" markerHeight="8.5" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.7 9 5 1 9.3Z" fill="#F87171"/></marker></defs>
+<rect width="1672" height="941" fill="url(#background)"/>
+<rect x="-100" y="80" width="500" height="420" fill="url(#wash-cyan)"/><rect x="260" y="60" width="1000" height="600" fill="url(#wash-ocean)"/><rect x="1000" y="100" width="700" height="500" fill="url(#wash-orange)"/><rect x="600" y="300" width="700" height="400" fill="url(#wash-amber)"/><rect x="-24" y="300" width="600" height="500" fill="url(#wash-indigo)"/>
+<rect x="28" y="24" width="52" height="52" rx="13" fill="#102037" stroke="#22D3EE" stroke-opacity="0.85" stroke-width="1.5"/>
+<g transform="translate(42 38) scale(1.0)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" filter="url(#line-glow)"><path d="M12 2.5 20 6v5.4c0 4.8-3.5 8.4-8 10.1-4.5-1.7-8-5.3-8-10.1V6zM8.8 12l2 2 4.5-4.6"/></g>
+<text x="94.00" y="62.25" font-size="25" font-weight="700" fill="#E6EDF7">SEIR-1</text>
+<path d="M198 28V79" stroke="#455477" stroke-opacity=".68" stroke-width="1.3"/>
+<text x="218.00" y="51.76" font-size="32" font-weight="700" fill="#E6EDF7">OPENVAS ON GOOGLE CLOUD — HOW A SCAN FLOWS</text>
+<text x="218.00" y="78.42" font-size="15.5" font-weight="400" fill="#92DBF5">Terraform builds it · a fresh VM scans, reports, and deletes itself · Cloud NAT is the only way out · reports land in Cloud Storage</text>
+<rect x="1361" y="30" width="283" height="45" rx="22.5" fill="#102A20" stroke="#4ADE80" stroke-opacity="0.92" stroke-width="1.5" filter="url(#card-glow)"/>
+<circle cx="1387" cy="52" r="10.5" fill="#4ADE80"/>
+<g transform="translate(1379 44) scale(0.6667)" fill="none" stroke="#173927" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.4 4.2 4 8.8-9.1"/></g>
+<text x="1405.00" y="57.45" font-size="15" font-weight="700" fill="#A5F3BB">SCAN 5: DONE · 19 RESULTS</text>
+<path d="M28 97H1644" stroke="#35405E" stroke-opacity=".68"/>
+<rect x="30" y="130" width="220" height="170" rx="12" fill="#111B30" stroke="#22D3EE" stroke-opacity="0.68" stroke-width="1.5" filter="url(#card-glow)"/>
+<g transform="translate(43 142) scale(1.0)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/></g>
+<text x="78.00" y="159.00" font-size="15" font-weight="700" fill="#E6EDF7">Your computer</text>
+<text x="45.00" y="188.00" font-size="12.5" font-weight="700" fill="#22D3EE">terraform · 2 stages</text>
+<text x="45.00" y="207.00" font-size="12.5" font-weight="400" fill="#94A3B8">build-images.sh</text>
+<text x="45.00" y="226.00" font-size="12.5" font-weight="400" fill="#94A3B8">scanctl run · status · fetch</text>
+<text x="45.00" y="245.00" font-size="12.5" font-weight="400" fill="#94A3B8">Reports saved outside the repo</text>
+<rect x="30" y="316" width="220" height="150" rx="12" fill="#111B30" stroke="#A78BFA" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(43 328) scale(1.0)" fill="none" stroke="#A78BFA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g>
+<text x="78.00" y="345.00" font-size="15" font-weight="700" fill="#E6EDF7">Claude Code</text>
+<text x="45.00" y="374.00" font-size="12.5" font-weight="700" fill="#A78BFA">MCP client</text>
+<text x="45.00" y="393.00" font-size="12.5" font-weight="400" fill="#94A3B8">One bearer token per user</text>
+<text x="45.00" y="412.00" font-size="12.5" font-weight="400" fill="#94A3B8">start_scan · list_reports</text>
+<rect x="30" y="482" width="220" height="130" rx="10" fill="#10192C" stroke="#60A5FA" stroke-opacity="0.29" stroke-width="1.5"/>
+<text x="44.00" y="504.00" font-size="12" font-weight="700" fill="#CFDBF4">LEGEND</text>
+<path d="M44 522H55" fill="none" stroke="#22D3EE" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="60.00" y="526.16" font-size="12" font-weight="400" fill="#22D3EE">Control</text>
+<path d="M144 522H147.5 M151.5 522H155" fill="none" stroke="#FBBF24" stroke-width="1.8" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="526.16" font-size="12" font-weight="400" fill="#FBBF24">Start VM</text>
+<path d="M44 537H55" fill="none" stroke="#FB923C" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="60.00" y="541.16" font-size="12" font-weight="400" fill="#FB923C">Egress</text>
+<path d="M144 537H155" fill="none" stroke="#F472B6" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="541.16" font-size="12" font-weight="400" fill="#F472B6">Scan</text>
+<path d="M44 552H55" fill="none" stroke="#4ADE80" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="60.00" y="556.16" font-size="12" font-weight="400" fill="#4ADE80">Report</text>
+<path d="M144 552H147.5 M151.5 552H155" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="556.16" font-size="12" font-weight="400" fill="#34D399">Heartbeat</text>
+<circle cx="49.5" cy="567" r="5.35" fill="#4ADE80"/><path d="m46.95 567 1.65 1.65 3.45-3.45" fill="none" stroke="#0D2519" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60.00" y="571.16" font-size="12" font-weight="400" fill="#4ADE80">DONE</text>
+<path d="M144 567H155" fill="none" stroke="#F87171" stroke-width="1.65" stroke-linecap="round" filter="url(#route-glow)"/>
+<text x="160.00" y="571.16" font-size="12" font-weight="400" fill="#F87171">Failed</text>
+<rect x="266" y="112" width="1008" height="500" rx="12" fill="#101827" stroke="#60A5FA" stroke-opacity="0.41" stroke-width="1.5"/>
+<text x="284.00" y="134.60" font-size="12.5" font-weight="700" fill="#60A5FA">GOOGLE CLOUD · DEDICATED PROJECT (us-central1) · NOTHING ELSE RUNS HERE</text>
+<rect x="288" y="150" width="236" height="112" rx="12" fill="#111B30" stroke="#4ADE80" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(301 162) scale(1.0)" fill="none" stroke="#4ADE80" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g>
+<text x="336.00" y="179.00" font-size="15" font-weight="700" fill="#E6EDF7">Cloud Storage</text>
+<text x="303.00" y="208.00" font-size="12" font-weight="700" fill="#4ADE80">requests/ · status/ · reports/</text>
+<text x="303.00" y="226.50" font-size="12" font-weight="400" fill="#94A3B8">30-day lifecycle rule</text>
+<rect x="544" y="150" width="236" height="112" rx="12" fill="#111B30" stroke="#22D3EE" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(557 162) scale(1.0)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></g>
+<text x="592.00" y="179.00" font-size="15" font-weight="700" fill="#E6EDF7">Cloud Run</text>
+<text x="559.00" y="208.00" font-size="12.5" font-weight="700" fill="#22D3EE">openvas-mcp</text>
+<text x="559.00" y="227.00" font-size="12.5" font-weight="400" fill="#94A3B8">MCP server · token check</text>
+<text x="559.00" y="246.00" font-size="12.5" font-weight="400" fill="#94A3B8">Starts VMs, reads reports</text>
+<rect x="800" y="150" width="220" height="112" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(813 162) scale(1.0)" fill="none" stroke="#FB923C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></g>
+<text x="848.00" y="179.00" font-size="15" font-weight="700" fill="#E6EDF7">Artifact Registry</text>
+<text x="815.00" y="208.00" font-size="12.5" font-weight="700" fill="#FB923C">runner + mcp images</text>
+<text x="815.00" y="227.00" font-size="12.5" font-weight="400" fill="#94A3B8">Built by build-images.sh</text>
+<rect x="1040" y="150" width="216" height="112" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1053 162) scale(1.0)" fill="none" stroke="#FBBF24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="4.5"/><path d="m11.4 12.4 7.1 7.1 2-2m-3.9.1 2-2"/></g>
+<text x="1088.00" y="179.00" font-size="15" font-weight="700" fill="#E6EDF7">Secret Manager</text>
+<text x="1055.00" y="208.00" font-size="12.5" font-weight="700" fill="#FBBF24">MCP token hashes</text>
+<text x="1055.00" y="227.00" font-size="12.5" font-weight="400" fill="#94A3B8">SHA-256 only, no tokens</text>
+<rect x="288" y="300" width="968" height="296" rx="12" fill="#101827" stroke="#22D3EE" stroke-opacity="0.35" stroke-width="1.5"/>
+<text x="790.00" y="322.60" font-size="12.5" font-weight="700" fill="#22D3EE">SCANNER VPC · 10.60.0.0/24 · NO PUBLIC IPs</text>
+<rect x="306" y="340" width="440" height="238" rx="12" fill="#111B30" stroke="#81D9FF" stroke-opacity="0.76" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect class="motion emphasis" x="307" y="341" width="438" height="236" rx="11" fill="#F87171" fill-opacity=".105" stroke="#F87171" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-vm-done" aria-hidden="true"/>
+<g transform="translate(322 354) scale(1.1)" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></g>
+<text x="356.00" y="374.00" font-size="22" font-weight="700" fill="#E6EDF7">Scan VM · fresh for every scan</text>
+<text x="324.00" y="400.00" font-size="14" font-weight="400" fill="#94A3B8">e2-standard-4 · Ubuntu 24.04 · us-central1-a</text>
+<rect x="324" y="416" width="131" height="31" rx="15.5" fill="#16233F" stroke="#60A5FA" stroke-opacity="0.68" stroke-width="1.5"/>
+<text x="337.00" y="435.60" font-size="12.5" font-weight="700" fill="#60A5FA">Docker Compose</text>
+<rect x="463.86" y="416" width="159" height="31" rx="15.5" fill="#252A46" stroke="#A78BFA" stroke-opacity="0.68" stroke-width="1.5"/>
+<text x="476.86" y="435.60" font-size="12.5" font-weight="700" fill="#A78BFA">Greenbone CE · gvmd</text>
+<rect x="631.54" y="416" width="69" height="31" rx="15.5" fill="#152F36" stroke="#4ADE80" stroke-opacity="0.68" stroke-width="1.5"/>
+<text x="644.54" y="435.60" font-size="12.5" font-weight="700" fill="#4ADE80">runner</text>
+<text x="324.00" y="476.00" font-size="14" font-weight="700" fill="#FBBF24">Waits for the feeds, then scans the targets</text>
+<text x="324.00" y="500.00" font-size="13" font-weight="400" fill="#94A3B8">Heartbeat to status/ every minute</text>
+<text x="324.00" y="521.00" font-size="13" font-weight="400" fill="#94A3B8">6-hour scan limit · no service account keys</text>
+<text x="324.00" y="552.00" font-size="13.5" font-weight="700" fill="#F87171">Deletes itself when the report is uploaded</text>
+<rect x="790" y="340" width="214" height="110" rx="12" fill="#111B30" stroke="#F472B6" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(803 352) scale(1.0)" fill="none" stroke="#F472B6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></g>
+<text x="838.00" y="369.00" font-size="15" font-weight="700" fill="#E6EDF7">Test target</text>
+<text x="805.00" y="398.00" font-size="12.5" font-weight="700" fill="#F472B6">10.60.0.10 · e2-micro</text>
+<text x="805.00" y="417.00" font-size="12.5" font-weight="400" fill="#94A3B8">Firewall: scanner only</text>
+<rect x="1030" y="340" width="208" height="110" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1043 352) scale(1.0)" fill="none" stroke="#FB923C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h12m-4-4 4 4-4 4M20 5v14"/></g>
+<text x="1078.00" y="369.00" font-size="15" font-weight="700" fill="#E6EDF7">Cloud NAT</text>
+<text x="1045.00" y="398.00" font-size="12.5" font-weight="700" fill="#FB923C">1,024–8,192 ports/VM</text>
+<text x="1045.00" y="417.00" font-size="12.5" font-weight="400" fill="#94A3B8">Outbound only</text>
+<rect x="790" y="468" width="448" height="110" rx="12" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(803 480) scale(1.0)" fill="none" stroke="#FBBF24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 6v5.4c0 4.8-3.5 8.4-8 10.1-4.5-1.7-8-5.3-8-10.1V6zM8.8 12l2 2 4.5-4.6"/></g>
+<text x="838.00" y="497.00" font-size="15" font-weight="700" fill="#E6EDF7">Guardrails</text>
+<text x="805.00" y="523.00" font-size="12.5" font-weight="400" fill="#94A3B8">Targets: 10.60.0.10/32 only, never the internet</text>
+<text x="805.00" y="542.00" font-size="12.5" font-weight="400" fill="#94A3B8">SSH only through IAP · no scheduled scans</text>
+<text x="805.00" y="561.00" font-size="12.5" font-weight="400" fill="#94A3B8">Dedicated project: VM rights reach nothing else</text>
+<rect x="1290" y="112" width="354" height="150" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.57" stroke-width="1.5"/>
+<g transform="translate(1303 124) scale(1.0)" fill="none" stroke="#FB923C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.7 5.7 3.7 9s-1.2 6.3-3.7 9c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z"/></g>
+<text x="1338.00" y="141.00" font-size="15" font-weight="700" fill="#E6EDF7">Greenbone registry + feeds</text>
+<text x="1305.00" y="170.00" font-size="12.5" font-weight="700" fill="#FB923C">registry.community.greenbone.net</text>
+<text x="1305.00" y="189.00" font-size="12.5" font-weight="400" fill="#94A3B8">About 16 images · 199,103 tests (NVTs)</text>
+<text x="1305.00" y="208.00" font-size="12.5" font-weight="400" fill="#94A3B8">Reached only through Cloud NAT</text>
+<rect x="1290" y="292" width="354" height="320" rx="12" fill="#101827" stroke="#4ADE80" stroke-opacity="0.41" stroke-width="1.5"/>
+<text x="1308.00" y="314.60" font-size="12.5" font-weight="700" fill="#4ADE80">FIRST FULL SCAN · TARGET 10.60.0.10</text>
+<rect x="1308" y="328" width="318" height="86" rx="12" fill="#172B2B" stroke="#4ADE80" stroke-opacity="0.89" stroke-width="1.5" filter="url(#card-glow)"/>
+<rect class="motion emphasis" x="1309" y="329" width="316" height="84" rx="11" fill="#4ADE80" fill-opacity=".105" stroke="#4ADE80" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-done" aria-hidden="true"/>
+<text x="1326.00" y="364.00" font-size="25" font-weight="700" fill="#4ADE80">DONE</text>
+<text x="1408.00" y="362.00" font-size="14" font-weight="400" fill="#E6EDF7">exit 0 · report uploaded</text>
+<text x="1326.00" y="392.00" font-size="12.5" font-weight="400" fill="#94A3B8">Scan took 9 minutes after the feeds</text>
+<rect x="1308" y="428" width="75" height="64" rx="10" fill="#111B30" stroke="#F87171" stroke-opacity="0.6" stroke-width="1.5"/>
+<text x="1345.50" y="460.00" font-size="22" font-weight="700" fill="#F87171" text-anchor="middle">0</text>
+<text x="1345.50" y="481.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">High</text>
+<rect x="1389" y="428" width="75" height="64" rx="10" fill="#111B30" stroke="#FB923C" stroke-opacity="0.6" stroke-width="1.5"/>
+<text x="1426.50" y="460.00" font-size="22" font-weight="700" fill="#FB923C" text-anchor="middle">0</text>
+<text x="1426.50" y="481.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">Medium</text>
+<rect x="1470" y="428" width="75" height="64" rx="10" fill="#111B30" stroke="#FBBF24" stroke-opacity="0.6" stroke-width="1.5"/>
+<text x="1507.50" y="460.00" font-size="22" font-weight="700" fill="#FBBF24" text-anchor="middle">2</text>
+<text x="1507.50" y="481.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">Low</text>
+<rect x="1551" y="428" width="75" height="64" rx="10" fill="#111B30" stroke="#94A3B8" stroke-opacity="0.6" stroke-width="1.5"/>
+<text x="1588.50" y="460.00" font-size="22" font-weight="700" fill="#94A3B8" text-anchor="middle">17</text>
+<text x="1588.50" y="481.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">Log</text>
+<text x="1308.00" y="520.00" font-size="13" font-weight="400" fill="#E6EDF7">Report: XML · CSV · TXT · summary.json</text>
+<text x="1308.00" y="541.00" font-size="13" font-weight="400" fill="#94A3B8">Downloaded with scanctl fetch</text>
+<text x="1308.00" y="562.00" font-size="13" font-weight="400" fill="#94A3B8">Never committed, never pasted</text>
+<text x="1308.00" y="595.00" font-size="12" font-weight="700" fill="#4ADE80">Counts only; findings stay private</text>
+<path id="route-request" d="M250 200H288" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-cyan)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #22D3EE; offset-path: url(#route-request); animation: travel-request-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #22D3EE; offset-path: url(#route-request); animation: travel-request-2 18s linear infinite" aria-hidden="true"/>
+<path id="route-mcp" d="M250 380H258V282H662V262" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-cyan)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #22D3EE; offset-path: url(#route-mcp); animation: travel-mcp-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="258" cy="330" r="2.65" fill="#22D3EE" filter="url(#line-glow)"/><circle cx="258" cy="330" r="1.22" fill="#F0FBFF"/>
+<circle cx="460" cy="282" r="2.65" fill="#22D3EE" filter="url(#line-glow)"/><circle cx="460" cy="282" r="1.22" fill="#F0FBFF"/>
+<path id="route-create-vm" d="M700 262V340" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-amber)" stroke-dasharray="6 6"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FBBF24; offset-path: url(#route-create-vm); animation: travel-create-vm-1 18s linear infinite" aria-hidden="true"/>
+<path id="route-image-ar" d="M910 262V290H730V340" fill="none" stroke="#FB923C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-orange)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-image-ar); animation: travel-image-ar-1 18s linear infinite" aria-hidden="true"/>
+<circle cx="820" cy="290" r="2.65" fill="#FB923C" filter="url(#line-glow)"/><circle cx="820" cy="290" r="1.22" fill="#F0FBFF"/>
+<path id="route-egress-vm" d="M746 459H1134V450" fill="none" stroke="#FB923C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-orange)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-egress-vm); animation: travel-egress-vm-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-egress-vm); animation: travel-egress-vm-2 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-egress-vm); animation: travel-egress-vm-3 18s linear infinite" aria-hidden="true"/>
+<circle cx="900" cy="459" r="2.65" fill="#FB923C" filter="url(#line-glow)"/><circle cx="900" cy="459" r="1.22" fill="#F0FBFF"/>
+<path id="route-egress-nat" d="M1134 340V279H1467V262" fill="none" stroke="#FB923C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-orange)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-egress-nat); animation: travel-egress-nat-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-egress-nat); animation: travel-egress-nat-2 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #FB923C; offset-path: url(#route-egress-nat); animation: travel-egress-nat-3 18s linear infinite" aria-hidden="true"/>
+<circle cx="1300" cy="279" r="2.65" fill="#FB923C" filter="url(#line-glow)"/><circle cx="1300" cy="279" r="1.22" fill="#F0FBFF"/>
+<path id="route-scan" d="M746 395H790" fill="none" stroke="#F472B6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-pink)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F472B6; offset-path: url(#route-scan); animation: travel-scan-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F472B6; offset-path: url(#route-scan); animation: travel-scan-2 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F472B6; offset-path: url(#route-scan); animation: travel-scan-3 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #F472B6; offset-path: url(#route-scan); animation: travel-scan-4 18s linear infinite" aria-hidden="true"/>
+<path id="route-heartbeat" d="M346 340V262" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-green)" stroke-dasharray="6 6"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #34D399; offset-path: url(#route-heartbeat); animation: heartbeat 3s linear 0s infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #34D399; offset-path: url(#route-heartbeat); animation: heartbeat 3s linear -1.5s infinite" aria-hidden="true"/>
+<path id="route-report" d="M440 340V262" fill="none" stroke="#4ADE80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-report); animation: travel-report-1 18s linear infinite" aria-hidden="true"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-report); animation: travel-report-2 18s linear infinite" aria-hidden="true"/>
+<path id="route-fetch" d="M288 236H250" fill="none" stroke="#4ADE80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-fetch); animation: travel-fetch-1 18s linear infinite" aria-hidden="true"/>
+<text x="693.00" y="330.00" font-size="11.5" font-weight="700" fill="#FBBF24" text-anchor="end">start VM</text>
+<text x="1142.00" y="304.00" font-size="11.5" font-weight="700" fill="#FB923C">images + feeds</text>
+<text x="354.00" y="324.00" font-size="11.5" font-weight="700" fill="#34D399">status</text>
+<text x="448.00" y="324.00" font-size="11.5" font-weight="700" fill="#4ADE80">report</text>
+<circle cx="275" cy="214" r="12" fill="#22D3EE" filter="url(#line-glow)"/>
+<text x="275.00" y="219.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">1</text>
+<circle cx="980" cy="459" r="12" fill="#FB923C" filter="url(#line-glow)"/>
+<text x="980.00" y="464.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">2</text>
+<circle cx="1220" cy="279" r="12" fill="#FB923C" filter="url(#line-glow)"/>
+<text x="1220.00" y="284.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">3</text>
+<circle cx="768" cy="372" r="12" fill="#F472B6" filter="url(#line-glow)"/>
+<text x="768.00" y="377.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">4</text>
+<circle cx="440" cy="300" r="12" fill="#4ADE80" filter="url(#line-glow)"/>
+<text x="440.00" y="305.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">5</text>
+<rect x="30" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#22D3EE" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="31" y="629" width="202" height="112" rx="11" fill="#22D3EE" fill-opacity=".105" stroke="#22D3EE" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-1" aria-hidden="true"/>
+<circle cx="54" cy="652" r="12" fill="#22D3EE" filter="url(#line-glow)"/>
+<text x="54.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">1</text>
+<text x="73.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Request</text>
+<text x="46.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">scanctl run or start_scan</text>
+<text x="46.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">saves a request and</text>
+<text x="46.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">starts a fresh VM.</text>
+<rect x="246" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="247" y="629" width="202" height="112" rx="11" fill="#FB923C" fill-opacity=".105" stroke="#FB923C" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-2" aria-hidden="true"/>
+<circle cx="270" cy="652" r="12" fill="#FB923C" filter="url(#line-glow)"/>
+<text x="270.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">2</text>
+<text x="289.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Boot and pull</text>
+<text x="262.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">startup.sh pulls the</text>
+<text x="262.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">Greenbone images through</text>
+<text x="262.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">Cloud NAT, 5 tries.</text>
+<rect x="462" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#FB923C" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="463" y="629" width="202" height="112" rx="11" fill="#FB923C" fill-opacity=".105" stroke="#FB923C" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-3" aria-hidden="true"/>
+<circle cx="486" cy="652" r="12" fill="#FB923C" filter="url(#line-glow)"/>
+<text x="486.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">3</text>
+<text x="505.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Load the feeds</text>
+<text x="478.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">199,103 tests load</text>
+<text x="478.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">before any scan starts</text>
+<text x="478.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">(1 h 45 min this run).</text>
+<rect x="678" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#F472B6" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="679" y="629" width="202" height="112" rx="11" fill="#F472B6" fill-opacity=".105" stroke="#F472B6" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-4" aria-hidden="true"/>
+<circle cx="702" cy="652" r="12" fill="#F472B6" filter="url(#line-glow)"/>
+<text x="702.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">4</text>
+<text x="721.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Scan</text>
+<text x="694.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">gvmd scans 10.60.0.10</text>
+<text x="694.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">only; the heartbeat</text>
+<text x="694.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">goes to status/.</text>
+<rect x="894" y="628" width="204" height="114" rx="12" fill="#111B30" stroke="#4ADE80" stroke-opacity="0.52" stroke-width="1.5"/>
+<rect class="motion emphasis" x="895" y="629" width="202" height="112" rx="11" fill="#4ADE80" fill-opacity=".105" stroke="#4ADE80" stroke-width="2" filter="url(#card-glow)" style="animation-name:hl-step-5" aria-hidden="true"/>
+<circle cx="918" cy="652" r="12" fill="#4ADE80" filter="url(#line-glow)"/>
+<text x="918.00" y="657.10" font-size="13" font-weight="700" fill="#0A1220" text-anchor="middle">5</text>
+<text x="937.00" y="658.00" font-size="15" font-weight="700" fill="#E6EDF7">Report and delete</text>
+<text x="910.00" y="687.00" font-size="12.75" font-weight="400" fill="#94A3B8">XML, CSV, TXT, summary</text>
+<text x="910.00" y="704.40" font-size="12.75" font-weight="400" fill="#94A3B8">go to reports/; the VM</text>
+<text x="910.00" y="721.80" font-size="12.75" font-weight="400" fill="#94A3B8">then deletes itself.</text>
+<rect x="30" y="754" width="1068" height="140" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.25" stroke-width="1.5"/>
+<text x="48.00" y="780.09" font-size="13" font-weight="700" fill="#CFDBF4">FIVE SCANS — FOUR FIXES, THEN A CLEAN RUN (2026-12-22)</text>
+<path d="M110 816H1018" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" filter="url(#route-glow)"/>
+<circle class="motion emphasis" cx="110" cy="816" r="16.4" fill="none" stroke="#F87171" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-1" aria-hidden="true"/>
+<circle cx="110" cy="816" r="14" fill="#10192C" stroke="#F87171" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="110.00" y="820.40" font-size="12" font-weight="700" fill="#F87171" text-anchor="middle">1</text>
+<text x="110.00" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Scan 1 · exit 127</text>
+<text x="110.00" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">CRLF line endings</text>
+<text x="110.00" y="888.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">→ LF + plan test</text>
+<circle class="motion emphasis" cx="337" cy="816" r="16.4" fill="none" stroke="#F87171" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-2" aria-hidden="true"/>
+<circle cx="337" cy="816" r="14" fill="#10192C" stroke="#F87171" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="337.00" y="820.40" font-size="12" font-weight="700" fill="#F87171" text-anchor="middle">2</text>
+<text x="337.00" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Scan 2 · NAT drops</text>
+<text x="337.00" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">64 ports ran out</text>
+<text x="337.00" y="888.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">→ 1,024–8,192 ports</text>
+<circle class="motion emphasis" cx="564" cy="816" r="16.4" fill="none" stroke="#F87171" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-3" aria-hidden="true"/>
+<circle cx="564" cy="816" r="14" fill="#10192C" stroke="#F87171" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="564.00" y="820.40" font-size="12" font-weight="700" fill="#F87171" text-anchor="middle">3</text>
+<text x="564.00" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Scan 3 · gvmd 400</text>
+<text x="564.00" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">/32 host rejected</text>
+<text x="564.00" y="888.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">→ sent as plain IP</text>
+<circle class="motion emphasis" cx="791" cy="816" r="16.4" fill="none" stroke="#F87171" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-4" aria-hidden="true"/>
+<circle cx="791" cy="816" r="14" fill="#10192C" stroke="#F87171" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="791.00" y="820.40" font-size="12" font-weight="700" fill="#F87171" text-anchor="middle">4</text>
+<text x="791.00" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Scan 4 · pull stall</text>
+<text x="791.00" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">registry timeout</text>
+<text x="791.00" y="888.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">→ 5 pull retries</text>
+<circle class="motion emphasis" cx="1018" cy="816" r="16.4" fill="none" stroke="#4ADE80" stroke-width="2.6" filter="url(#line-glow)" style="animation-name:node-5" aria-hidden="true"/>
+<circle cx="1018" cy="816" r="14" fill="#10192C" stroke="#4ADE80" stroke-width="1.6" filter="url(#line-glow)"/>
+<text x="1018.00" y="820.40" font-size="12" font-weight="700" fill="#4ADE80" text-anchor="middle">5</text>
+<text x="1018.00" y="852.50" font-size="13.5" font-weight="700" fill="#E6EDF7" text-anchor="middle">Scan 5 · DONE</text>
+<text x="1018.00" y="872.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">19 results</text>
+<text x="1018.00" y="888.00" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle">report downloaded</text>
+<rect x="1122" y="628" width="522" height="266" rx="12" fill="#111B30" stroke="#60A5FA" stroke-opacity="0.25" stroke-width="1.5"/>
+<text x="1140.00" y="655.09" font-size="13" font-weight="700" fill="#CFDBF4">SCAN 5 — VERIFIED TIMELINE (UTC)</text>
+<rect x="1140" y="668" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="668" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-time-0" d="M1352 689H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-time-0); animation: travel-time-0-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="694.60" font-size="12.5" font-weight="400" fill="#E6EDF7">07:28 · scanctl run</text>
+<text x="1393.00" y="694.60" font-size="12.5" font-weight="700" fill="#4ADE80">VM created, request saved</text>
+<rect x="1140" y="718" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="718" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-time-1" d="M1352 739H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-time-1); animation: travel-time-1-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="744.60" font-size="12.5" font-weight="400" fill="#E6EDF7">07:29 – 07:38</text>
+<text x="1393.00" y="744.60" font-size="12.5" font-weight="700" fill="#4ADE80">Images pulled on try 1</text>
+<rect x="1140" y="768" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="768" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-time-2" d="M1352 789H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-time-2); animation: travel-time-2-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="794.60" font-size="12.5" font-weight="400" fill="#E6EDF7">07:40 – 09:25</text>
+<text x="1393.00" y="794.60" font-size="12.5" font-weight="700" fill="#4ADE80">Feeds loaded · 199,103 tests</text>
+<rect x="1140" y="818" width="206" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.51" stroke-width="1.5"/>
+<rect x="1382" y="818" width="244" height="44" rx="9" fill="#132D32" stroke="#4ADE80" stroke-opacity="0.86" stroke-width="1.5"/>
+<path id="route-time-3" d="M1352 839H1377" fill="none" stroke="#4ADE80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)" marker-end="url(#tip-allow)"/>
+<circle class="motion moving-dot" cx="0" cy="0" r="3.35" style="--dot-color: #4ADE80; offset-path: url(#route-time-3); animation: travel-time-3-1 18s linear infinite" aria-hidden="true"/>
+<text x="1150.00" y="844.60" font-size="12.5" font-weight="400" fill="#E6EDF7">09:25 – 09:34</text>
+<text x="1393.00" y="844.60" font-size="12.5" font-weight="700" fill="#4ADE80">Scan Done · VM deleted itself</text>
+<text x="1140.00" y="880.16" font-size="12" font-weight="400" fill="#94A3B8">Torn down 2026-12-22 · Terraform state empty · no cost left</text>
+<rect x="30" y="904" width="1614" height="32" rx="8" fill="#0E192D" stroke="#60A5FA" stroke-opacity="0.3" stroke-width="1.5"/>
+<text x="837" y="926.41" font-size="15.5" font-weight="700" text-anchor="middle" xml:space="preserve"><tspan fill="#22D3EE">VM = SCANNER</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#FB923C">NAT = ONLY WAY OUT</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#4ADE80">BUCKET = HANDOFF</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#A78BFA">CLOUD RUN = MCP</tspan><tspan fill="#94A3B8">   |   </tspan><tspan fill="#60A5FA">TERRAFORM = EVERYTHING</tspan></text>
+</svg>

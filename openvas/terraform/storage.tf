@@ -8,7 +8,7 @@ resource "google_storage_bucket" "scans" {
   location                    = var.region
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
-  force_destroy               = true
+  force_destroy               = false # destroy stops here while reports remain
   depends_on                  = [google_project_service.apis]
 
   versioning {
@@ -75,7 +75,7 @@ resource "google_storage_bucket_object" "defaults" {
   })
 }
 
-# Token hashes; versions are added by `../scanctl mcp-user`, never by Terraform.
+# Hashes of the AI agents' tokens. agents.tf writes the versions.
 resource "google_secret_manager_secret" "mcp_tokens" {
   secret_id = "${var.name_prefix}-mcp-tokens"
   replication {

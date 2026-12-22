@@ -103,38 +103,104 @@ resource "google_project_iam_member" "scan_self_delete" {
 }
 
 ############################
-# Launchers (MCP server and Cloud Scheduler): create/list/delete scan VMs
-# roles/compute.instanceAdmin.v1 is project-wide; use a dedicated project.
+# Launchers (MCP server and Cloud Scheduler): create, read, and delete scan VMs
+#
+# Two custom roles instead of roles/compute.instanceAdmin.v1, which would also let the
+# AI agents' server change or delete every other VM in the project (the test target too).
 ############################
 
-resource "google_project_iam_member" "launcher_compute" {
-  for_each = {
+# Changes to VMs and their boot disks: only names that start with openvas-scan-.
+resource "google_project_iam_custom_role" "scan_launcher" {
+  role_id = replace("${var.name_prefix}_scan_launcher", "-", "_")
+  title   = "OpenVAS launcher: create and delete scan VMs"
+  permissions = [
+    "compute.disks.create",
+    "compute.instances.create",
+    "compute.instances.delete",
+    "compute.instances.get",
+    # Checked when a new VM has labels, metadata, tags, or a service account.
+    "compute.instances.setLabels",
+    "compute.instances.setMetadata",
+    "compute.instances.setServiceAccount",
+    "compute.instances.setTags",
+  ]
+  depends_on = [google_project_service.apis]
+}
+
+# What a launch reads or attaches to. These are not VMs, so a VM name condition cannot apply.
+resource "google_project_iam_custom_role" "scan_launch_context" {
+  role_id = replace("${var.name_prefix}_scan_launch_context", "-", "_")
+  title   = "OpenVAS launcher: list VMs, use the template and subnet"
+  permissions = [
+    "compute.instanceTemplates.useReadOnly",
+    "compute.instances.list",
+    "compute.subnetworks.use",
+    "compute.zoneOperations.get",
+  ]
+  depends_on = [google_project_service.apis]
+}
+
+locals {
+  launchers = {
     mcp       = google_service_account.mcp.member
     scheduler = google_service_account.scheduler.member
   }
-  project = var.project_id
-  role    = "roles/compute.instanceAdmin.v1"
-  member  = each.value
+  zone_path = "projects/${var.project_id}/zones/${var.zone}"
+}
+
+resource "google_project_iam_member" "launcher_scan_vms" {
+  for_each = local.launchers
+  project  = var.project_id
+  role     = google_project_iam_custom_role.scan_launcher.id
+  member   = each.value
+  condition {
+    title      = "scan-vms-only"
+    expression = "resource.name.startsWith(\"${local.zone_path}/instances/${local.instance_prefix}-\") || resource.name.startsWith(\"${local.zone_path}/disks/${local.instance_prefix}-\")"
+  }
+}
+
+resource "google_project_iam_member" "launcher_context" {
+  for_each = local.launchers
+  project  = var.project_id
+  role     = google_project_iam_custom_role.scan_launch_context.id
+  member   = each.value
 }
 
 resource "google_service_account_iam_member" "launcher_act_as_scan" {
-  for_each = {
-    mcp       = google_service_account.mcp.member
-    scheduler = google_service_account.scheduler.member
-  }
+  for_each           = local.launchers
   service_account_id = google_service_account.scan.name
   role               = "roles/iam.serviceAccountUser"
   member             = each.value
 }
 
 ############################
-# MCP server: bucket objects, token hashes, sign URLs as itself, pull image
+# MCP server (used by AI agents): read the bucket, write scan requests, read token
+# hashes, sign URLs as itself, pull its image
 ############################
 
-resource "google_storage_bucket_iam_member" "mcp_objects" {
+resource "google_storage_bucket_iam_member" "mcp_read" {
   bucket = google_storage_bucket.scans.name
-  role   = "roles/storage.objectUser"
+  role   = "roles/storage.objectViewer"
   member = google_service_account.mcp.member
+}
+
+# requests/<scan>.env and .stop. The MCP server cannot write config/ (what scan VMs
+# run), status/, or reports/, so an agent cannot alter a report.
+resource "google_project_iam_custom_role" "scan_request_writer" {
+  role_id     = replace("${var.name_prefix}_scan_request_writer", "-", "_")
+  title       = "OpenVAS MCP server: write and clear scan requests"
+  permissions = ["storage.objects.create", "storage.objects.delete"]
+  depends_on  = [google_project_service.apis]
+}
+
+resource "google_storage_bucket_iam_member" "mcp_requests" {
+  bucket = google_storage_bucket.scans.name
+  role   = google_project_iam_custom_role.scan_request_writer.id
+  member = google_service_account.mcp.member
+  condition {
+    title      = "requests-write"
+    expression = "resource.name.startsWith(\"${local.scans_objects}/requests/\")"
+  }
 }
 
 resource "google_secret_manager_secret_iam_member" "mcp_tokens" {

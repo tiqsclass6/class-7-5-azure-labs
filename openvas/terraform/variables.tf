@@ -204,6 +204,21 @@ variable "schedule_timezone" {
 # MCP server
 ############################
 
+variable "mcp_agents" {
+  description = "AI agents that may use the MCP server, as name = role. viewer reads scan status and reports; operator can also start and stop scans. See agents.tf."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for name in keys(var.mcp_agents) : can(regex("^[A-Za-z0-9._@-]{1,64}$", name))])
+    error_message = "Agent names: 1 to 64 letters, digits, or . _ @ - characters."
+  }
+  validation {
+    condition     = alltrue([for role in values(var.mcp_agents) : contains(["viewer", "operator"], role)])
+    error_message = "Each agent's role must be viewer or operator."
+  }
+}
+
 variable "mcp_domain_name" {
   description = "Optional. If set, the MCP server sits behind a global HTTPS load balancer with a Google-managed cert and a Cloud Armor IP allowlist. If empty, users connect straight to the Cloud Run URL (token auth only)."
   type        = string

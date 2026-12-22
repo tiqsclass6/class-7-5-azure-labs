@@ -12,6 +12,8 @@ Operating procedure, with every command and its expected output: [**docs/RUNBOOK
 
 **Other labs in this repository:** each lab has its own branch. [**`lab-1`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/lab-1), [**`sso-labs`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/sso-labs), [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab), [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab).
 
+![Network Diagram](docs/images/cross-cloud-iam-flow.svg)
+
 ---
 
 ## **Table of Contents**
@@ -30,6 +32,8 @@ Operating procedure, with every command and its expected output: [**docs/RUNBOOK
 ---
 
 ## **1. Lab Overview**
+
+![Network Architecture](docs/images/network-architecture.svg)
 
 The earlier labs connected Entra ID to each cloud separately: [**`cross-cloud-iam-azure-to-aws-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-aws-lab) to AWS IAM Identity Center, and [**`cross-cloud-iam-azure-to-gcp-lab`**](https://github.com/tiqsclass6/class-7-5-azure-labs/tree/cross-cloud-iam-azure-to-gcp-lab) to a Google Cloud server through Azure Arc. This project gives one Entra user access to both clouds at once, protected by MFA, and builds all of it with Terraform.
 
@@ -105,7 +109,11 @@ The earlier labs are not changed. This project reads the AWS app and permission 
 ```text
 cross-cloud-iam-entra-id-user-deployment/
 ├── docs/
-│   └── RUNBOOK.md                   Preflight, deploy, test, revoke, evidence, teardown, troubleshooting
+│   ├── RUNBOOK.md                   Preflight, deploy, test, revoke, evidence, teardown, troubleshooting
+│   └── images/
+│       ├── network-architecture.svg Full network architecture: zones, endpoints, 10 numbered connections, controls
+│       ├── cross-cloud-iam-flow.svg Animated network diagram: one sign-in to AWS and Google Cloud, then revocation
+│       └── openvas-scan-flow.svg    Animated OpenVAS workflow: request, pull, feeds, scan, report, self-delete
 ├── evidence/                        Masked proof of the build, sign-ins, and revocation (section 5)
 │   ├── 01-stage1-verification.txt
 │   ├── 02-scim-and-stage2.txt
@@ -160,6 +168,7 @@ cross-cloud-iam-entra-id-user-deployment/
 │   │   │   └── startup.sh           Scan VM startup: Docker, scan, upload, self-delete
 │   │   ├── .terraform/              Provider downloads (local only; Git ignores it)
 │   │   ├── .terraform.lock.hcl      Provider versions in use
+│   │   ├── agents.tf                AI agents for the MCP server: roles and tokens
 │   │   ├── apis.tf                  APIs and the Artifact Registry repository
 │   │   ├── backend.tf               State in gs://class-7-5-assignments/cross-cloud-iam-entra-id-user-deployment-openvas
 │   │   ├── iam.tf                   Service accounts for the scan VM, MCP server, and scheduler
@@ -177,9 +186,9 @@ cross-cloud-iam-entra-id-user-deployment/
 │   │   └── versions.tf              Terraform and provider versions
 │   ├── build-images.sh              Builds and pushes the runner and MCP images
 │   ├── README.md                    How the scanner works, deploy, use, cost, teardown
-│   └── scanctl                      Admin CLI: users, scans, status, logs, reports
+│   └── scanctl                      Admin CLI: scans, status, logs, reports, connecting Claude Code
 ├── python/
-│   ├── gate_checker.py              Read-only gate checks 01–12 (PASS, FAIL, ERROR, MANUAL); standard library only
+│   ├── gate_checker.py              Read-only gate checks 01–13 (PASS, FAIL, ERROR, MANUAL); standard library only
 │   └── tests/
 │       └── test_gate_checker.py     Offline tests of the checker's logic (no cloud calls)
 ├── reports/                         Checker reports (generated, local only; Git ignores it)
@@ -195,6 +204,7 @@ cross-cloud-iam-entra-id-user-deployment/
 │   ├── 8-gcp-workforce.tf           Workforce pool, Entra provider, and project role
 │   ├── 9-outputs.tf                 Sign-in addresses, first passwords (sensitive), next steps
 │   ├── 10-additional-users.tf       Five added users (apply asks for their names) and the SCIM sync to AWS
+│   ├── 11-ai-agent.tf               Read-only AI audit agent: Entra app, Graph permissions, expiring secret
 │   ├── .terraform/                  Provider downloads from terraform init (local only; Git ignores it)
 │   ├── .terraform.lock.hcl          Provider versions in use
 │   ├── terraform.tfvars             Real settings (local only; Git ignores it)
@@ -232,7 +242,7 @@ aws sts get-caller-identity
 cd terraform
 cp terraform.tfvars.example terraform.tfvars    # replace the placeholders
 terraform init
-terraform plan                                  # expect: 11 to add, 0 to change, 0 to destroy
+terraform plan                                  # expect: 21 to add, 0 to change, 0 to destroy
 ```
 
 ### **4.3 Stage 1: user, MFA, Google Cloud, and the AWS app assignment**
@@ -284,13 +294,15 @@ Done on 2026-12-20. The MFA policy covers one user again, and the first user's a
 ### **4.9 Gate checks**
 
 ```bash
-python python/gate_checker.py               # all 12 gates; or --gates 3-5, --skip-plan, --expect-revoked
+python python/gate_checker.py               # all 13 gates; or --gates 3-5, --skip-plan, --expect-revoked
 python -m unittest discover -s python/tests # offline tests of the checker
 ```
 
 Read-only checks for every part of the project: tools and sign-in, Terraform drift, the Entra user, group, and MFA policy, the Google app and workforce federation, SCIM and AWS IAM Identity Center, MFA sign-ins, added users, and repository hygiene. It ends with a FINAL SCOREBOARD (counts per gate and a RESULT line), like the AWS lab's checker. Each run writes `reports/gate_report.json`, `.txt`, and `.pdf`, with IDs masked. First run on 2026-12-20: 73 PASS, 0 FAIL, 1 MANUAL. [**Runbook section 12**](docs/RUNBOOK.md#12-gate-checks).
 
 ### **4.10 Next step: OpenVAS on Google Cloud**
+
+![OpenVAS scan flow](docs/images/openvas-scan-flow.svg)
 
 ```bash
 # first: create the dedicated project and link billing (Runbook 13.1)
@@ -304,6 +316,23 @@ terraform apply                                # stage 2: Cloud Run MCP server
 ```
 
 Greenbone Community Edition (OpenVAS) from the class's `openvas-ecs-Multi` project, Google Cloud only. Each scan runs on a fresh Compute Engine VM that deletes itself when done; reports go to a Cloud Storage bucket; Claude Code users start scans and read results through an MCP server on Cloud Run. It is a separate Terraform root with its own state, so it cannot change the Entra, AWS, or Workforce Identity resources. Changes from the class version: deployed from the lab computer (no GitHub pipeline), a dedicated VPC, a two-stage apply (`images_pushed`), lab-safe limits (no scheduled scans, 6-hour scan cap), and an optional test target VM reachable only from the scanner. Code added 2026-12-21; deployed 2026-12-22, first full scan finished the same day. [**openvas/README.md**](openvas/README.md) and [**Runbook section 13**](docs/RUNBOOK.md#13-openvas-on-google-cloud).
+
+### **4.11 AI agent service accounts (BAM 2 and BAM 3)**
+
+Permissions for the identities that AI agents use, all created by Terraform:
+
+| **Identity**                                              | **For**                                  | **May**                                                                                  | **May not**                                                                | **Code**                      |
+|-----------------------------------------------------------|------------------------------------------|------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|-------------------------------|
+| **`CrossCloud AI Audit Agent`** (Entra service principal) | An agent that audits this lab            | Read users, group members, apps, the MFA policy, and sign-ins                            | Change anything in Entra; sign in to Azure resources, AWS, or Google Cloud | `terraform/11-ai-agent.tf`    |
+| **`claude-code-viewer`** (MCP agent)                      | Claude Code reading scan results         | Read scan status and reports                                                             | Start or stop scans; hold a Google Cloud credential                        | `openvas/terraform/agents.tf` |
+| **`claude-code-operator`** (MCP agent)                    | Claude Code running scans                | Also start and stop scans                                                                | Scan outside the allowed targets; hold a Google Cloud credential           | `openvas/terraform/agents.tf` |
+| **`openvas-mcp`** (Google Cloud service account)          | The MCP server that acts for both agents | Create and delete VMs named `openvas-scan-*`; read the scans bucket; write scan requests | Touch other VMs; change scan settings or reports                           | `openvas/terraform/iam.tf`    |
+
+- **Revoke:** `ai_agent_enabled = false`, or remove an agent from `mcp_agents`, then apply.
+- **Checks:** gate 13 compares the Entra agent with the code; four Terraform tests cover the Google Cloud side.
+- **Status:** written and tested offline; not deployed yet, so there is no evidence from a live run.
+
+Every permission and its reason, with live permission tests: [**Runbook section 13.6**](docs/RUNBOOK.md#136-ai-agents-mcp) and [**section 14**](docs/RUNBOOK.md#14-ai-audit-agent-in-entra).
 
 ---
 
@@ -598,7 +627,7 @@ The decoded SAML response (browser developer tools, the `SAMLResponse` form fiel
 | **Group Name**      | JerMutants - Brotherhood of the Wolfpack                    |
 | **Cloud Platforms** | Azure, AWS, Google Cloud                                    |
 | **Project**         | Cross-Cloud IAM: One Entra ID User for AWS and Google Cloud |
-| **Version**         | 1.7                                                         |
+| **Version**         | 1.9                                                         |
 | **Last Updated**    | December 22, 2026                                           |
 
 ### **Version history**
@@ -615,3 +644,5 @@ The decoded SAML response (browser developer tools, the `SAMLResponse` form fiel
 | **1.5**     | 2026-12-21 | Code review fixes: gate 10 passes a revocation only on AADSTS50105; OpenVAS `scanctl mcp-user` stops on a failed read; unique scan IDs and create-only scan requests; scan VM bucket access split by prefix; load balancer waits for stage 2; offline Terraform plan tests |
 | **1.6**     | 2026-12-22 | Rebuild after a destroy: workforce pool undeleted and imported; SCIM step `count` fixed for import; OpenVAS runbook creates its project and bills API calls to it                                                                                                          |
 | **1.7**     | 2026-12-22 | Google app admin consent (fixes "Need admin approval"); gate 06 checks the tenant-wide consent grant (unit-tested); OpenVAS deployed, first full scan, torn down                                                                                                           |
+| **1.8**     | 2026-12-22 | Animated SVG diagrams in the style of the earlier labs: full network architecture (`network-architecture.svg`), cross-cloud sign-in flow (`cross-cloud-iam-flow.svg`), and OpenVAS scan workflow (`openvas-scan-flow.svg`), all in `docs/images/`                          |
+| **1.9**     | 2026-12-22 | AI agent service accounts (BAM 2 and 3): read-only Entra audit agent; MCP agents and tokens in Terraform; custom roles limited to scan VMs replace `roles/compute.instanceAdmin.v1`; the MCP server writes only scan requests; gate 13. Not deployed yet                   |

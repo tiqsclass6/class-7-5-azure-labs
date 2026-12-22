@@ -14,6 +14,7 @@ variables {
   mcp_domain_name    = ""
   create_test_target = false
   schedule_enabled   = false
+  mcp_agents         = {}
 }
 
 run "stage1_defaults" {
@@ -123,4 +124,76 @@ run "scan_vm_bucket_access_by_prefix" {
     condition     = !strcontains(google_storage_bucket_iam_member.scan_results.condition[0].expression, "/config/") && !strcontains(google_storage_bucket_iam_member.scan_results.condition[0].expression, "/requests/")
     error_message = "Write access must not reach config/ or requests/."
   }
+}
+
+# AI agents reach Google Cloud only through the MCP server's service account.
+run "launchers_reach_only_scan_vms" {
+  command = plan
+  variables {
+    create_test_target = true
+  }
+
+  assert {
+    condition     = alltrue([for m in google_project_iam_member.launcher_scan_vms : length(m.condition) == 1 && strcontains(m.condition[0].expression, "/instances/openvas-scan-")])
+    error_message = "Creating and deleting VMs must be limited to names that start with openvas-scan-."
+  }
+  assert {
+    condition     = !startswith(google_compute_instance.test_target[0].name, "openvas-scan-")
+    error_message = "The test target's name must not match the scan VM condition."
+  }
+  assert {
+    condition = length(setsubtract(google_project_iam_custom_role.scan_launch_context.permissions, [
+      "compute.instanceTemplates.useReadOnly", "compute.instances.list", "compute.subnetworks.use", "compute.zoneOperations.get",
+    ])) == 0
+    error_message = "The role without a name condition must not gain permissions that change VMs."
+  }
+}
+
+run "mcp_server_writes_only_requests" {
+  command = plan
+
+  assert {
+    condition     = google_storage_bucket_iam_member.mcp_read.role == "roles/storage.objectViewer"
+    error_message = "The MCP server must only read the bucket as a whole."
+  }
+  assert {
+    condition     = strcontains(google_storage_bucket_iam_member.mcp_requests.condition[0].expression, "/objects/requests/") && !strcontains(google_storage_bucket_iam_member.mcp_requests.condition[0].expression, "||")
+    error_message = "The MCP server must write only under requests/."
+  }
+}
+
+# Applies with the mock provider, so the generated tokens are known. Only the secret is
+# applied: the mock's made-up account names are not valid IAM members.
+run "agent_tokens_are_stored_as_hashes" {
+  command = apply
+  plan_options {
+    target = [google_secret_manager_secret_version.mcp_tokens]
+  }
+  variables {
+    mcp_agents = {
+      "agent-viewer"   = "viewer"
+      "agent-operator" = "operator"
+    }
+  }
+
+  assert {
+    condition     = nonsensitive(!strcontains(google_secret_manager_secret_version.mcp_tokens.secret_data, "ovm_"))
+    error_message = "Secret Manager must hold hashes, never the tokens."
+  }
+  assert {
+    condition = nonsensitive(alltrue([
+      for name, role in var.mcp_agents :
+      jsondecode(google_secret_manager_secret_version.mcp_tokens.secret_data).users[name].role == role &&
+      jsondecode(google_secret_manager_secret_version.mcp_tokens.secret_data).users[name].sha256 == sha256(output.mcp_agent_tokens[name])
+    ]))
+    error_message = "Each agent must be stored with its role and the hash of its own token."
+  }
+}
+
+run "agent_role_must_be_known" {
+  command = plan
+  variables {
+    mcp_agents = { "agent-x" = "admin" }
+  }
+  expect_failures = [var.mcp_agents]
 }

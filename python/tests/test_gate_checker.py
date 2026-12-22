@@ -4,6 +4,7 @@ Run: python -m unittest discover -s python/tests -v
 """
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -197,9 +198,9 @@ class ConsentGrantTests(unittest.TestCase):
 class GateSelectionTests(unittest.TestCase):
     def test_ranges(self):
         self.assertEqual(gc.select_gates("1-3,7"), [1, 2, 3, 7])
-        self.assertEqual(gc.select_gates("all"), list(range(1, 13)))
+        self.assertEqual(gc.select_gates("all"), list(range(1, 14)))
         with self.assertRaises(ValueError):
-            gc.select_gates("13")
+            gc.select_gates("14")
 
     def test_split_deleted(self):
         live, deleted = gc.split_deleted(["a.b@x.net", "189a859307304afc9d4f2ebf1d08185asarah.allison@x.net"])
@@ -217,12 +218,12 @@ class ScoreboardTests(unittest.TestCase):
         return [{"gate": g, "status": s} for g, s in items]
 
     def test_all_pass(self):
-        results = self.rows(*[(g, gc.PASS) for g in range(1, 13)])
-        lines, code = gc.scoreboard(results, list(range(1, 13)))
+        results = self.rows(*[(g, gc.PASS) for g in range(1, 14)])
+        lines, code = gc.scoreboard(results, list(range(1, 14)))
         self.assertEqual(code, 0)
-        self.assertIn("RESULT: ALL 12 GATES PASSED.", "\n".join(lines))
+        self.assertIn("RESULT: ALL 13 GATES PASSED.", "\n".join(lines))
         self.assertIn("FINAL SCOREBOARD", lines[2])
-        self.assertIn("Gates fully passed: 12 of 12", lines)
+        self.assertIn("Gates fully passed: 13 of 13", lines)
 
     def test_manual_only(self):
         lines, code = gc.scoreboard(self.rows((9, gc.PASS), (9, gc.MANUAL)), [9])
@@ -297,6 +298,50 @@ class RevokedSigninTests(unittest.TestCase):
 
     def test_no_signin_is_manual(self):
         self.assertEqual(gc.revoked_signin_result(None)[0], gc.MANUAL)
+
+
+class AgentIdentityTests(unittest.TestCase):
+    TF = Path(__file__).resolve().parents[2] / "terraform"
+    NOW = datetime(2026, 12, 22, tzinfo=timezone.utc)
+    GRAPH_SP = {"id": "graph", "appRoles": [{"id": "r1", "value": "User.Read.All"}, {"id": "r2", "value": "AuditLog.Read.All"},
+                                            {"id": "w1", "value": "User.ReadWrite.All"}]}
+
+    def statuses(self, *roles, resource="graph"):
+        rows = [{"appRoleId": r, "resourceId": resource} for r in roles]
+        return [s for _, s, _ in gc.evaluate_agent_roles(rows, self.GRAPH_SP, ["User.Read.All", "AuditLog.Read.All"])]
+
+    def test_roles_and_settings_read_from_the_code(self):
+        roles = gc.parse_agent_roles((self.TF / "11-ai-agent.tf").read_text(encoding="utf-8"))
+        self.assertEqual(len(roles), 5)
+        self.assertTrue(all(".Read." in r for r in roles))
+        defaults = gc.parse_variable_defaults((self.TF / "2-variables.tf").read_text(encoding="utf-8"))
+        self.assertEqual(defaults["ai_agent_secret_days"], 30)
+        self.assertIs(defaults["ai_agent_enabled"], True)
+
+    def test_exact_read_only_roles_pass(self):
+        self.assertEqual(self.statuses("r1", "r2"), [gc.PASS] * 3)
+
+    def test_missing_role_fails(self):
+        self.assertEqual(self.statuses("r1")[0], gc.FAIL)
+
+    def test_write_role_fails_both_checks(self):
+        self.assertEqual(self.statuses("r1", "r2", "w1")[:2], [gc.FAIL, gc.FAIL])
+
+    def test_unknown_role_and_other_app_fail(self):
+        self.assertEqual(self.statuses("r1", "r2", "zz")[:2], [gc.FAIL, gc.FAIL])
+        self.assertEqual(self.statuses("r1", resource="other")[2], gc.FAIL)
+
+    def test_roles_unreadable_is_an_error(self):
+        self.assertEqual(gc.evaluate_agent_roles([], self.GRAPH_SP, [])[0][1], gc.ERROR)
+
+    def test_secret_lifetime(self):
+        def status(*ends):
+            return gc.evaluate_agent_secret([{"endDateTime": e} for e in ends], 30, self.NOW)[0]
+        self.assertEqual(status("2027-01-20T00:00:00Z"), gc.PASS)
+        self.assertEqual(status("2028-12-22T00:00:00Z"), gc.FAIL)   # too long
+        self.assertEqual(status("2026-12-21T00:00:00Z"), gc.FAIL)   # expired
+        self.assertEqual(status(), gc.FAIL)
+        self.assertEqual(status("2027-01-20T00:00:00Z", "2027-01-20T00:00:00Z"), gc.FAIL)  # one added by hand
 
 
 if __name__ == "__main__":

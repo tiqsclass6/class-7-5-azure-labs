@@ -2,8 +2,7 @@
 # Image tags are written to images.auto.tfvars by ../build-images.sh.
 
 # A dedicated project with billing. Not the project used by the main
-# deployment or the paused GCP lab: the scanner can create and delete VMs
-# anywhere in its project.
+# deployment or the paused GCP lab: the scanner creates and deletes VMs in it.
 project_id = "my-openvas-project"
 region     = "us-central1"
 zone       = "us-central1-a"
@@ -23,6 +22,13 @@ scan_exclude_hosts = []
 # Stage switch: leave false for the first apply, run ../build-images.sh,
 # then set true and apply again to create the Cloud Run MCP server.
 images_pushed = false
+
+# AI agents (MCP clients). Each gets its own token and role (agents.tf):
+#   viewer = read status and reports; operator = also start and stop scans.
+mcp_agents = {
+  "claude-code-viewer"   = "viewer"
+  "claude-code-operator" = "operator"
+}
 
 # Lab-safe limits (these are already the defaults).
 schedule_enabled = false

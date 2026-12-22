@@ -35,8 +35,8 @@ Terraform that creates one Microsoft Entra ID user (`entra-id-test-user@tiqs.net
 
 ## OpenVAS (`openvas/`)
 
-- **Dedicated project only.** `project_id` must be a project used for nothing else: the MCP server and scheduler get `roles/compute.instanceAdmin.v1` on the whole project. Never `class-6-5-tiqs` or the paused GCP lab's project.
+- **Dedicated project only.** `project_id` must be a project used for nothing else: the MCP server and scheduler can create VMs in it (custom roles in `iam.tf`, limited to VMs named `openvas-scan-*`; do not widen them). Never `class-6-5-tiqs` or the paused GCP lab's project.
 - **Authorized targets only.** `scan_targets` and `allowed_target_cidrs` list only hosts the user owns; for the lab that is the test target from `test_target.tf` (`10.60.0.10/32`). Never widen them to the internet. Start scans only when the user asks.
 - **Two stages.** First apply with `images_pushed = false`, then `build-images.sh`, then `images_pushed = true`. Keep the lab defaults (`schedule_enabled = false`, `max_scan_hours = 6`, `feed_wait_hours = 4`) unless the user changes them.
-- **Tokens and reports.** `scanctl mcp-user add` prints a bearer token once: never print it, write it to a file, or put it in a commit. Scan reports describe real vulnerabilities: keep them out of the repo and the chat; download them with `scanctl fetch`.
+- **Tokens and reports.** AI agents and their bearer tokens come from `mcp_agents` (`agents.tf`); the tokens are in the sensitive output `mcp_agent_tokens`: never print them, write them to a file, or put them in a commit. Connect Claude Code with `scanctl mcp-connect`, which does not show the token. Scan reports describe real vulnerabilities: keep them out of the repo and the chat; download them with `scanctl fetch`.
 - **Tests.** After any change in `openvas/`, `terraform test` in `openvas/terraform` (mock provider, after `terraform init -backend=false`) and `ruff check .` plus `pytest` in `openvas/mcp_server` must pass.

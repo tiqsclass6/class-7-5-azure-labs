@@ -5,7 +5,7 @@ are stored, in a Secrets Manager secret shaped like:
 
     {"users": {"alice": {"sha256": "<hex>", "role": "operator", "created": "..."}}}
 
-`scanctl mcp-user add|remove|list` edits that secret. The server re-reads it
+Terraform (agents.tf) writes that secret from mcp_agents. The server re-reads it
 every TOKEN_CACHE_SECONDS, and early (at most every 10 s) when it sees an
 unknown token, so new users work within seconds and revoked ones stop working
 within a minute.
