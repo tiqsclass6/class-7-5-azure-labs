@@ -248,6 +248,22 @@ variable "gcp_role" {
 }
 
 # ---------------------------------------------------------------------------
+# Server login test (12-vm-login-test.tf)
+# ---------------------------------------------------------------------------
+
+variable "vm_login_test" {
+  description = "Set to true to create a small Google Cloud VM that the Entra group can open a shell on. Set it back to false and apply to delete the VM."
+  type        = bool
+  default     = false
+}
+
+variable "vm_login_zone" {
+  description = "Zone of the server login test VM."
+  type        = string
+  default     = "us-central1-a"
+}
+
+# ---------------------------------------------------------------------------
 # AI agent (11-ai-agent.tf)
 # ---------------------------------------------------------------------------
 

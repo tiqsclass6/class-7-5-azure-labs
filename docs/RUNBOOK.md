@@ -25,6 +25,7 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 13. [**Gate checks**](#12-gate-checks)
 14. [**OpenVAS on Google Cloud**](#13-openvas-on-google-cloud)
 15. [**AI audit agent in Entra**](#14-ai-audit-agent-in-entra)
+16. [**Server login test**](#15-server-login-test)
 
 ---
 
@@ -60,6 +61,8 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 | 2026-12-22 | **OpenVAS redeployed** (22:25 UTC, stage 2 at about 22:29): 53 added, then 1 added and 2 changed; Cloud Run service ready. Scan `openvas-scan-20261222-223020-182a` started with `scanctl` at 22:30 and finished at 00:21 UTC on 2026-12-23 (exit code 0); report downloaded. **Torn down** by 00:42 UTC (section 13.7): state empty, and no VMs, disks, addresses, routers, buckets, Cloud Run services, image repositories, or secrets left. Project kept.                                 |
 | 2026-12-23 | **Entra AI audit agent tested** (section 14.1; 00:46 to 00:54 UTC): the first run could not read the MFA policy, so `Policy.Read.All` replaced `Policy.Read.ConditionalAccess` (1 added, 1 changed, 1 destroyed). Second run: user and MFA policy read, change to the user refused, gate 13 passed 8 of 8.                                                                                                                                                                                   |
 | 2026-12-23 | **Main deployment torn down** by 01:14 UTC (sections 9 and 9.1): 20 destroyed, state empty; user, group, MFA policy, Google app, AI agent, project role, and AWS assignment gone. Workforce pool and provider kept (`ACTIVE`). The group and the user were still listed in AWS, with no access, until the next SCIM cycle. Nothing from this project is deployed.                                                                                                                            |
+| 2026-12-23 | **Main deployment rebuilt with the server login test** (section 15; `vm_login_test = true`, stage 1 only, `aws_group_synced = false`). The first sign-in link failed with a Google 403: it used `console.cloud.google.com` instead of `console.cloud.google`; fixed. At 20:03 UTC the test user opened a shell on `entra-login-test` through Entra as `entra_id_test_user`. Evidence 22 (shell) and 23 (MFA sign-in log).                                                                    |
+| 2026-12-23 | **Server login test VM deleted** (section 15.3; `vm_login_test = false`) by 20:12 UTC: the VM, its disk, network, and roles are gone, and `terraform plan` shows no changes. Still deployed: stage 1 (user, group, MFA policy, Google app, workforce pool and provider, project role) and the Entra AI audit agent. None of it is billed by the hour. The AWS assignment is not deployed.                                                                                                    |
 
 Update this table after every apply or destroy.
 
@@ -414,7 +417,7 @@ gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" \
   --filter="bindings.members:workforcePools/entra-cross-cloud-pool" --format="value(bindings.role)"   # expect: nothing
 ```
 
-None of these resources is billed by the hour, so leaving the project deployed has no running cost. Remove it when testing is finished so that the test user and its access do not linger.
+Except the optional VM in section 15, none of these resources is billed by the hour, so leaving the project deployed has no running cost. Remove it when testing is finished so that the test user and its access do not linger.
 
 ### **9.1 Keep the workforce pool through a teardown (optional, before `terraform destroy`)**
 
@@ -1070,3 +1073,50 @@ Set `ai_agent_enabled = false` in `terraform.tfvars` and apply. Entra then refus
 ```bash
 python python/gate_checker.py --gates 13      # from the repo root; follows ai_agent_enabled
 ```
+
+---
+
+## **15. Server login test**
+
+`terraform/12-vm-login-test.tf` creates a small Ubuntu VM on Google Cloud that the Entra group can open a shell on, with the same Entra sign-in and MFA as the console. It is off by default (`vm_login_test = false`). First login: 2026-12-23, 20:03 UTC.
+
+- **Access:** SSH arrives only through Identity-Aware Proxy; the VM has no external IP. The group gets `roles/compute.osLogin` (a normal shell, no sudo) and `roles/iap.tunnelResourceAccessor` on this VM only.
+- **Username:** the provider maps `google.posix_username` to the part of the sign-in name before the `@`, and the Linux user came out as `entra_id_test_user`, with underscores instead of hyphens. OS Login usernames must not contain a period, so the added users (`first.last`) may be refused.
+- **Preview:** Google lists OS Login for workforce users as a Preview feature.
+- **Cost:** an `e2-micro` VM with a 10 GB disk, billed while it exists. Turn it off after the test.
+
+### **15.1 Create the VM**
+
+Stage 1 (section 3), or a rebuild (section 9.2), must be in place. Add this line to `terraform.tfvars`:
+
+```hcl
+vm_login_test = true
+```
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+terraform plan        # added to a running deployment, expect: 9 to add, 1 to change (the workforce provider)
+terraform apply
+terraform output -raw vm_login_test_url
+```
+
+If the first apply says an API is not enabled yet, wait a minute and apply again.
+
+### **15.2 Log in as the new user**
+
+1. Open the `vm_login_test_url` address in a private window and sign in as `entra-id-test-user@tiqs.net` with MFA. The first sign-in also sets a password (section 6).
+2. On the VM's page, choose **SSH**. A user who was already signed in must sign out and in again to get the Linux username.
+3. In the shell, run:
+
+```bash
+whoami; hostname; date -u
+# expect: entra_id_test_user, entra-login-test.us-central1-a.c.<PROJECT_ID>.internal, the time
+```
+
+Take a screenshot of the shell and mask it (section 8). New roles can take a few minutes to work; if SSH is refused right after the apply, wait and try again.
+
+If the sign-in link answers with a Google 403 page, check that its `continueUrl` uses `console.cloud.google` (federated users), not `console.cloud.google.com`.
+
+### **15.3 Delete the VM**
+
+Set `vm_login_test = false` in `terraform.tfvars` and apply. This deletes the VM, its network, and its roles, and removes the username mapping. The three Google Cloud APIs stay enabled, because other work in the project may use them.

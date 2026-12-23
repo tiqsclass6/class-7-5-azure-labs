@@ -21,11 +21,15 @@ resource "google_iam_workforce_pool_provider" "entra" {
   display_name      = "Microsoft Entra ID"
   description       = "OIDC sign-in through the Entra app ${var.gcp_app_name}"
 
-  attribute_mapping = {
-    "google.subject"      = "assertion.oid"
-    "google.groups"       = "assertion.groups"
-    "google.display_name" = "assertion.preferred_username"
-  }
+  # google.posix_username is the Linux username for the server login test (12-vm-login-test.tf).
+  attribute_mapping = merge(
+    {
+      "google.subject"      = "assertion.oid"
+      "google.groups"       = "assertion.groups"
+      "google.display_name" = "assertion.preferred_username"
+    },
+    var.vm_login_test ? { "google.posix_username" = "assertion.preferred_username.split('@')[0]" } : {}
+  )
 
   # Accept tokens from this tenant only.
   attribute_condition = "assertion.tid == '${var.tenant_id}'"
