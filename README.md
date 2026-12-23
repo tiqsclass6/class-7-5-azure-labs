@@ -218,7 +218,6 @@ cross-cloud-iam-entra-id-user-deployment/
 │   └── terraform.tfvars.example     Example settings with placeholders
 ├── .gitattributes                   LF line endings for Terraform, shell, template, and scanctl files
 ├── .gitignore                       Settings, state, plans, and credentials stay out of Git
-├── CLAUDE.md                        Rules for Claude Code in this repository
 ├── RECRUITER.md                     Plain-language guide: use case, executive, technical, and recruiter sections
 └── README.md                        This document
 ```

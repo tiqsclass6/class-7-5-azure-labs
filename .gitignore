@@ -75,4 +75,3 @@ reports/*
 # --- OpenVAS scan reports, unmasked and masked (kept out of the repo) ---
 openvas/OPENVAS_REPORT.md
 openvas/OPENVAS_REPORT_PUBLIC.md
-CLAUDE.md
