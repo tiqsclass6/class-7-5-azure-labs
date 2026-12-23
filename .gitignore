@@ -70,5 +70,6 @@ reports/
 # --- Source archives (the OpenVAS zip from the class repo; contents are in openvas/) ---
 *.zip
 
-# --- Unmasked OpenVAS scan report (publish OPENVAS_REPORT_PUBLIC.md instead) ---
+# --- OpenVAS scan reports, unmasked and masked (kept out of the repo) ---
 openvas/OPENVAS_REPORT.md
+openvas/OPENVAS_REPORT_PUBLIC.md
