@@ -7,7 +7,7 @@ Checks each part of the project and reports PASS, FAIL, ERROR, or MANUAL per che
 - Read-only. It creates, changes, and deletes nothing. terraform plan runs with -lock=false.
 - Never prints or saves passwords or tokens. It does not read the sensitive Terraform outputs.
 - Masks the tenant, AWS account, and organization IDs in everything it prints or saves.
-- Writes the results as JSON, text, and PDF (reports/gate_report.json, .txt, .pdf).
+- Writes the results as JSON and text (reports/gate_report.json, .txt).
 
 Settings come from terraform/2-variables.tf (defaults), then terraform/terraform.tfvars,
 then the command line. Exit code 0 means no FAIL or ERROR; 2 means at least one.
@@ -28,8 +28,6 @@ import re
 import shutil
 import subprocess
 import sys
-import textwrap
-import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
@@ -354,80 +352,6 @@ def report_lines(results: List[Dict[str, Any]], gates: List[int], meta: Dict[str
             lines.append(f"           {row['detail']}")
     lines += scoreboard(results, gates)[0]
     return lines
-
-
-def _pdf_text(text: str) -> str:
-    text = text.encode("latin-1", "replace").decode("latin-1")
-    return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-
-
-def _line_style(line: str) -> Tuple[str, Tuple[float, float, float]]:
-    """Font and color for one report line: headings bold, statuses colored."""
-    black, green, red, amber, blue = (0, 0, 0), (0.0, 0.5, 0.1), (0.8, 0.0, 0.0), (0.75, 0.45, 0.0), (0.1, 0.2, 0.55)
-    status = re.match(r"^\[GATE \d+\] (\w+)", line) or re.search(r"-> (PASS|FAIL|ERROR|MANUAL|NO CHECKS)$", line)
-    if status:
-        word = status.group(1)
-        return "F2", {"PASS": green, "FAIL": red, "ERROR": red, "MANUAL": amber}.get(word, black)
-    if line.startswith("RESULT:"):
-        return "F2", red if "NOT READY" in line else green
-    if line.startswith(("===", "GATE CHECK REPORT", "FINAL SCOREBOARD")):
-        return "F2", blue
-    return "F1", black
-
-
-def write_pdf(path: Path, lines: List[str], title: str) -> int:
-    """Write the report lines to a PDF (US Letter, Courier 8.5 pt). Returns the page count."""
-    width, height, margin, size, leading, cols = 612, 792, 40, 8.5, 10.5, 104
-    wrapped: List[str] = []
-    for line in (part for line in lines for part in line.split("\n")):
-        if len(line) <= cols:
-            wrapped.append(line)
-            continue
-        indent = " " * (len(line) - len(line.lstrip()) or 11)
-        wrapped += textwrap.wrap(line, cols, subsequent_indent=indent, break_long_words=True) or [""]
-    per_page = int((height - 2 * margin - 20) // leading)
-    pages = [wrapped[i:i + per_page] for i in range(0, len(wrapped), per_page)] or [[]]
-
-    objects: List[bytes] = []
-
-    def add(obj: bytes) -> int:
-        objects.append(obj)
-        return len(objects)
-
-    catalog = add(b"")  # filled in below
-    pages_obj = add(b"")
-    font1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>")
-    font2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>")
-    kids = []
-    for number, page_lines in enumerate(pages, 1):
-        ops = []
-        y = height - margin
-        for line in page_lines:
-            font, (cr, cg, cb) = _line_style(line)
-            ops.append(f"BT /{font} {size} Tf {cr} {cg} {cb} rg {margin} {y:.1f} Td ({_pdf_text(line)}) Tj ET")
-            y -= leading
-        footer = f"{title} - page {number} of {len(pages)}"
-        ops.append(f"BT /F1 7.5 Tf 0.4 0.4 0.4 rg {margin} {margin - 18} Td ({_pdf_text(footer)}) Tj ET")
-        stream = zlib.compress("\n".join(ops).encode("latin-1"))
-        content = add(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(stream) + stream + b"\nendstream")
-        kids.append(add((f"<< /Type /Page /Parent {pages_obj} 0 R /MediaBox [0 0 {width} {height}] "
-                         f"/Resources << /Font << /F1 {font1} 0 R /F2 {font2} 0 R >> >> "
-                         f"/Contents {content} 0 R >>").encode()))
-    objects[catalog - 1] = f"<< /Type /Catalog /Pages {pages_obj} 0 R >>".encode()
-    objects[pages_obj - 1] = f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] /Count {len(kids)} >>".encode()
-    info = add(f"<< /Title ({_pdf_text(title)}) /Producer (gate_checker.py) >>".encode("latin-1"))
-
-    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
-    offsets = []
-    for index, obj in enumerate(objects, 1):
-        offsets.append(len(out))
-        out += f"{index} 0 obj\n".encode() + obj + b"\nendobj\n"
-    xref = len(out)
-    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
-    out += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
-    out += f"trailer\n<< /Size {len(objects) + 1} /Root {catalog} 0 R /Info {info} 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
-    path.write_bytes(bytes(out))
-    return len(pages)
 
 
 # ---------------------------------------------------------------------------
@@ -899,8 +823,11 @@ class Checker:
         state = [f for f in files if re.search(r"\.tfstate(\.|$)|\.tfplan$", f)]
         self.add(12, "No state or plan files committable", FAIL if state else PASS, f"{len(state)} found")
         self.add(12, "Provider lock file kept in Git", PASS if "terraform/.terraform.lock.hcl" in files else FAIL, "terraform/.terraform.lock.hcl")
-        rc, _, _ = self.command(["git", "check-ignore", "-q", "reports/gate_report.json"], cwd=REPO_ROOT)
-        self.add(12, "Checker reports ignored by Git", PASS if rc == 0 else FAIL, "reports/ is in .gitignore" if rc == 0 else "add reports/ to .gitignore")
+        # Each run overwrites these two. The reviewed PDF report in reports/ is committed on purpose.
+        generated = ("reports/gate_report.json", "reports/gate_report.txt")
+        ignored = all(self.command(["git", "check-ignore", "-q", name], cwd=REPO_ROOT)[0] == 0 for name in generated)
+        self.add(12, "Generated reports ignored by Git", PASS if ignored else FAIL,
+                 "gate_report.json and .txt" if ignored else "add reports/* to .gitignore")
         needles = [s.encode().lower() for s, _ in self.secrets if s and len(s) >= 8]
         leaks = []
         for name in files:
@@ -957,18 +884,16 @@ class Checker:
             "results": self.results,
         }
         json_path = self.args.report.with_suffix(".json")
-        text_path, pdf_path = json_path.with_suffix(".txt"), json_path.with_suffix(".pdf")
+        text_path = json_path.with_suffix(".txt")
         json_path.parent.mkdir(parents=True, exist_ok=True)
         json_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
         text = report_lines(self.results, gates, report)
         text_path.write_text("\n".join(text) + "\n", encoding="utf-8")
-        pages = write_pdf(pdf_path, text, "Gate check report - cross-cloud-iam-entra-id-user-deployment")
         lines, code = scoreboard(self.results, gates)
         self.say("\n".join(lines))
         self.say("\nReports:")
         self.say(f"  JSON: {json_path}")
         self.say(f"  Text: {text_path}")
-        self.say(f"  PDF:  {pdf_path} ({pages} page{'s' if pages != 1 else ''})")
         return code
 
 
@@ -993,7 +918,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--gates", default="all", help="Gates to run, for example 3,4,5 or 1-6 (default: all)")
     p.add_argument("--terraform-dir", type=Path, default=REPO_ROOT / "terraform")
     p.add_argument("--report", type=Path, default=REPO_ROOT / "reports" / "gate_report.json",
-                   help="JSON report path; the .txt and .pdf go next to it with the same name")
+                   help="JSON report path; the .txt goes next to it with the same name")
     p.add_argument("--tenant-id", dest="tenant_id")
     p.add_argument("--aws-account-id", dest="aws_account_id")
     p.add_argument("--aws-profile", dest="aws_profile")

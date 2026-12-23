@@ -63,6 +63,7 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 | 2026-12-23 | **Main deployment torn down** by 01:14 UTC (sections 9 and 9.1): 20 destroyed, state empty; user, group, MFA policy, Google app, AI agent, project role, and AWS assignment gone. Workforce pool and provider kept (`ACTIVE`). The group and the user were still listed in AWS, with no access, until the next SCIM cycle. Nothing from this project is deployed.                                                                                                                            |
 | 2026-12-23 | **Main deployment rebuilt with the server login test** (section 15; `vm_login_test = true`, stage 1 only, `aws_group_synced = false`). The first sign-in link failed with a Google 403: it used `console.cloud.google.com` instead of `console.cloud.google`; fixed. At 20:03 UTC the test user opened a shell on `entra-login-test` through Entra as `entra_id_test_user`. Evidence 22 (shell) and 23 (MFA sign-in log).                                                                    |
 | 2026-12-23 | **Server login test VM deleted** (section 15.3; `vm_login_test = false`) by 20:12 UTC: the VM, its disk, network, and roles are gone, and `terraform plan` shows no changes. Still deployed: stage 1 (user, group, MFA policy, Google app, workforce pool and provider, project role) and the Entra AI audit agent. None of it is billed by the hour. The AWS assignment is not deployed.                                                                                                    |
+| 2026-12-23 | **Main deployment torn down again** (sections 9 and 9.1) at about 20:27 UTC: state empty; user, group, MFA policy, Google app, AI agent, and project role gone. Workforce pool and provider kept (`ACTIVE`). Nothing from this project that grants access or costs money is deployed.                                                                                                                                                                                                        |
 
 Update this table after every apply or destroy.
 
@@ -673,7 +674,7 @@ terraform apply
 | **09**   | AWS IAM Identity Center           | The group and users are in AWS with names, AWS group members match Entra, and `BalericaBank-Operator` is assigned to the group                                                                                                           |
 | **10**   | Sign-ins with MFA                 | Each current user (by ID, so not a deleted user with the same name) signed in to both apps with MFA in the last 7 days; with `--expect-revoked`, the latest attempt was refused as not assigned (AADSTS50105); any other error is MANUAL |
 | **11**   | Added users                       | The added users in `terraform.tfvars` exist with the right names; with none, no extra members remain and `--removed-users` are gone                                                                                                      |
-| **12**   | Repository hygiene                | `terraform.tfvars`, state, and reports cannot be committed; the lock file is kept; no real tenant, account, or organization ID in the files                                                                                              |
+| **12**   | Repository hygiene                | `terraform.tfvars`, state, and generated reports cannot be committed; the lock file is kept; no real tenant, account, or organization ID in the files                                                                                    |
 | **13**   | AI agent identity                 | The audit agent's app is single tenant with one unexpired client secret; it holds exactly the read-only Graph permissions in `11-ai-agent.tf`, no permissions on other apps, and no directory roles or groups; enabled or stopped as set |
 
 ### **12.1 Run it**
@@ -687,15 +688,16 @@ python python/gate_checker.py --gates 11 --removed-users john.smith,kevin.willia
 python python/gate_checker.py --color always       # if the terminal shows no colors
 ```
 
-When the gates finish, the checker writes three reports to `reports/`, which Git ignores:
+When the gates finish, the checker writes two reports to `reports/`. Git ignores both, and the next run overwrites them:
 
-| **File**           | **Contents**                                                                                          |
-|--------------------|-------------------------------------------------------------------------------------------------------|
-| `gate_report.json` | Every check with its status and detail, per-gate counts, and totals, for scripts                      |
-| `gate_report.txt`  | The run as printed: header, every check by gate, and the FINAL SCOREBOARD                             |
-| `gate_report.pdf`  | The same as the text report, with page numbers; PASS in green, FAIL and ERROR in red, MANUAL in amber |
+| **File**           | **Contents**                                                                     |
+|--------------------|----------------------------------------------------------------------------------|
+| `gate_report.json` | Every check with its status and detail, per-gate counts, and totals, for scripts |
+| `gate_report.txt`  | The run as printed: header, every check by gate, and the FINAL SCOREBOARD        |
 
-IDs are masked in all three, but the files still describe the lab, so review them before sharing. `--report <path>.json` changes the location; the `.txt` and `.pdf` go next to it with the same name. The exit code is 0 when there is no FAIL or ERROR, and 2 otherwise.
+IDs are masked in both, but the files still describe the lab, so review them before sharing. `--report <path>.json` changes the location; the `.txt` goes next to it with the same name. The exit code is 0 when there is no FAIL or ERROR, and 2 otherwise.
+
+The formatted PDF of the 2026-12-23 run (13 of 13 gates, 77 checks) is kept in Git: [**gate report**](../reports/gate_report.pdf). It was made from that run's JSON and text, not by the checker, and has them attached.
 
 ### **12.2 Reading the results**
 
@@ -733,7 +735,7 @@ In a terminal, PASS is green, FAIL is red, ERROR and MANUAL are yellow, and head
 ### **12.3 Offline tests**
 
 ```bash
-python -m unittest discover -s python/tests -v     # 53 tests of the checker's logic; no cloud calls
+python -m unittest discover -s python/tests -v     # 52 tests of the checker's logic; no cloud calls
 ```
 
 ### **12.4 First run (2026-12-20)**

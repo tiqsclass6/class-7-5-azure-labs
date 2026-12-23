@@ -1,6 +1,7 @@
 # --- Claude Code ------------------------------------------------------------
 CLAUDE.local.md
 .claude/
+CLAUDE.md
 
 # --- Secrets and credentials ------------------------------------------------
 .env
@@ -64,8 +65,9 @@ $RECYCLE.BIN/
 *.bak
 *.orig
 
-# --- Gate checker reports (generated; object IDs and run details) ---------------
-reports/
+# --- Gate checker reports (each run overwrites the JSON and text; only the reviewed PDF is kept in Git) ---
+reports/*
+!reports/gate_report.pdf
 
 # --- Source archives (the OpenVAS zip from the class repo; contents are in openvas/) ---
 *.zip

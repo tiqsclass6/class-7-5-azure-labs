@@ -260,29 +260,16 @@ class ReportFileTests(unittest.TestCase):
         self.assertIn("[GATE 09] MANUAL Leftovers", text)
         self.assertIn("FINAL SCOREBOARD", text)
 
-    def test_pdf(self):
-        import tempfile
-        lines = gc.report_lines(self.results(), [3, 9], {"generated_at_utc": "2026-12-20T07:00:00Z"}) * 12
+    def test_run_writes_only_json_and_text(self):
+        import argparse, json, tempfile
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "r.pdf"
-            pages = gc.write_pdf(path, lines + ["caf\u00e9 \u2013 (parens) back\\slash"], "Test")
-            data = path.read_bytes()
-        self.assertTrue(data.startswith(b"%PDF-1.4"))
-        self.assertTrue(data.rstrip().endswith(b"%%EOF"))
-        self.assertGreater(pages, 1)
-        self.assertIn(b"/Count %d" % pages, data)
-        import re, zlib
-        drawn = [line for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S)
-                 for line in re.findall(r"\((.*?)\) Tj", zlib.decompress(m.group(1)).decode("latin-1"))]
-        self.assertTrue(any(line.startswith("RESULT:") for line in drawn))
-        self.assertFalse(any("\n" in line for line in drawn))
-        xref = int(data.rsplit(b"startxref", 1)[1].split()[0])
-        self.assertTrue(data[xref:].startswith(b"xref"))
-
-    def test_line_style(self):
-        self.assertEqual(gc._line_style("[GATE 01] FAIL   x")[1], (0.8, 0.0, 0.0))
-        self.assertEqual(gc._line_style("Gate 01: Tools  PASS=01  -> PASS")[0], "F2")
-        self.assertEqual(gc._line_style("           detail")[0], "F1")
+            args = argparse.Namespace(color="never", report=Path(tmp) / "r.json", expect_revoked=False, added_users=None)
+            checker = gc.Checker(args, {"user_upn": "user@example.com"})
+            checker.say = lambda *a, **k: None
+            checker.gate03 = lambda: checker.add(3, "User exists", gc.PASS, "found")  # no cloud call
+            self.assertEqual(checker.run([3]), 0)
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["r.json", "r.txt"])
+            self.assertEqual(json.loads((Path(tmp) / "r.json").read_text(encoding="utf-8"))["gates"], [3])
 
 
 class ColorTests(unittest.TestCase):
