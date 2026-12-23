@@ -667,7 +667,7 @@ terraform apply
 | **07**   | Google Cloud workforce federation | Pool and provider active; issuer, client ID, attribute mapping, tenant condition, and one-hour sessions correct; the group has the project role                                                                                          |
 | **08**   | AWS app assignment and SCIM       | The group is assigned to the AWS app; the SCIM job runs, is not quarantined, and its last result for each user succeeded                                                                                                                 |
 | **09**   | AWS IAM Identity Center           | The group and users are in AWS with names, AWS group members match Entra, and `BalericaBank-Operator` is assigned to the group                                                                                                           |
-| **10**   | Sign-ins with MFA                 | Each user signed in to both apps with MFA in the last 7 days; with `--expect-revoked`, the latest attempt was refused as not assigned (AADSTS50105); any other error is MANUAL                                                           |
+| **10**   | Sign-ins with MFA                 | Each current user (by ID, so not a deleted user with the same name) signed in to both apps with MFA in the last 7 days; with `--expect-revoked`, the latest attempt was refused as not assigned (AADSTS50105); any other error is MANUAL |
 | **11**   | Added users                       | The added users in `terraform.tfvars` exist with the right names; with none, no extra members remain and `--removed-users` are gone                                                                                                      |
 | **12**   | Repository hygiene                | `terraform.tfvars`, state, and reports cannot be committed; the lock file is kept; no real tenant, account, or organization ID in the files                                                                                              |
 | **13**   | AI agent identity                 | The audit agent's app is single tenant with one unexpired client secret; it holds exactly the read-only Graph permissions in `11-ai-agent.tf`, no permissions on other apps, and no directory roles or groups; enabled or stopped as set |
@@ -680,6 +680,7 @@ python python/gate_checker.py --gates 3-5          # some gates
 python python/gate_checker.py --skip-plan          # everything except terraform plan
 python python/gate_checker.py --expect-revoked     # during the revocation test (section 7)
 python python/gate_checker.py --gates 11 --removed-users john.smith,kevin.williams
+python python/gate_checker.py --color always       # if the terminal shows no colors
 ```
 
 When the gates finish, the checker writes three reports to `reports/`, which Git ignores:
@@ -701,6 +702,8 @@ Gate 09: AWS IAM Identity Center            PASS=07  FAIL=00  ERROR=00  MANUAL=0
 ...
 RESULT: AUTOMATED CHECKS PASSED - complete the remaining MANUAL items.
 ```
+
+In a terminal, PASS is green, FAIL is red, ERROR and MANUAL are yellow, and headings are cyan. Colors are off when the output is piped or `NO_COLOR` is set; `--color always` or `--color never` overrides that. The JSON and text reports have no color codes.
 
 - `ALL 13 GATES PASSED`: every check passed.
 - `AUTOMATED CHECKS PASSED`: no FAIL or ERROR, but some MANUAL items are left.
@@ -726,7 +729,7 @@ RESULT: AUTOMATED CHECKS PASSED - complete the remaining MANUAL items.
 ### **12.3 Offline tests**
 
 ```bash
-python -m unittest discover -s python/tests -v     # 44 tests of the checker's logic; no cloud calls
+python -m unittest discover -s python/tests -v     # 53 tests of the checker's logic; no cloud calls
 ```
 
 ### **12.4 First run (2026-12-20)**

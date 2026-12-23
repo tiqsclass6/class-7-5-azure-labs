@@ -17,6 +17,7 @@ Examples:
   python python/gate_checker.py --gates 3,4,5      # some gates
   python python/gate_checker.py --skip-plan        # skip the slow terraform plan
   python python/gate_checker.py --expect-revoked   # after user_in_group = false
+  python python/gate_checker.py --color always     # if the terminal shows no colors
 """
 from __future__ import annotations
 
@@ -430,12 +431,51 @@ def write_pdf(path: Path, lines: List[str], title: str) -> int:
 
 
 # ---------------------------------------------------------------------------
+# Terminal colors, the same as the earlier labs' checkers. The reports stay plain text.
+# ---------------------------------------------------------------------------
+
+GREEN, RED, YELLOW, CYAN, BOLD, RESET = "\033[92m", "\033[91m", "\033[93m", "\033[96m", "\033[1m", "\033[0m"
+STATUS_COLORS = {PASS: GREEN, FAIL: RED, ERROR: YELLOW, MANUAL: YELLOW}
+
+
+def use_color(mode: str) -> bool:
+    """--color auto: only in a terminal, and not when NO_COLOR is set."""
+    if mode == "auto":
+        return sys.stdout.isatty() and not os.getenv("NO_COLOR")
+    return mode == "always"
+
+
+def paint(line: str) -> str:
+    """One console line with colors: headings cyan, statuses and nonzero counts in their status color."""
+    if line.startswith(("===", "---", "FINAL SCOREBOARD", "Reports:")):
+        return f"{CYAN}{BOLD}{line}{RESET}"
+    if line.startswith("RESULT:"):
+        color = RED if "NOT READY" in line else YELLOW if "MANUAL" in line else GREEN
+        return f"{color}{BOLD}{line}{RESET}"
+    fully = re.match(r"Gates fully passed: (\d+) of (\d+)$", line)
+    if fully:
+        return f"{GREEN if fully.group(1) == fully.group(2) else YELLOW}{BOLD}{line}{RESET}"
+    total = re.match(r"(PASS|FAIL|ERROR|MANUAL) *: (\d+)$", line)
+    if total:
+        return f"{STATUS_COLORS[total.group(1)]}{line}{RESET}" if int(total.group(2)) else line
+    check = re.match(r"(\[GATE \d+\] )(PASS|FAIL|ERROR|MANUAL)\b(.*)$", line)
+    if check:
+        return f"{check.group(1)}{STATUS_COLORS[check.group(2)]}{BOLD}{check.group(2)}{RESET}{check.group(3)}"
+    if re.match(r"Gate \d+: .* -> ", line):
+        line = re.sub(r"\b(PASS|FAIL|ERROR|MANUAL)=(\d+)",
+                      lambda m: f"{STATUS_COLORS[m.group(1)]}{m.group(0)}{RESET}" if int(m.group(2)) else m.group(0), line)
+        return re.sub(r"-> (.+)$", lambda m: f"-> {STATUS_COLORS.get(m.group(1), YELLOW)}{BOLD}{m.group(1)}{RESET}", line)
+    return line
+
+
+# ---------------------------------------------------------------------------
 # Checker
 # ---------------------------------------------------------------------------
 
 class Checker:
     def __init__(self, args: argparse.Namespace, cfg: Dict[str, Any]) -> None:
         self.args = args
+        self.color = use_color(args.color)
         self.cfg = cfg
         self.results: List[Dict[str, Any]] = []
         self.cache: Dict[str, Any] = {}
@@ -453,11 +493,15 @@ class Checker:
         self.first_in_group = bool(cfg.get("user_in_group", True)) and not args.expect_revoked
 
     # -- output -------------------------------------------------------------
+    def say(self, text: str) -> None:
+        for line in text.split("\n"):
+            print(paint(line) if self.color else line)
+
     def add(self, gate: int, check: str, status: str, detail: str) -> None:
         detail = mask(str(detail), self.secrets)
         self.results.append({"gate": gate, "gate_name": GATES[gate], "check": check, "status": status, "detail": detail})
-        print(f"[GATE {gate:02d}] {status:<6} {check}")
-        print(f"           {detail}")
+        self.say(f"[GATE {gate:02d}] {status:<6} {check}")
+        self.say(f"           {detail}")
 
     def add_all(self, gate: int, items: List[Tuple[str, str, str]]) -> None:
         for check, status, detail in items:
@@ -578,7 +622,7 @@ class Checker:
         return self.cached(f"aws_user:{upn}", fetch)
 
     def run_gate(self, gate: int, fn) -> None:
-        print(f"\n=== Gate {gate:02d}: {GATES[gate]} ===")
+        self.say(f"\n=== Gate {gate:02d}: {GATES[gate]} ===")
         try:
             fn()
         except Exception as exc:  # one broken lookup must not stop the other gates
@@ -799,8 +843,13 @@ class Checker:
         upns = [self.upn] + [f"{n}@{self.domain}" for n in (self.added or [])]
         apps = [("Google Cloud", self.cfg["gcp_app_name"]), ("AWS", self.cfg["aws_app_name"])]
         for upn in upns:
+            user = self.entra_user(upn)
+            if not user:
+                self.add(10, f"Sign-ins of {upn}", FAIL, "user not in Entra")
+                continue
+            # By ID, not name: a rebuilt user has the same name as the deleted one, whose sign-ins stay in the log.
             # beta: v1.0 sign-ins do not include authenticationRequirement.
-            logs = self.graph_list(f"/auditLogs/signIns?$filter=userPrincipalName eq '{upn}' and createdDateTime ge {since}&$top=100",
+            logs = self.graph_list(f"/auditLogs/signIns?$filter=userId eq '{user['id']}' and createdDateTime ge {since}&$top=100",
                                    pages=2, base="https://graph.microsoft.com/beta")
             revoked = (upn == self.upn and not self.first_in_group) or upn.split("@")[0] in self.revoked
             for label, app in apps:
@@ -915,11 +964,11 @@ class Checker:
         text_path.write_text("\n".join(text) + "\n", encoding="utf-8")
         pages = write_pdf(pdf_path, text, "Gate check report - cross-cloud-iam-entra-id-user-deployment")
         lines, code = scoreboard(self.results, gates)
-        print("\n".join(lines))
-        print("\nReports:")
-        print(f"  JSON: {json_path}")
-        print(f"  Text: {text_path}")
-        print(f"  PDF:  {pdf_path} ({pages} page{'s' if pages != 1 else ''})")
+        self.say("\n".join(lines))
+        self.say("\nReports:")
+        self.say(f"  JSON: {json_path}")
+        self.say(f"  Text: {text_path}")
+        self.say(f"  PDF:  {pdf_path} ({pages} page{'s' if pages != 1 else ''})")
         return code
 
 
@@ -955,6 +1004,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--skip-plan", action="store_true", help="Skip terraform plan in gate 02 (it takes about a minute)")
     p.add_argument("--signin-days", type=int, default=7, help="How far back gate 10 looks (default 7)")
     p.add_argument("--mfa-policy-name", default=MFA_POLICY_NAME)
+    p.add_argument("--color", choices=("auto", "always", "never"), default="auto",
+                   help="Terminal colors (default auto: on in a terminal unless NO_COLOR is set)")
     p.add_argument("--timeout", type=int, default=120, help="Seconds per command (default 120)")
     return p.parse_args(argv)
 
@@ -984,6 +1035,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(exc, file=sys.stderr)
         return 2
     cfg = load_config(args)
+    if os.name == "nt" and use_color(args.color):
+        os.system("")  # turns on color codes in older Windows consoles
     print("Gate checker: read-only. IDs are masked in the output and the report.")
     return Checker(args, cfg).run(gates)
 

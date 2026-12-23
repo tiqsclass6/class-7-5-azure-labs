@@ -2,10 +2,14 @@
 
 Run: python -m unittest discover -s python/tests -v
 """
+import contextlib
+import io
+import re
 import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import gate_checker as gc  # noqa: E402
@@ -281,6 +285,38 @@ class ReportFileTests(unittest.TestCase):
         self.assertEqual(gc._line_style("           detail")[0], "F1")
 
 
+class ColorTests(unittest.TestCase):
+    RESULTS = [{"gate": g, "gate_name": "x", "check": "c", "status": s, "detail": "d"}
+               for g, s in ((3, gc.PASS), (4, gc.FAIL), (5, gc.ERROR), (9, gc.MANUAL))]
+
+    def test_only_colors_are_added(self):
+        lines = gc.report_lines(self.RESULTS, [3, 4, 5, 9], {"generated_at_utc": "2026-12-20T07:00:00Z"})
+        for line in "\n".join(lines).split("\n"):
+            self.assertEqual(re.sub(r"\x1b\[\d+m", "", gc.paint(line)), line)
+            self.assertNotIn("\x1b", line)  # the reports stay plain text
+
+    def test_status_colors(self):
+        for status, color in ((gc.PASS, gc.GREEN), (gc.FAIL, gc.RED), (gc.ERROR, gc.YELLOW), (gc.MANUAL, gc.YELLOW)):
+            self.assertIn(f"{color}{gc.BOLD}{status}{gc.RESET}", gc.paint(f"[GATE 01] {status:<6} a check"))
+
+    def test_scoreboard_line(self):
+        line = gc.paint("Gate 09: AWS  PASS=07  FAIL=00  ERROR=00  MANUAL=01  -> MANUAL")
+        self.assertIn(f"{gc.GREEN}PASS=07{gc.RESET}", line)
+        self.assertIn("  FAIL=00  ", line)  # zero counts are not colored
+        self.assertTrue(line.endswith(f"-> {gc.YELLOW}{gc.BOLD}MANUAL{gc.RESET}"))
+
+    def test_result_colors(self):
+        for text, color in (("ALL 13 GATES PASSED.", gc.GREEN), ("NOT READY - resolve", gc.RED),
+                            ("AUTOMATED CHECKS PASSED - complete the remaining MANUAL items.", gc.YELLOW)):
+            self.assertTrue(gc.paint(f"RESULT: {text}").startswith(color))
+
+    def test_modes(self):
+        with contextlib.redirect_stdout(io.StringIO()):  # not a terminal
+            self.assertFalse(gc.use_color("auto"))
+            self.assertTrue(gc.use_color("always"))
+            self.assertFalse(gc.use_color("never"))
+
+
 class RevokedSigninTests(unittest.TestCase):
     def signin(self, code):
         return {"createdDateTime": "2026-12-20T05:42:00Z", "status": {"errorCode": code}}
@@ -298,6 +334,47 @@ class RevokedSigninTests(unittest.TestCase):
 
     def test_no_signin_is_manual(self):
         self.assertEqual(gc.revoked_signin_result(None)[0], gc.MANUAL)
+
+
+class Gate10Tests(unittest.TestCase):
+    """Only the current user's sign-ins count: a rebuilt user keeps its name but gets a new ID."""
+    UPN = "test-user@example.com"
+
+    def run_gate(self, user, signins, expect_revoked=False):
+        args = SimpleNamespace(added_users="", expect_revoked=expect_revoked, signin_days=7, color="never")
+        cfg = {"user_upn": self.UPN, "gcp_app_name": "GCP app", "aws_app_name": "AWS app"}
+        checker = gc.Checker(args, cfg)
+        checker.entra_user = lambda upn: user
+
+        def graph_list(path, pages=10, base=""):
+            # Apply the filter as Microsoft Graph would.
+            field, value = re.search(r"(userId|userPrincipalName) eq '([^']+)'", path).groups()
+            return [s for s in signins if s[field] == value]
+        checker.graph_list = graph_list
+        with contextlib.redirect_stdout(io.StringIO()):
+            checker.gate10()
+        return [r["status"] for r in checker.results]
+
+    def signin(self, user_id, app, code=0):
+        return {"userId": user_id, "userPrincipalName": self.UPN, "appDisplayName": app,
+                "createdDateTime": "2026-12-22T22:16:40Z", "status": {"errorCode": code},
+                "authenticationRequirement": "multiFactorAuthentication"}
+
+    def test_current_user_passes(self):
+        signins = [self.signin("new", "GCP app"), self.signin("new", "AWS app")]
+        self.assertEqual(self.run_gate({"id": "new"}, signins), [gc.PASS, gc.PASS])
+
+    def test_deleted_users_signins_do_not_count(self):
+        signins = [self.signin("old", "GCP app"), self.signin("old", "AWS app"), self.signin("new", "AWS app")]
+        self.assertEqual(self.run_gate({"id": "new"}, signins), [gc.MANUAL, gc.PASS])
+
+    def test_deleted_users_refusals_do_not_prove_a_revocation(self):
+        signins = [self.signin("old", "GCP app", 50105), self.signin("old", "AWS app", 50105)]
+        self.assertEqual(self.run_gate({"id": "new"}, signins, expect_revoked=True), [gc.MANUAL, gc.MANUAL])
+
+    def test_missing_user_fails(self):
+        signins = [self.signin("old", "GCP app"), self.signin("old", "AWS app")]
+        self.assertEqual(self.run_gate(None, signins), [gc.FAIL])
 
 
 class AgentIdentityTests(unittest.TestCase):
