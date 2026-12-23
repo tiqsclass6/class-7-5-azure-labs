@@ -56,6 +56,9 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 | 2026-12-22 | **OpenVAS redeployed with the AI agents** (about 21:00 UTC) in the restored project. Two errors on the way: a new custom role was not visible yet (apply again), and the MCP server passed its 30-second startup limit (now 2 minutes). `terraform plan` shows no changes.                                                                                                                                                                                                                   |
 | 2026-12-22 | **AI agent permission tests passed** (21:32 UTC, section 13.6): viewer refused, operator refused outside the allowed range, operator started and force-stopped a scan. The audit log shows `openvas-mcp` created and deleted the VM. Before that, `scan_status` and `start_scan` failed for every agent; fixed in `backends/gcp.py`. Entra agent (section 14) not deployed yet.                                                                                                              |
 | 2026-12-22 | **OpenVAS torn down again** (about 22:00 UTC): bucket emptied, 52 destroyed, state empty. Both agents removed from Claude Code; local settings back to stage 1. The dedicated project is kept (no cost when empty) for a redeploy.                                                                                                                                                                                                                                                           |
+| 2026-12-22 | **Main deployment rebuilt** (section 9.2, 21:53 UTC): 2 imported, 19 added, 1 changed, including the Entra AI audit agent; after the SCIM sync, stage 2 added the AWS assignment. Gate checker: 13 of 13 gates passed, gate 13 for the first time on a live agent.                                                                                                                                                                                                                           |
+| 2026-12-22 | **OpenVAS redeployed** (22:25 UTC, stage 2 at about 22:29): 53 added, then 1 added and 2 changed; Cloud Run service ready. Scan `openvas-scan-20261222-223020-182a` started with `scanctl` at 22:30 and finished at 00:21 UTC on 2026-12-23 (exit code 0); report downloaded. **Torn down** by 00:42 UTC (section 13.7): state empty, and no VMs, disks, addresses, routers, buckets, Cloud Run services, image repositories, or secrets left. Project kept.                                 |
+| 2026-12-23 | **Entra AI audit agent tested** (section 14.1; 00:46 to 00:54 UTC): the first run could not read the MFA policy, so `Policy.Read.All` replaced `Policy.Read.ConditionalAccess` (1 added, 1 changed, 1 destroyed). Second run: user and MFA policy read, change to the user refused, gate 13 passed 8 of 8. **The main deployment is still up.**                                                                                                                                              |
 
 Update this table after every apply or destroy.
 
@@ -1019,16 +1022,16 @@ python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt 
 
 `terraform/11-ai-agent.tf` creates an identity for an AI agent that audits this lab: the app registration and service principal `CrossCloud AI Audit Agent`. It can read the lab's Entra objects and change nothing. Stage 1 (section 3) or a rebuild (section 9.2) creates it; it needs no steps of its own.
 
-| **Microsoft Graph permission**  | **The agent needs it to check**                     |
-|---------------------------------|-----------------------------------------------------|
-| `User.Read.All`                 | The lab users                                       |
-| `GroupMember.Read.All`          | The group and its members                           |
-| `Application.Read.All`          | The AWS and Google Cloud apps and their assignments |
-| `Policy.Read.ConditionalAccess` | The MFA policy                                      |
-| `AuditLog.Read.All`             | Sign-ins with MFA                                   |
+| **Microsoft Graph permission** | **The agent needs it to check**                     |
+|--------------------------------|-----------------------------------------------------|
+| `User.Read.All`                | The lab users                                       |
+| `GroupMember.Read.All`         | The group and its members                           |
+| `Application.Read.All`         | The AWS and Google Cloud apps and their assignments |
+| `Policy.Read.All`              | The MFA policy                                      |
+| `AuditLog.Read.All`            | Sign-ins with MFA                                   |
 
 - **Read-only:** `terraform plan` refuses any permission in the list that is not a Read permission, and gate 13 fails on extra ones.
-- **Whole tenant:** Graph has no narrower scope for these, so the agent can read users and sign-ins outside the lab too. Keep its secret as private as an admin's.
+- **Whole tenant:** Graph has no per-object scope for these, so the agent can read users, sign-ins, and policies outside the lab too. `Policy.Read.ConditionalAccess` looks narrower, but Graph refused it for reading the MFA policy (tested 2026-12-23), and Microsoft's page for that call lists only `Policy.Read.All`. Keep its secret as private as an admin's.
 - **Credential:** one client secret that expires after `ai_agent_secret_days` (30). The first apply after that makes a new one, so `terraform plan` shows a change then. It exists only in the Terraform state.
 - **No MFA:** Conditional Access policies for users do not cover service principals. The short-lived secret and read-only permissions are the controls.
 

@@ -5,13 +5,14 @@
 #   User.Read.All                  the lab users
 #   GroupMember.Read.All           the group and its members (not group conversations)
 #   Application.Read.All           the AWS and Google Cloud apps and their assignments
-#   Policy.Read.ConditionalAccess  the MFA policy (not the tenant's other policies)
+#   Policy.Read.All                the MFA policy (Graph refuses the narrower
+#                                  Policy.Read.ConditionalAccess for this call)
 #   AuditLog.Read.All              sign-ins with MFA
 # Microsoft Graph has no per-object scope for these, so they read the whole tenant.
 #
 # Stop the agent: ai_agent_enabled = false, then apply. Entra then refuses its sign-ins.
 locals {
-  ai_agent_graph_roles = ["User.Read.All", "GroupMember.Read.All", "Application.Read.All", "Policy.Read.ConditionalAccess", "AuditLog.Read.All"]
+  ai_agent_graph_roles = ["User.Read.All", "GroupMember.Read.All", "Application.Read.All", "Policy.Read.All", "AuditLog.Read.All"]
 }
 
 # https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application

@@ -1,0 +1,57 @@
+# Entra AI audit agent: live permission tests (BAM 2 and 3), 2026-12-23, UTC
+# Signed in as the service principal 'CrossCloud AI Audit Agent' (terraform/11-ai-agent.tf)
+# with docs/RUNBOOK.md section 14.1. IDs are masked; $GRAPH is https://graph.microsoft.com/v1.0
+
+$ az account show --query user.type -o tsv
+servicePrincipal
+
+## First run, 00:46: one permission was wrong
+
+$ az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query "{upn:userPrincipalName}" -o tsv
+entra-id-test-user@tiqs.net
+
+$ az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
+Forbidden({"error":{"code":"AccessDenied","message":"You cannot perform the requested operation, required scopes are missing in the token.","innerError":{"date":"2026-12-23T00:46:20","request-id":"<REQUEST_ID>","client-request-id":"<REQUEST_ID>"}}})
+
+$ az rest --method patch --url "$GRAPH/users/entra-id-test-user@tiqs.net" --body '{"jobTitle":"changed by the AI agent"}'
+Forbidden({"error":{"code":"Authorization_RequestDenied","message":"Insufficient privileges to complete the operation.","innerError":{"date":"2026-12-23T00:46:23","request-id":"<REQUEST_ID>","client-request-id":"<REQUEST_ID>"}}})
+
+The agent had Policy.Read.ConditionalAccess. Microsoft Graph needs Policy.Read.All to read these policies.
+
+## Fix
+
+$ terraform apply
+azuread_app_role_assignment.ai_agent_graph["Policy.Read.ConditionalAccess"]: Destruction complete after 1s
+azuread_application.ai_agent: Modifications complete after 1s
+azuread_app_role_assignment.ai_agent_graph["Policy.Read.All"]: Creation complete after 1s
+Apply complete! Resources: 1 added, 1 changed, 1 destroyed.
+
+## Second run, 00:53, after a new sign-in: all three as expected
+
+$ az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query "{upn:userPrincipalName}" -o tsv
+entra-id-test-user@tiqs.net
+
+$ az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
+enabled
+
+$ az rest --method patch --url "$GRAPH/users/entra-id-test-user@tiqs.net" --body '{"jobTitle":"changed by the AI agent"}'
+Forbidden({"error":{"code":"Authorization_RequestDenied","message":"Insufficient privileges to complete the operation.","innerError":{"date":"2026-12-23T00:53:59","request-id":"<REQUEST_ID>","client-request-id":"<REQUEST_ID>"}}})
+
+## Afterwards, with the admin's own sign-in: the user is unchanged
+
+$ az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query "{jobTitle:jobTitle}" -o json
+{
+  "jobTitle": null
+}
+
+$ python python/gate_checker.py --gates 13
+[GATE 13] PASS   App registration 'CrossCloud AI Audit Agent' exists
+[GATE 13] PASS   Single tenant
+[GATE 13] PASS   Client secret is short-lived
+[GATE 13] PASS   Agent is enabled
+[GATE 13] PASS   Exactly the Microsoft Graph permissions in the code
+           Application.Read.All AuditLog.Read.All GroupMember.Read.All Policy.Read.All User.Read.All
+[GATE 13] PASS   Every permission is read-only
+[GATE 13] PASS   No permissions on other apps
+[GATE 13] PASS   No directory roles or group memberships
+Gate 13: AI agent identity                  PASS=08  FAIL=00  ERROR=00  MANUAL=00  -> PASS

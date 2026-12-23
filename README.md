@@ -134,7 +134,8 @@ cross-cloud-iam-entra-id-user-deployment/
 │   ├── 17-entra-google-app-assignments.png
 │   ├── 18-revoked-entra-my-apps-no-tiles.png
 │   ├── 19-ai-agent-permission-tests.txt
-│   └── 20-ai-agent-service-account-iam.txt
+│   ├── 20-ai-agent-service-account-iam.txt
+│   └── 21-entra-ai-agent-permission-tests.txt
 ├── openvas/                         Next step: OpenVAS scanner on Google Cloud (own state; see openvas/README.md)
 │   ├── mcp_server/                  Remote MCP server that Claude Code users connect to
 │   │   ├── openvas_mcp/
@@ -325,14 +326,14 @@ Permissions for the identities that AI agents use, all created by Terraform:
 
 | **Identity**                                              | **For**                                  | **May**                                                                                  | **May not**                                                                | **Code**                      |
 |-----------------------------------------------------------|------------------------------------------|------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|-------------------------------|
-| **`CrossCloud AI Audit Agent`** (Entra service principal) | An agent that audits this lab            | Read users, group members, apps, the MFA policy, and sign-ins                            | Change anything in Entra; sign in to Azure resources, AWS, or Google Cloud | `terraform/11-ai-agent.tf`    |
+| **`CrossCloud AI Audit Agent`** (Entra service principal) | An agent that audits this lab            | Read users, group members, apps, policies (for the MFA policy), and sign-ins             | Change anything in Entra; sign in to Azure resources, AWS, or Google Cloud | `terraform/11-ai-agent.tf`    |
 | **`claude-code-viewer`** (MCP agent)                      | Claude Code reading scan results         | Read scan status and reports                                                             | Start or stop scans; hold a Google Cloud credential                        | `openvas/terraform/agents.tf` |
 | **`claude-code-operator`** (MCP agent)                    | Claude Code running scans                | Also start and stop scans                                                                | Scan outside the allowed targets; hold a Google Cloud credential           | `openvas/terraform/agents.tf` |
 | **`openvas-mcp`** (Google Cloud service account)          | The MCP server that acts for both agents | Create and delete VMs named `openvas-scan-*`; read the scans bucket; write scan requests | Touch other VMs; change scan settings or reports                           | `openvas/terraform/iam.tf`    |
 
 - **Revoke:** `ai_agent_enabled = false`, or remove an agent from `mcp_agents`, then apply.
 - **Checks:** gate 13 compares the Entra agent with the code; four Terraform tests cover the Google Cloud side.
-- **Status:** the MCP agents and `openvas-mcp` were deployed and tested on 2026-12-22 (evidence 19 and 20). The Entra agent is written and planned, not deployed yet.
+- **Status:** the MCP agents and `openvas-mcp` were deployed and tested on 2026-12-22 (evidence 19 and 20). The Entra agent was deployed and tested on 2026-12-23 UTC: it reads the user and the MFA policy, and Graph refuses its change to the user (evidence 21).
 
 Every permission and its reason, with live permission tests: [**Runbook section 13.6**](docs/RUNBOOK.md#136-ai-agents-mcp) and [**section 14**](docs/RUNBOOK.md#14-ai-audit-agent-in-entra).
 
@@ -357,6 +358,7 @@ Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenan
 | **Gate checks (`python/gate_checker.py`)**       | 73 PASS, 0 FAIL, 0 ERROR, 1 MANUAL (removed users still listed in the AWS group until Entra purges them)                                                                                                                                                                     | [Runbook 12.4](docs/RUNBOOK.md#124-first-run-2026-12-20) |
 | **OpenVAS code (`openvas/`)**                    | `terraform validate` and 6 offline plan tests pass; MCP server lint and 24 tests pass; gate 12 passes. Deployed 2026-12-22 in a dedicated project (stages 1 and 2, MCP service ready); first full scan finished after four fixes (CRLF, NAT ports, gvmd `/32`, pull retries) | [Runbook 13](docs/RUNBOOK.md#13-openvas-on-google-cloud) |
 | **AI agent permissions (`openvas/`)**            | Viewer refused a scan; operator refused outside the allowed range, then started and stopped a scan; the audit log shows only `openvas-mcp` created and deleted the VM                                                                                                        | 19, 20                                                   |
+| **Entra AI audit agent permissions**             | Reads the user and the MFA policy; its change to the user was refused (`Authorization_RequestDenied`). The first run found one wrong permission, fixed in Terraform; gate 13 passes 8 of 8                                                                                   | 21                                                       |
 | **Known issue: AWS tile in My Apps**             | IdP-initiated sign-in rejected; the access portal URL works                                                                                                                                                                                                                  | 03, 08, 09                                               |
 
 ### **5.2 Screenshots**
@@ -453,6 +455,7 @@ Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenan
 | [`18-revoked-entra-my-apps-no-tiles.png`](evidence/18-revoked-entra-my-apps-no-tiles.png)           | After revocation (2026-12-22 rebuild): My Apps without the AWS and Google Cloud tiles                           |
 | [`19-ai-agent-permission-tests.txt`](evidence/19-ai-agent-permission-tests.txt)                     | The four AI agent tests: MCP server log and Google Cloud audit log                                              |
 | [`20-ai-agent-service-account-iam.txt`](evidence/20-ai-agent-service-account-iam.txt)               | Roles, conditions, and permissions of the `openvas-mcp` service account                                         |
+| [`21-entra-ai-agent-permission-tests.txt`](evidence/21-entra-ai-agent-permission-tests.txt)         | The Entra audit agent's tests before and after the permission fix, and gate 13                                  |
 
 ---
 
@@ -504,6 +507,7 @@ Checks afterwards are in [**Runbook section 9**](docs/RUNBOOK.md#9-teardown).
 | **OpenVAS: the first scan VM's startup script failed with exit status 127 (files copied from Windows had CRLF line endings)**                              | Converted `openvas/` to LF; `terraform test` now fails if the startup script or `config/` templates contain `\r`                                                                                                 |
 | **OpenVAS: the second scan VM deleted itself after 30 seconds; `docker compose up` failed with `dial tcp ...:443: i/o timeout` from Greenbone's registry** | Cloud NAT logs showed hundreds of `DROPPED` connections: the default 64 ports per VM ran out during parallel image pulls. Turned on dynamic port allocation (1,024 to 8,192 ports per VM); a plan test checks it |
 | **OpenVAS: the third scan loaded all feeds (199,103 tests), then gvmd refused the target: `400 Error in host specification` for `10.60.0.10/32`**          | gvmd accepts IPv4 CIDR blocks only up to /30. The runner now sends single-address CIDRs as plain IPs (and a /31 as two addresses) before creating the target                                                     |
+| **AI agent: Graph refused to let it read the MFA policy, although `Policy.Read.ConditionalAccess` was granted and gate 13 passed**                         | Microsoft's page for that call lists only `Policy.Read.All`; Terraform now grants that instead. Gate 13 compares permissions with the code, so only a live test (runbook 14.1) shows that they are enough        |
 | **OpenVAS: the fourth scan VM deleted itself during image pulls: `failed to copy: read tcp ... read: connection timed out` (no NAT drops)**                | A download from Greenbone's registry stalled. `startup.sh` now runs `docker compose pull` up to 5 times (waits of 30 to 120 s; layers already downloaded are kept) before `docker compose up`                    |
 | **OpenVAS: a firewall rule cannot combine a source service account with target tags**                                                                      | The test target gets its own service account with no roles, and the rule targets that account                                                                                                                    |
 
@@ -632,8 +636,8 @@ The decoded SAML response (browser developer tools, the `SAMLResponse` form fiel
 | **Group Name**      | JerMutants - Brotherhood of the Wolfpack                    |
 | **Cloud Platforms** | Azure, AWS, Google Cloud                                    |
 | **Project**         | Cross-Cloud IAM: One Entra ID User for AWS and Google Cloud |
-| **Version**         | 1.10                                                        |
-| **Last Updated**    | December 22, 2026                                           |
+| **Version**         | 1.11                                                        |
+| **Last Updated**    | December 23, 2026                                           |
 
 ### **Version history**
 
@@ -652,3 +656,4 @@ The decoded SAML response (browser developer tools, the `SAMLResponse` form fiel
 | **1.8**     | 2026-12-22 | Animated SVG diagrams in the style of the earlier labs: full network architecture (`network-architecture.svg`), cross-cloud sign-in flow (`cross-cloud-iam-flow.svg`), and OpenVAS scan workflow (`openvas-scan-flow.svg`), all in `docs/images/`                          |
 | **1.9**     | 2026-12-22 | AI agent service accounts (BAM 2 and 3): read-only Entra audit agent; MCP agents and tokens in Terraform; custom roles limited to scan VMs replace `roles/compute.instanceAdmin.v1`; the MCP server writes only scan requests; gate 13. Not deployed yet                   |
 | **1.10**    | 2026-12-22 | AI agents deployed and tested on Google Cloud (evidence 19 and 20); MCP server fixes: Compute Engine calls, with tests against the real client library, and a longer startup limit                                                                                         |
+| **1.11**    | 2026-12-23 | Entra AI audit agent deployed and tested live (evidence 21): `Policy.Read.All` replaces `Policy.Read.ConditionalAccess`, which Graph refused; second full OpenVAS scan finished, then torn down                                                                            |
