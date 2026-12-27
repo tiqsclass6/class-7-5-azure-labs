@@ -58,7 +58,7 @@ resource "aws_ssoadmin_account_assignment" "cross_cloud" {
   lifecycle {
     precondition {
       condition     = local.aws_group_id != null
-      error_message = "The group ${var.group_name} is not in AWS IAM Identity Center yet. Stage 2 runs after stage 1 and the SCIM sync: set aws_group_synced = false and apply (stage 1), wait for SCIM or use Provision on demand in Entra, then set aws_group_synced = true and apply again. See docs/RUNBOOK.md sections 3 to 5.2."
+      error_message = "The group ${var.group_name} is not in AWS IAM Identity Center yet. Stage 2 runs after stage 1 and the SCIM sync: set aws_group_synced = false and apply (stage 1), wait for SCIM or use Provision on demand in Entra, then set aws_group_synced = true and apply again. See docs/RUNBOOK.md sections 4 to 5.2."
     }
   }
 }
