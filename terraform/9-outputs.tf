@@ -55,7 +55,7 @@ output "ai_agent_client_id" {
 }
 
 output "ai_agent_client_secret" {
-  description = "The AI audit agent's client secret. Do not print it; docs/RUNBOOK.md section 14 passes it straight to the sign-in."
+  description = "The AI audit agent's client secret. Do not print it; docs/RUNBOOK.md section 8 passes it straight to the sign-in."
   value       = azuread_application_password.ai_agent.value
   sensitive   = true
 }
@@ -67,6 +67,6 @@ output "next_steps" {
     2. The user signs in at https://myapps.microsoft.com in a private window, sets a new password, and registers MFA.
     3. Google Cloud: open the gcp_console_sign_in_url output.
     4. AWS: after stage 2, open the aws_access_portal_url output (not the My Apps tile; see docs/RUNBOOK.md section 6.2).
-    5. Added users: give each their name from new_user_upns and their first password (terraform output -json new_user_initial_passwords). They sign in the same way; see docs/RUNBOOK.md section 11.
+    5. Added users: give each their name from new_user_upns and their first password (terraform output -json new_user_initial_passwords). They sign in the same way; see docs/RUNBOOK.md section 10.
   EOT
 }

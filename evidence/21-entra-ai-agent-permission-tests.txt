@@ -1,6 +1,6 @@
 # Entra AI audit agent: live permission tests (BAM 2 and 3), 2026-12-23, UTC
 # Signed in as the service principal 'CrossCloud AI Audit Agent' (terraform/11-ai-agent.tf)
-# with docs/RUNBOOK.md section 14.1. IDs are masked; $GRAPH is https://graph.microsoft.com/v1.0
+# with docs/RUNBOOK.md section 8.1. IDs are masked; $GRAPH is https://graph.microsoft.com/v1.0
 
 $ az account show --query user.type -o tsv
 servicePrincipal

@@ -22,13 +22,15 @@ resource "google_iam_workforce_pool_provider" "entra" {
   description       = "OIDC sign-in through the Entra app ${var.gcp_app_name}"
 
   # google.posix_username is the Linux username for the server login test (12-vm-login-test.tf).
+  # It ends with the first 8 characters of the user's object ID. Google keeps a deleted user's Linux
+  # username reserved, so a rebuilt user (new object ID) needs a new one. Limit: 32 characters.
   attribute_mapping = merge(
     {
       "google.subject"      = "assertion.oid"
       "google.groups"       = "assertion.groups"
       "google.display_name" = "assertion.preferred_username"
     },
-    var.vm_login_test ? { "google.posix_username" = "assertion.preferred_username.split('@')[0]" } : {}
+    var.vm_login_test ? { "google.posix_username" = "assertion.preferred_username.split('@')[0] + '_' + assertion.oid.split('-')[0]" } : {}
   )
 
   # Accept tokens from this tenant only.

@@ -2,7 +2,7 @@
 # the Entra group can open a shell on, with the same Entra sign-in and MFA as the console.
 #   - No external IP. SSH arrives only through Identity-Aware Proxy (IAP).
 #   - No SSH keys to manage: OS Login gives the federated user a short-lived certificate.
-#   - The Linux username comes from the Entra sign-in name (google.posix_username, 8-gcp-workforce.tf).
+#   - The Linux username comes from the Entra sign-in name and object ID (google.posix_username, 8-gcp-workforce.tf).
 #   - The VM has no service account, so a shell on it gives no Google Cloud access.
 # https://docs.cloud.google.com/compute/docs/oslogin/manage-oslogin-in-an-org (Preview for workforce users)
 

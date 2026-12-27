@@ -4,28 +4,45 @@ Step-by-step procedure to deploy, test, revoke, and remove the project with Terr
 
 All commands run from **Git Bash** on Windows. In PowerShell, the `\` line breaks and `\$` in these commands fail.
 
-Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0**](#10-load-the-values-once-per-git-bash-window) from `terraform/terraform.tfvars` and your current logins. Copy each block exactly as written; nothing needs editing, and no real ID has to be typed or pasted. Text in angle brackets, such as `<TENANT_ID>`, appears only in comments and descriptions.
+Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 2.0**](#20-load-the-values-once-per-git-bash-window) from `terraform/terraform.tfvars` and your current logins. Copy each block exactly as written; nothing needs editing, and no real ID has to be typed or pasted. Text in angle brackets, such as `<TENANT_ID>`, appears only in comments and descriptions.
 
 ---
 
 ## **Contents**
 
-1. [**Current status**](#current-status)
-2. [**Preflight (read-only)**](#1-preflight-read-only)
-3. [**Configure**](#2-configure)
-4. [**Stage 1: user, MFA, Google Cloud, AWS app assignment**](#3-stage-1-user-mfa-google-cloud-aws-app-assignment)
-5. [**SCIM sync to AWS**](#4-scim-sync-to-aws)
-6. [**Stage 2: AWS permission set**](#5-stage-2-aws-permission-set)
-7. [**First sign-in and access tests**](#6-first-sign-in-and-access-tests)
-8. [**Revocation test**](#7-revocation-test)
-9. [**Evidence and masking**](#8-evidence-and-masking)
-10. [**Teardown**](#9-teardown)
-11. [**Troubleshooting**](#10-troubleshooting)
-12. [**Add five users**](#11-add-five-users)
-13. [**Gate checks**](#12-gate-checks)
-14. [**OpenVAS on Google Cloud**](#13-openvas-on-google-cloud)
-15. [**AI audit agent in Entra**](#14-ai-audit-agent-in-entra)
-16. [**Server login test**](#15-server-login-test)
+Follow sections 1 to 12 in order. Sections 7 to 11 need a live deployment.
+
+[**Current status**](#current-status)
+
+### **Deploy**
+
+- [**1. Configure**](#1-configure)
+- [**2. Preflight (read-only)**](#2-preflight-read-only)
+- [**3. Prepare a rebuild (skip on a first deployment)**](#3-prepare-a-rebuild-skip-on-a-first-deployment)
+- [**4. Stage 1: user, MFA, Google Cloud, AWS app assignment**](#4-stage-1-user-mfa-google-cloud-aws-app-assignment)
+- [**5. AWS access: SCIM sync and stage 2**](#5-aws-access-scim-sync-and-stage-2)
+- [**6. First sign-in and access tests**](#6-first-sign-in-and-access-tests)
+
+### **Check and test (while deployed)**
+
+- [**7. Gate checks**](#7-gate-checks)
+- [**8. AI audit agent in Entra**](#8-ai-audit-agent-in-entra)
+- [**9. Server login test (optional)**](#9-server-login-test-optional)
+- [**10. Add five users (optional)**](#10-add-five-users-optional)
+- [**11. Revocation test**](#11-revocation-test)
+
+### **Remove**
+
+- [**12. Teardown**](#12-teardown)
+
+### **Separate project**
+
+- [**13. OpenVAS on Google Cloud**](#13-openvas-on-google-cloud)
+
+### **References**
+
+- [**14. Evidence and masking**](#14-evidence-and-masking)
+- [**15. Troubleshooting**](#15-troubleshooting)
 
 ---
 
@@ -38,13 +55,13 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 | 2026-12-20 | **Stage 2 applied**: `BalericaBank-Operator` assigned to the group. Fixes: user given a first name, last name, and `mail` (SCIM and SAML need them). AWS sign-in **verified** through the access portal URL with MFA; the My Apps AWS tile still fails (section 6.2). Google Cloud console sign-in **verified** with MFA (Entra sign-in log: Success, multifactor). Project access on `class-6-5-tiqs` confirmed (console opens the project). The sign-in URL output now opens that project. |
 | 2026-12-20 | **Revocation verified**: `user_in_group = false` applied (Entra removed the member at 05:38 UTC); AWS group membership 0 after SCIM. At 05:42 UTC, fresh sign-ins failed: Google Cloud blocked by Entra (AADSTS50105, not assigned), AWS refused at sign-in. Before revocation, AWS console sign-in as `BalericaBank-Operator` succeeded (CloudTrail `ConsoleLogin`, 05:32 UTC). Access not yet restored (`user_in_group` still `false`).                                                    |
 | 2026-12-20 | **Access restored**: `user_in_group = true` applied; the user is back in `CrossCloud_EntraID_Users`. `terraform plan` shows no changes.                                                                                                                                                                                                                                                                                                                                                      |
-| 2026-12-20 | **Five users added** (section 11): `terraform apply` asked for the five usernames; 11 added, 2 changed. The SCIM sync step ran at 06:20 UTC: all five users created in AWS and added to the group (AWS members 6, Entra members 6). MFA policy covers 6 users. `terraform plan` with the same names shows no changes. First sign-ins not yet tested.                                                                                                                                         |
-| 2026-12-20 | **Five added users removed** (section 11.6) to stay within the single P2 license: the five names set to `""` in `terraform.tfvars`; 0 added, 2 changed, 11 destroyed (06:31 UTC). Entra group has 1 member again; MFA policy covers 1 user; the five are in Entra's Deleted users. Their AWS users remain until the next SCIM cycle disables them. `terraform plan` shows no changes.                                                                                                        |
+| 2026-12-20 | **Five users added** (section 10): `terraform apply` asked for the five usernames; 11 added, 2 changed. The SCIM sync step ran at 06:20 UTC: all five users created in AWS and added to the group (AWS members 6, Entra members 6). MFA policy covers 6 users. `terraform plan` with the same names shows no changes. First sign-ins not yet tested.                                                                                                                                         |
+| 2026-12-20 | **Five added users removed** (section 10.6) to stay within the single P2 license: the five names set to `""` in `terraform.tfvars`; 0 added, 2 changed, 11 destroyed (06:31 UTC). Entra group has 1 member again; MFA policy covers 1 user; the five are in Entra's Deleted users. Their AWS users remain until the next SCIM cycle disables them. `terraform plan` shows no changes.                                                                                                        |
 | 2026-12-21 | **OpenVAS code added** (section 13): `openvas/`, Google Cloud only, own Terraform state, optional test target. Code review fixes applied. `terraform validate` and 6 offline plan tests pass; MCP server lint and 24 tests pass; gate 12 passes. **Not deployed**: needs a dedicated project with billing.                                                                                                                                                                                   |
 | 2026-12-22 | **Main deployment destroyed** (02:11 UTC): `terraform destroy` removed every resource; the workforce pool and provider were soft-deleted (Google keeps them 30 days). The old Entra user went to Deleted users.                                                                                                                                                                                                                                                                              |
-| 2026-12-22 | **Stage 1 rebuilt** (section 3): 9 of 11 created at 02:19 UTC with new Entra IDs (user, group, Google app, MFA policy); the pool failed with 409 "already exists". Fix: `gcloud iam workforce-pools undelete` for the pool and provider, then an apply with `import` blocks at 02:27 UTC: 2 imported, 1 added, 1 changed (provider pointed at the new Google app). `terraform plan` shows no changes.                                                                                        |
-| 2026-12-22 | **Sections 4–8 redone**: six disabled AWS users from before the destroy were deleted (their emails blocked SCIM with a Conflict), then the test user was provisioned. Google sign-in first stopped at "Need admin approval"; Terraform now grants admin consent for `openid`, `profile`, `email`. Applies at 02:55, 03:08, 03:21 UTC; revocation confirmed (My Apps without tiles, evidence 18).                                                                                             |
-| 2026-12-22 | **Torn down** (section 9 with 9.1) at 04:21 UTC: state empty; Entra user, group, Google app, MFA policy, and project role removed. Workforce pool and provider kept (`ACTIVE`) for the next rebuild (section 9.2).                                                                                                                                                                                                                                                                           |
+| 2026-12-22 | **Stage 1 rebuilt** (section 4): 9 of 11 created at 02:19 UTC with new Entra IDs (user, group, Google app, MFA policy); the pool failed with 409 "already exists". Fix: `gcloud iam workforce-pools undelete` for the pool and provider, then an apply with `import` blocks at 02:27 UTC: 2 imported, 1 added, 1 changed (provider pointed at the new Google app). `terraform plan` shows no changes.                                                                                        |
+| 2026-12-22 | **Sections 5, 6, 11, and 14 redone**: six disabled AWS users from before the destroy were deleted (their emails blocked SCIM with a Conflict), then the test user was provisioned. Google sign-in first stopped at "Need admin approval"; Terraform now grants admin consent for `openid`, `profile`, `email`. Applies at 02:55, 03:08, 03:21 UTC; revocation confirmed (My Apps without tiles, evidence 18).                                                                                |
+| 2026-12-22 | **Torn down** (section 12.2) at 04:21 UTC: state empty; Entra user, group, Google app, MFA policy, and project role removed. Workforce pool and provider kept (`ACTIVE`) for the next rebuild (section 3).                                                                                                                                                                                                                                                                                   |
 | 2026-12-22 | **OpenVAS deployed** (section 13) in a new dedicated project: stage 1 (44 added), images built, stage 2 (1 added, 2 changed); Cloud Run service ready. A stale `$BILLING` and a second, empty project came up in 13.1 (troubleshooting rows added).                                                                                                                                                                                                                                          |
 | 2026-12-22 | **First OpenVAS scan failed at boot**: `startup.sh` had CRLF line endings (exit status 127). Files converted to LF; `terraform test` checks it. Idle VM deleted; apply 05:32 (1 add, 4 change, 1 destroy); rescan at 05:33 reached "starting stack".                                                                                                                                                                                                                                         |
 | 2026-12-22 | **Second OpenVAS scan failed at image pull** (05:35): Cloud NAT dropped connections (64 ports per VM). Dynamic ports applied 05:40; third scan pulled all images with no drops, heartbeat 05:47 (`loading_feeds`).                                                                                                                                                                                                                                                                           |
@@ -53,29 +70,60 @@ Commands use shell variables such as `$TENANT_ID`, loaded once in [**section 1.0
 | 2026-12-22 | **Fifth scan finished** (09:34, exit 0). Feeds ready 09:25 (199,103 tests); target created as `10.60.0.10` (the `/32` fix works); scan took 9 min; report uploaded (2 Low, 17 Log) and the VM deleted itself. Test target still running.                                                                                                                                                                                                                                                     |
 | 2026-12-22 | **OpenVAS torn down** (about 18:05 UTC). First destroy hit an expired Google sign-in and left a stale lock after removing most resources; after a re-login and `force-unlock`, the second destroy removed the last 12 (bucket and API entries). State empty; no VMs, Cloud Run, VPC, registry, secrets, or buckets left in the project. APIs stay enabled (no cost). The duplicate project was deleted (restorable for 30 days); the deployed project remains for a redeploy.                |
 | 2026-12-22 | **Local cleanup:** Python and lint caches and old gate reports deleted; `openvas/terraform/images.auto.tfvars` deleted and `images_pushed = false`, so a redeploy starts at stage 1; the 4 local OpenVAS images removed from Docker Desktop.                                                                                                                                                                                                                                                 |
-| 2026-12-22 | **AI agent permissions written, not deployed yet** (sections 13.6 and 14): read-only Entra audit agent; MCP agents and tokens in Terraform; custom roles replace `roles/compute.instanceAdmin.v1`; gate 13. Plans: main 21 to add, OpenVAS 10 offline tests pass. Both `openvas-lab-*` projects are now pending deletion, the deployed one included: restore it (section 13.1) before a redeploy.                                                                                            |
+| 2026-12-22 | **AI agent permissions written, not deployed yet** (sections 13.6 and 8): read-only Entra audit agent; MCP agents and tokens in Terraform; custom roles replace `roles/compute.instanceAdmin.v1`; gate 13. Plans: main 21 to add, OpenVAS 10 offline tests pass. Both `openvas-lab-*` projects are now pending deletion, the deployed one included: restore it (section 13.1) before a redeploy.                                                                                             |
 | 2026-12-22 | **OpenVAS redeployed with the AI agents** (about 21:00 UTC) in the restored project. Two errors on the way: a new custom role was not visible yet (apply again), and the MCP server passed its 30-second startup limit (now 2 minutes). `terraform plan` shows no changes.                                                                                                                                                                                                                   |
-| 2026-12-22 | **AI agent permission tests passed** (21:32 UTC, section 13.6): viewer refused, operator refused outside the allowed range, operator started and force-stopped a scan. The audit log shows `openvas-mcp` created and deleted the VM. Before that, `scan_status` and `start_scan` failed for every agent; fixed in `backends/gcp.py`. Entra agent (section 14) not deployed yet.                                                                                                              |
+| 2026-12-22 | **AI agent permission tests passed** (21:32 UTC, section 13.6): viewer refused, operator refused outside the allowed range, operator started and force-stopped a scan. The audit log shows `openvas-mcp` created and deleted the VM. Before that, `scan_status` and `start_scan` failed for every agent; fixed in `backends/gcp.py`. Entra agent (section 8) not deployed yet.                                                                                                               |
 | 2026-12-22 | **OpenVAS torn down again** (about 22:00 UTC): bucket emptied, 52 destroyed, state empty. Both agents removed from Claude Code; local settings back to stage 1. The dedicated project is kept (no cost when empty) for a redeploy.                                                                                                                                                                                                                                                           |
-| 2026-12-22 | **Main deployment rebuilt** (section 9.2, 21:53 UTC): 2 imported, 19 added, 1 changed, including the Entra AI audit agent; after the SCIM sync, stage 2 added the AWS assignment. Gate checker: 13 of 13 gates passed, gate 13 for the first time on a live agent.                                                                                                                                                                                                                           |
+| 2026-12-22 | **Main deployment rebuilt** (section 3, 21:53 UTC): 2 imported, 19 added, 1 changed, including the Entra AI audit agent; after the SCIM sync, stage 2 added the AWS assignment. Gate checker: 13 of 13 gates passed, gate 13 for the first time on a live agent.                                                                                                                                                                                                                             |
 | 2026-12-22 | **OpenVAS redeployed** (22:25 UTC, stage 2 at about 22:29): 53 added, then 1 added and 2 changed; Cloud Run service ready. Scan `openvas-scan-20261222-223020-182a` started with `scanctl` at 22:30 and finished at 00:21 UTC on 2026-12-23 (exit code 0); report downloaded. **Torn down** by 00:42 UTC (section 13.7): state empty, and no VMs, disks, addresses, routers, buckets, Cloud Run services, image repositories, or secrets left. Project kept.                                 |
-| 2026-12-23 | **Entra AI audit agent tested** (section 14.1; 00:46 to 00:54 UTC): the first run could not read the MFA policy, so `Policy.Read.All` replaced `Policy.Read.ConditionalAccess` (1 added, 1 changed, 1 destroyed). Second run: user and MFA policy read, change to the user refused, gate 13 passed 8 of 8.                                                                                                                                                                                   |
-| 2026-12-23 | **Main deployment torn down** by 01:14 UTC (sections 9 and 9.1): 20 destroyed, state empty; user, group, MFA policy, Google app, AI agent, project role, and AWS assignment gone. Workforce pool and provider kept (`ACTIVE`). The group and the user were still listed in AWS, with no access, until the next SCIM cycle. Nothing from this project is deployed.                                                                                                                            |
-| 2026-12-23 | **Main deployment rebuilt with the server login test** (section 15; `vm_login_test = true`, stage 1 only, `aws_group_synced = false`). The first sign-in link failed with a Google 403: it used `console.cloud.google.com` instead of `console.cloud.google`; fixed. At 20:03 UTC the test user opened a shell on `entra-login-test` through Entra as `entra_id_test_user`. Evidence 22 (shell) and 23 (MFA sign-in log).                                                                    |
-| 2026-12-23 | **Server login test VM deleted** (section 15.3; `vm_login_test = false`) by 20:12 UTC: the VM, its disk, network, and roles are gone, and `terraform plan` shows no changes. Still deployed: stage 1 (user, group, MFA policy, Google app, workforce pool and provider, project role) and the Entra AI audit agent. None of it is billed by the hour. The AWS assignment is not deployed.                                                                                                    |
-| 2026-12-23 | **Main deployment torn down again** (sections 9 and 9.1) at about 20:27 UTC: state empty; user, group, MFA policy, Google app, AI agent, and project role gone. Workforce pool and provider kept (`ACTIVE`). Nothing from this project that grants access or costs money is deployed.                                                                                                                                                                                                        |
+| 2026-12-23 | **Entra AI audit agent tested** (section 8.1; 00:46 to 00:54 UTC): the first run could not read the MFA policy, so `Policy.Read.All` replaced `Policy.Read.ConditionalAccess` (1 added, 1 changed, 1 destroyed). Second run: user and MFA policy read, change to the user refused, gate 13 passed 8 of 8.                                                                                                                                                                                    |
+| 2026-12-23 | **Main deployment torn down** by 01:14 UTC (section 12.2): 20 destroyed, state empty; user, group, MFA policy, Google app, AI agent, project role, and AWS assignment gone. Workforce pool and provider kept (`ACTIVE`). The group and the user were still listed in AWS, with no access, until the next SCIM cycle. Nothing from this project is deployed.                                                                                                                                  |
+| 2026-12-23 | **Main deployment rebuilt with the server login test** (section 9; `vm_login_test = true`, stage 1 only, `aws_group_synced = false`). The first sign-in link failed with a Google 403: it used `console.cloud.google.com` instead of `console.cloud.google`; fixed. At 20:03 UTC the test user opened a shell on `entra-login-test` through Entra as `entra_id_test_user`. Evidence 22 (shell) and 23 (MFA sign-in log).                                                                     |
+| 2026-12-23 | **Server login test VM deleted** (section 9.3; `vm_login_test = false`) by 20:12 UTC: the VM, its disk, network, and roles are gone, and `terraform plan` shows no changes. Still deployed: stage 1 (user, group, MFA policy, Google app, workforce pool and provider, project role) and the Entra AI audit agent. None of it is billed by the hour. The AWS assignment is not deployed.                                                                                                     |
+| 2026-12-23 | **Main deployment torn down again** (section 12.2) at about 20:27 UTC: state empty; user, group, MFA policy, Google app, AI agent, and project role gone. Workforce pool and provider kept (`ACTIVE`). Nothing from this project that grants access or costs money is deployed.                                                                                                                                                                                                              |
+| 2026-12-26 | **Main deployment rebuilt** (section 3), stages 1 and 2. The first apply failed with 409 "already exists" because the kept workforce pool had not been imported; `import` blocks fixed it. SCIM then failed with a Conflict until the old disabled AWS user was removed; the test user was created in AWS at 21:40 UTC and is in the AWS group. `BalericaBank-Operator` is assigned.                                                                                                         |
+| 2026-12-26 | **Main deployment torn down** (section 12.3) at about 22:15 UTC: state empty; user, group, MFA policy, Google app, AI agent, project role, and AWS assignment gone. The workforce pool and provider were deleted too this time.                                                                                                                                                                                                                                                              |
+| 2026-12-27 | **Main deployment rebuilt** (sections 3 to 5), stages 1 and 2: the test user was created at 02:40 UTC, the workforce pool is `ACTIVE`, and `terraform plan` shows no changes. **AI agent tested again** (section 8.1, 03:46 UTC): reads allowed, the change refused, the user unchanged. All 13 gates pass (03:47 UTC; gates 04 and 11 in a second run with empty added-user names).                                                                                                         |
+| 2026-12-27 | **Server login test repeated** (section 9): the VM was created at 03:52 UTC. SSH first failed because the deleted test user still held the Linux username; adding part of the object ID to the username fixed it (section 15.2). The rebuilt user opened a shell by 04:26 UTC (evidence 24). VM, network, and roles deleted afterwards (section 9.3).                                                                                                                                        |
 
 Update this table after every apply or destroy.
 
 ---
 
-## **1. Preflight (read-only)**
+## **1. Configure**
+
+Create the settings file. This keeps an existing file, which already holds the real values:
+
+```bash
+cd ~/Documents/TheoWAF/class7.5/GCP/Terraform/azure-labs/cross-cloud-iam-entra-id-user-deployment/terraform
+[ -f terraform.tfvars ] || cp terraform.tfvars.example terraform.tfvars
+git check-ignore -v terraform.tfvars    # must print a .gitignore rule
+```
+
+- **New file:** fill in `tenant_id`, `aws_account_id`, and `gcp_organization_id`.
+- **Existing file (rebuild):** the switches may still be set from the last deployment. Reset them:
+
+```bash
+sed -i 's/^aws_group_synced.*/aws_group_synced = false/; s/^user_in_group.*/user_in_group    = true/; s/^vm_login_test.*/vm_login_test = false/' terraform.tfvars
+grep -E '^(aws_group_synced|user_in_group|vm_login_test)' terraform.tfvars
+# expect: false, true, and false (no vm_login_test line also means false)
+```
+
+| **Setting**        | **Start with** | **Changes in**                                  |
+|--------------------|----------------|-------------------------------------------------|
+| `aws_group_synced` | `false`        | Section 5.2 (set to `true` after the SCIM sync) |
+| `vm_login_test`    | `false`        | Section 9 (optional; set to `true`, then back)  |
+| `user_in_group`    | `true`         | Section 11 (set to `false`, then back)          |
+
+---
+
+## **2. Preflight (read-only)**
 
 Nothing in this section changes any cloud.
 
-### **1.0 Load the values (once per Git Bash window)**
+### **2.0 Load the values (once per Git Bash window)**
 
-If `terraform/terraform.tfvars` does not exist yet, create it first ([**section 2**](#2-configure)).
+These come from the settings file ([**section 1**](#1-configure)).
 
 ```bash
 cd ~/Documents/TheoWAF/class7.5/GCP/Terraform/azure-labs/cross-cloud-iam-entra-id-user-deployment
@@ -90,7 +138,7 @@ echo "tenant ${#TENANT_ID}, AWS account ${#AWS_ACCOUNT_ID}, organization ${#GCP_
 # expect: tenant 36, AWS account 12, organization not 0
 ```
 
-### **1.1 Tools**
+### **2.1 Tools**
 
 ```bash
 terraform version      # 1.10 or later
@@ -99,10 +147,10 @@ gcloud version | head -1
 aws --version
 ```
 
-### **1.2 Microsoft Entra ID**
+### **2.2 Microsoft Entra ID**
 
 ```bash
-az login --tenant "$TENANT_ID"     # Azure CLI 2.61+ opens a Windows sign-in window, not the browser; see section 10.2
+az login --tenant "$TENANT_ID"     # Azure CLI 2.61+ opens a Windows sign-in window, not the browser; see section 15.2
 [ "$(az account show --query tenantId -o tsv)" = "$TENANT_ID" ] && echo "Azure tenant: OK"
 
 # The user's domain must be verified
@@ -121,7 +169,7 @@ az ad sp list --display-name "AWS IAM Identity Center (successor to AWS Single S
   --query "[].{name:displayName, assignmentRequired:appRoleAssignmentRequired}" -o table
 ```
 
-### **1.3 Google Cloud**
+### **2.3 Google Cloud**
 
 Workforce pools belong to the organization, so Terraform must run as the organization admin.
 
@@ -148,7 +196,7 @@ gcloud services list --project class-6-5-tiqs --enabled \
   --format="value(config.name)"                # expect all three
 ```
 
-### **1.4 AWS**
+### **2.4 AWS**
 
 ```bash
 [ "$(aws sts get-caller-identity --query Account --output text)" = "$AWS_ACCOUNT_ID" ] && echo "AWS account: OK"
@@ -161,53 +209,116 @@ done                                                           # expect Balerica
 
 If the default credentials are not the lab account's admin, set `aws_profile` in `terraform.tfvars`.
 
-### **1.5 Terraform**
+### **2.5 Terraform**
 
 ```bash
-cd terraform
+cd "$(git rev-parse --show-toplevel)/terraform"
 terraform init
 terraform fmt -check
 terraform validate
-terraform plan        # expect: Plan: 21 to add, 0 to change, 0 to destroy
 ```
 
 ---
 
-## **2. Configure**
+## **3. Prepare a rebuild (skip on a first deployment)**
+
+A teardown leaves two things behind that block the next deployment: the workforce pool in Google Cloud and a disabled user in AWS. Clear both before stage 1.
+
+### **3.1 Check the workforce pool**
 
 ```bash
-cd terraform
-cp terraform.tfvars.example terraform.tfvars
+cd "$(git rev-parse --show-toplevel)/terraform"
+gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state,expireTime)"
 ```
 
-Fill in `tenant_id`, `aws_account_id`, and `gcp_organization_id`. Leave the switches as they are:
+| **Result**                       | **Meaning**                                                | **Do**             |
+|----------------------------------|------------------------------------------------------------|--------------------|
+| `DELETED  <date>`                | Destroyed less than 30 days ago; restorable until `<date>` | 3.2, 3.3, then 3.4 |
+| `ACTIVE`                         | Kept by section 12.2, or already restored                  | 3.3, then 3.4      |
+| `NOT_FOUND` or a not found error | Purged after 30 days; the ID is free again                 | Skip to 3.4        |
 
-| **Setting**        | **Value now** | **Changes in**                        |
-|--------------------|---------------|---------------------------------------|
-| `aws_group_synced` | `false`       | Section 5 (set to `true`)             |
-| `user_in_group`    | `true`        | Section 7 (set to `false`, then back) |
-
-Confirm Git ignores the file:
+### **3.2 Restore a deleted pool and provider**
 
 ```bash
-git check-ignore -v terraform/terraform.tfvars    # must print a .gitignore rule
+gcloud iam workforce-pools undelete entra-cross-cloud-pool --location=global
+gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global --format="value(state)"
+# if that prints DELETED:
+gcloud iam workforce-pools providers undelete entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global
+```
+
+### **3.3 Let stage 1 import them**
+
+This writes a temporary file of `import` blocks. Section 4 deletes it. Without it, stage 1 fails with 409 "already exists".
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+cat > import-workforce.tf <<'EOF'
+# Temporary: adopt the existing workforce pool and provider. Delete after the apply.
+import {
+  to = google_iam_workforce_pool.entra
+  id = "locations/global/workforcePools/entra-cross-cloud-pool"
+}
+
+import {
+  to = google_iam_workforce_pool_provider.entra
+  id = "locations/global/workforcePools/entra-cross-cloud-pool/providers/entra-oidc"
+}
+EOF
+```
+
+### **3.4 Delete the old AWS user**
+
+The old user would block the new one. SCIM disabled the old user at teardown and renamed it to `<32 hex characters>entra-id-test-user@tiqs.net`, but it still holds the email. List it first:
+
+```bash
+STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
+for name in entra-id-test-user; do    # add the added users' names if you rebuild them too
+  aws identitystore list-users --identity-store-id "$STORE_ID" \
+    --query "Users[?ends_with(UserName, '${name}@tiqs.net') && UserName != '${name}@tiqs.net'].UserName" --output text
+done
+# expect: one line per old user (nothing if SCIM has not run since the teardown: wait up to 40 minutes and list again)
+```
+
+If the list shows only old users, delete them. This is permanent:
+
+```bash
+for name in entra-id-test-user; do
+  id=$(aws identitystore list-users --identity-store-id "$STORE_ID" \
+    --query "Users[?ends_with(UserName, '${name}@tiqs.net') && UserName != '${name}@tiqs.net'].UserId | [0]" --output text)
+  [ -n "$id" ] && [ "$id" != "None" ] && aws identitystore delete-user --identity-store-id "$STORE_ID" --user-id "$id" && echo "deleted old $name"
+done
 ```
 
 ---
 
-## **3. Stage 1: user, MFA, Google Cloud, AWS app assignment**
+## **4. Stage 1: user, MFA, Google Cloud, AWS app assignment**
 
 ```bash
-cd terraform
-terraform plan        # review: 21 to add (9 of them are the AI audit agent, section 14)
+cd "$(git rev-parse --show-toplevel)/terraform"
+terraform plan        # compare with the table below
 terraform apply
 ```
 
-**Creates:** the generated password, the Entra user and group, the Google Cloud Entra app with its service principal and group assignment, the Conditional Access policy, the group's assignment to the AWS app, the workforce pool and provider, and the project role.
+| **Case**                                     | **Expect**                          |
+|----------------------------------------------|-------------------------------------|
+| First deployment, or the pool was purged     | 21 to add                           |
+| Rebuild with the pool imported (section 3.3) | 2 to import, 19 to add, 1 to change |
 
-### **3.1 Verify Entra**
+Nine of the added resources are the AI audit agent (section 8). The one change points the provider at the new Google app. Stop if the plan wants to destroy anything.
+
+**Only after the apply succeeds,** delete the temporary file from section 3.3 (if any) and check:
 
 ```bash
+rm -f import-workforce.tf
+terraform plan        # expect: No changes
+```
+
+**Creates:** the generated password, the Entra user and group, the Google Cloud Entra app with its service principal and group assignment, the Conditional Access policy, the group's assignment to the AWS app, the workforce pool and provider, the project role, and the AI audit agent. The Google app gets admin consent for `openid`, `profile`, and `email` (`5-entra-gcp-app.tf`), so users do not see "Need admin approval".
+
+### **4.1 Verify Entra**
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
 GROUP_ID=$(terraform output -raw group_object_id)
 
 az ad user show --id entra-id-test-user@tiqs.net \
@@ -225,7 +336,7 @@ az rest --method get --url "https://graph.microsoft.com/v1.0/identity/conditiona
 # expect: enabled
 ```
 
-### **3.2 Verify Google Cloud**
+### **4.2 Verify Google Cloud**
 
 ```bash
 gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global \
@@ -244,7 +355,9 @@ gcloud projects get-iam-policy class-6-5-tiqs \
 
 ---
 
-## **4. SCIM sync to AWS**
+## **5. AWS access: SCIM sync and stage 2**
+
+### **5.1 SCIM sync to AWS**
 
 Assigning the group to the AWS app put it in SCIM scope. The provisioning service copies the group and the user to AWS on its next cycle, which can take up to 40 minutes.
 
@@ -266,16 +379,14 @@ aws identitystore get-user-id --identity-store-id "$STORE_ID" \
   --alternate-identifier '{"UniqueAttribute":{"AttributePath":"userName","AttributeValue":"entra-id-test-user@tiqs.net"}}'
 ```
 
-Both must return an ID before stage 2.
+Both must return an ID before stage 2. If the user is missing and the provisioning log shows **Conflict**, the old AWS user is still there: do section 3.4, then provision again.
 
----
-
-## **5. Stage 2: AWS permission set**
+### **5.2 Stage 2: AWS permission set**
 
 Set `aws_group_synced = true` in `terraform.tfvars`, then:
 
 ```bash
-cd terraform
+cd "$(git rev-parse --show-toplevel)/terraform"
 terraform plan        # expect: 1 to add (aws_ssoadmin_account_assignment.cross_cloud[0])
 terraform apply
 terraform output aws_access
@@ -296,7 +407,10 @@ Use a **private browser window** for every test, so no other account's session i
 
 ### **6.1 Password and MFA**
 
+After a rebuild the user is new: it has a new first password and registers MFA again.
+
 ```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
 terraform output -raw initial_password     # read it once; do not copy it into any file
 ```
 
@@ -311,7 +425,7 @@ terraform output -raw initial_password     # read it once; do not copy it into a
 
 1. In the same private window, open the AWS access portal: `terraform output -raw aws_access_portal_url`. AWS sends the user to Entra and back, without another password.
 
-   Start from this URL, not the **AWS IAM Identity Center** tile in My Apps. The URL starts an SP-initiated sign-in: AWS asks Entra for an email-format Name ID and gets the UPN. The tile starts an IdP-initiated sign-in, which the shared AWS app answers with a persistent Name ID, and AWS shows "Something doesn't compute" (see [**section 10.2**](#102-known-problems)). Verified 2026-12-20: the URL works, the tile does not.
+   Start from this URL, not the **AWS IAM Identity Center** tile in My Apps. The URL starts an SP-initiated sign-in: AWS asks Entra for an email-format Name ID and gets the UPN. The tile starts an IdP-initiated sign-in, which the shared AWS app answers with a persistent Name ID, and AWS shows "Something doesn't compute" (see [**section 15.2**](#152-known-problems)). Verified 2026-12-20: the URL works, the tile does not.
 2. Expand the lab account and select **BalericaBank-Operator** > **Management console**.
 3. In **EC2 > Instances** (us-east-1), the list loads. The permission set allows Describe everywhere and Start, Stop, and Reboot only on instances tagged `Project=BalericaBank` and `Environment=SEIR`.
 
@@ -343,323 +457,9 @@ terraform output -raw gcp_console_sign_in_url
 
 ---
 
-## **7. Revocation test**
+## **7. Gate checks**
 
-Terraform manages the group membership, so revoke through Terraform. A change made in the portal would be undone by the next apply.
-
-1. Set `user_in_group = false` in `terraform.tfvars`.
-2. Apply:
-
-   ```bash
-   cd terraform
-   terraform plan        # expect: 1 to change (azuread_group.cross_cloud members)
-   terraform apply
-   ```
-
-3. **AWS:** run **Provision on demand** for the group again, or wait for the next SCIM cycle. Then confirm the user is no longer a member:
-
-   ```bash
-   GROUP_AWS=$(aws identitystore get-group-id --identity-store-id "$STORE_ID" \
-     --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' \
-     --query GroupId --output text)
-   aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" \
-     --query "length(GroupMemberships)"     # expect: 0
-   ```
-
-4. **Fresh-session test.** Close every browser window, open a new private window, and sign in again:
-   - My Apps shows neither tile.
-   - The Google sign-in URL fails: the user is no longer assigned to the Google app.
-   - The AWS access portal shows no accounts.
-
-5. **Restore:** set `user_in_group = true` and apply again.
-
-**Sessions opened before revocation keep working until they expire:** up to one hour in AWS (`BalericaBank-Operator` session duration) and in Google Cloud (pool session duration 3600 seconds). Use fresh sessions for revocation evidence. For an urgent removal, also revoke the user's sessions in Entra (**Users > Entra ID Test User > Revoke sessions**).
-
----
-
-## **8. Evidence and masking**
-
-Capture screenshots of sections 3 to 7. Before saving or publishing any capture, cover:
-
-| **Value**                                    | **Placeholder in text**                |
-|----------------------------------------------|----------------------------------------|
-| Entra tenant ID (also in sign-in URLs)       | `<TENANT_ID>`                          |
-| AWS account ID, and role IDs starting `AROA` | `############`                         |
-| Google Cloud organization ID                 | `<GCP_ORGANIZATION_ID>`                |
-| Organization admin and Azure admin accounts  | `<GCP_ORG_ADMIN>`, `<AZURE_ADMIN_UPN>` |
-| Personal emails, Windows username, PC name   | `<PERSONAL_EMAIL>`, `<user>`           |
-| Profile photos and the bookmarks bar         | Solid box                              |
-
-Never capture the password, MFA codes or QR codes, session tokens, or cookies. Lab names stay visible: the test user, the group, the pool and provider IDs, the app names, and `class-6-5-tiqs`.
-
----
-
-## **9. Teardown**
-
-```bash
-cd terraform
-terraform plan -destroy
-terraform destroy
-```
-
-**What happens:**
-
-- The account assignment, app assignments, Conditional Access policy, Google app, project role, provider, and pool are removed.
-- The Entra user goes to **Deleted users** for 30 days and can be restored there.
-- Google Cloud keeps the deleted workforce pool for 30 days, and the ID `entra-cross-cloud-pool` cannot be reused during that time. Section 9.2 brings it back; section 9.1 keeps it out of the teardown.
-- Once the group leaves the AWS app, the next SCIM cycle deletes the group in AWS but only **disables** the user. The disabled user keeps its email, which blocks a rebuilt user with the same email (section 9.2, step 4).
-
-**Check afterwards:**
-
-```bash
-az ad user list --upn entra-id-test-user@tiqs.net --query "length(@)" -o tsv          # expect: 0
-gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state)"   # expect: DELETED (ACTIVE if you used 9.1)
-gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" \
-  --filter="bindings.members:workforcePools/entra-cross-cloud-pool" --format="value(bindings.role)"   # expect: nothing
-```
-
-Except the optional VM in section 15, none of these resources is billed by the hour, so leaving the project deployed has no running cost. Remove it when testing is finished so that the test user and its access do not linger.
-
-### **9.1 Keep the workforce pool through a teardown (optional, before `terraform destroy`)**
-
-Terraform forgets the pool and provider, so `terraform destroy` leaves them in place. They cost nothing and grant nothing on their own: the project role is destroyed, and the provider trusts only the Google app, which is deleted too. The next rebuild imports them (section 9.2) with no undelete and no 30-day limit.
-
-```bash
-cd "$(git rev-parse --show-toplevel)/terraform"
-terraform state rm google_iam_workforce_pool_provider.entra google_iam_workforce_pool.entra
-terraform plan -destroy        # expect: no google_iam_workforce_pool or provider in the list
-terraform destroy
-```
-
-To remove them later as well: `gcloud iam workforce-pools delete entra-cross-cloud-pool --location=global` (Google keeps it for 30 days).
-
-### **9.2 Rebuild after a teardown**
-
-**Step 1. Check the pool.**
-
-```bash
-cd "$(git rev-parse --show-toplevel)/terraform"
-gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state,expireTime)"
-```
-
-| **Result**                       | **Meaning**                                                | **Do**         |
-|----------------------------------|------------------------------------------------------------|----------------|
-| `DELETED  <date>`                | Destroyed less than 30 days ago; restorable until `<date>` | Steps 2 and 3  |
-| `ACTIVE`                         | Kept by section 9.1, or already restored                   | Step 3         |
-| `NOT_FOUND` or a not found error | Purged after 30 days; the ID is free again                 | Skip to step 4 |
-
-**Step 2. Restore a deleted pool and provider.**
-
-```bash
-gcloud iam workforce-pools undelete entra-cross-cloud-pool --location=global
-gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global --format="value(state)"
-# if that prints DELETED:
-gcloud iam workforce-pools providers undelete entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global
-```
-
-**Step 3. Let the next apply adopt them.** This writes a temporary file of `import` blocks; step 5 deletes it.
-
-```bash
-cd "$(git rev-parse --show-toplevel)/terraform"
-cat > import-workforce.tf <<'EOF'
-# Temporary: adopt the existing workforce pool and provider. Delete after the apply.
-import {
-  to = google_iam_workforce_pool.entra
-  id = "locations/global/workforcePools/entra-cross-cloud-pool"
-}
-
-import {
-  to = google_iam_workforce_pool_provider.entra
-  id = "locations/global/workforcePools/entra-cross-cloud-pool/providers/entra-oidc"
-}
-EOF
-```
-
-**Step 4. Clear disabled AWS users that would block the new user.** SCIM disabled the old user at teardown and renamed it to `<32 hex characters>entra-id-test-user@tiqs.net`, but it still holds the email. List first, then delete:
-
-```bash
-STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
-for name in entra-id-test-user; do    # add the added users' names if you rebuild them too
-  aws identitystore list-users --identity-store-id "$STORE_ID" \
-    --query "Users[?ends_with(UserName, '${name}@tiqs.net') && UserName != '${name}@tiqs.net'].UserName" --output text
-done
-# expect: one line per old user, or nothing
-
-for name in entra-id-test-user; do
-  id=$(aws identitystore list-users --identity-store-id "$STORE_ID" \
-    --query "Users[?ends_with(UserName, '${name}@tiqs.net') && UserName != '${name}@tiqs.net'].UserId | [0]" --output text)
-  [ -n "$id" ] && [ "$id" != "None" ] && aws identitystore delete-user --identity-store-id "$STORE_ID" --user-id "$id" && echo "deleted old $name"
-done
-```
-
-**Step 5. Stage 1.** In `terraform.tfvars`, set `aws_group_synced = false` and `user_in_group = true`.
-
-```bash
-cd "$(git rev-parse --show-toplevel)/terraform"
-terraform apply
-# expect with steps 2-3: 2 to import, 19 to add, 1 to change (the provider points at the new Google app)
-# expect after a purge:  21 to add
-rm -f import-workforce.tf
-terraform plan                 # expect: No changes
-```
-
-The new Google app gets admin consent for `openid`, `profile`, and `email` from Terraform (`5-entra-gcp-app.tf`), so users do not see "Need admin approval".
-
-**Step 6. SCIM and stage 2.** Section 4 (Provision on demand for the group with the test user selected, then check the user exists in AWS), then section 5 (`aws_group_synced = true`, apply: 1 to add).
-
-**Step 7. First sign-in.** The user is new: give them the new first password (`terraform output -raw initial_password`); they set a password and register MFA again (section 6).
-
----
-
-## **10. Troubleshooting**
-
-### **10.1 Layers**
-
-Work through the layers in order: **Entra sign-in and MFA** > **app assignment** > **token claims** > **cloud trust (SAML or workforce provider)** > **cloud permissions**. Fix the first layer that fails.
-
-### **10.2 Known problems**
-
-| **Symptom**                                                                              | **Layer**           | **Cause**                                                                                                                                                                                                                                                                                                                             | **Fix**                                                                                                                                                                                                                                                                                                                     |
-|------------------------------------------------------------------------------------------|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **`aws_ssoadmin_account_assignment`: group not found**                                   | SCIM                | The group is not in AWS yet                                                                                                                                                                                                                                                                                                           | Section 4: Provision on demand, then apply again                                                                                                                                                                                                                                                                            |
-| **Google: "not authorized" or 403 after sign-in**                                        | Token claims or IAM | No `groups` claim in the token, or the role is not bound                                                                                                                                                                                                                                                                              | Check the group is assigned to the Google app; use **Debug IdP token** on the provider in the console                                                                                                                                                                                                                       |
-| **Google: AADSTS50105 "not assigned to a role for the application"**                     | App assignment      | The user is not in the group (or revoked)                                                                                                                                                                                                                                                                                             | Check `user_in_group = true` and the group's members                                                                                                                                                                                                                                                                        |
-| **Google: AADSTS50011 redirect URI mismatch**                                            | Entra app           | Pool or provider ID changed after the app was created                                                                                                                                                                                                                                                                                 | Apply again so the app's redirect URI matches                                                                                                                                                                                                                                                                               |
-| **Workforce pool: permission denied**                                                    | Google IAM          | Application Default Credentials are not the organization admin                                                                                                                                                                                                                                                                        | `gcloud auth application-default login` as `<GCP_ORG_ADMIN>`                                                                                                                                                                                                                                                                |
-| **Workforce pool: ID already exists**                                                    | Google              | A deleted pool keeps its ID for 30 days                                                                                                                                                                                                                                                                                               | Undelete the pool and provider (`gcloud iam workforce-pools undelete` and `providers undelete`), then import them with `import` blocks and apply; or set a new `workforce_pool_id`                                                                                                                                          |
-| **Plan: "allowed_account_ids" error**                                                    | AWS credentials     | The AWS login is for another account                                                                                                                                                                                                                                                                                                  | Set `aws_profile` or sign in to the lab account                                                                                                                                                                                                                                                                             |
-| **Sign-in blocked by another policy**                                                    | Conditional Access  | A tenant-wide policy applies                                                                                                                                                                                                                                                                                                          | Sign-in logs > the failed sign-in > **Conditional Access** tab                                                                                                                                                                                                                                                              |
-| **SCIM: user `Failure`, "The attribute name is required"**                               | SCIM provisioning   | AWS IAM Identity Center needs a first and last name, and the user had neither                                                                                                                                                                                                                                                         | Terraform sets `user_given_name` and `user_surname`; apply, then provision the user on demand again                                                                                                                                                                                                                         |
-| **AWS: "Something doesn't compute. We couldn't verify your sign-in credentials."**       | SAML (AWS app)      | CloudTrail `signin.amazonaws.com` `ExternalIdPDirectoryLogin`: "Response contains invalid name id policy format". Sign-in started from the My Apps tile (IdP-initiated); the decoded SAML response had a `persistent` Name ID and Entra's default claims, not the app's custom claims (Graph returns 404 for the app's claims policy) | Start from the AWS access portal URL (`terraform output -raw aws_access_portal_url`) instead. To fix the tile too (changes the AWS lab's shared app): re-save the **Unique User Identifier (Name ID)** claim with format **Email address**, or set **Sign on URL** in **Basic SAML Configuration** to the access portal URL |
-| **Google sign-in: "Need admin approval" for Google Cloud Workforce Identity Federation** | Google app consent  | The app had no admin consent, and the tenant's user consent setting does not let users consent to it                                                                                                                                                                                                                                  | Terraform now grants admin consent for `openid`, `profile`, and `email` (`5-entra-gcp-app.tf`); apply, then sign in again in a new private window                                                                                                                                                                           |
-| **SCIM: user `Failure`, Conflict "Duplicate unique attribute value for emails.value"**   | SCIM provisioning   | A disabled AWS user from before a teardown still holds the email                                                                                                                                                                                                                                                                      | Section 9.2 step 4: delete the old user in AWS, then Provision on demand again                                                                                                                                                                                                                                              |
-| **`az login`: no browser opens**                                                         | Azure CLI sign-in   | Azure CLI 2.61+ uses a Windows sign-in window, which can open behind other windows                                                                                                                                                                                                                                                    | Alt + Tab to find it; or `az login --tenant "$TENANT_ID" --use-device-code`; or `az config set core.enable_broker_on_windows=false` to use the browser                                                                                                                                                                      |
-| **`bash: <NAME>: No such file or directory`**                                            | Shell               | A placeholder in angle brackets was run as a command; bash reads `<` as "read from a file"                                                                                                                                                                                                                                            | Run section 1.0, then copy the block unchanged                                                                                                                                                                                                                                                                              |
-| **`gcloud auth login`: "You attempted to log in as account [...]"**                      | Google sign-in      | Something other than an account (for example an ID) was given after `login`                                                                                                                                                                                                                                                           | Run `gcloud auth login` with nothing after it, and choose the account in the browser                                                                                                                                                                                                                                        |
-
-### **10.3 Commands**
-
-```bash
-terraform state list                                   # what Terraform manages
-terraform output                                        # sign-in URLs and status (the password stays hidden)
-az ad user show --id entra-id-test-user@tiqs.net --query accountEnabled
-gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global
-aws sso-admin list-instances
-```
-
----
-
-## **11. Add five users**
-
-Five more users get the same access as the first one: AWS with `BalericaBank-Operator` and Google Cloud with the project role, both behind MFA. The code is in `terraform/10-additional-users.tf`. Access still comes from the group, so neither cloud changes: SCIM copies the users to AWS, and Google Cloud reads the group from the sign-in token.
-
-### **11.1 Before you apply**
-
-- **Usernames** are `first.last` (for example `jane.doe`): letters and hyphens, one dot. An empty value (press Enter) means no user, so you can add fewer than five. Terraform adds `@tiqs.net` and takes the first and last names from the username, because AWS SCIM needs both.
-- **Licensing:** Conditional Access needs an Entra ID P1 or P2 license for each user it covers. The tenant has one P2 license, already used. MFA is still enforced without the extra licenses, but Microsoft's terms require them.
-- **Run it in Git Bash**, signed in as in section 1.0. After apply, Terraform runs `bash` and `az rest` to start the SCIM sync. In PowerShell, `bash` can open WSL instead, which has no Azure CLI login.
-
-### **11.2 Apply**
-
-```bash
-cd terraform
-terraform apply
-```
-
-Terraform asks for five values, one at a time:
-
-```text
-var.new_user_1
-  Added user 1: username as first.last (for example jane.doe). ...
-  Enter a value: jane.doe
-```
-
-- **Expect:** `Plan: 11 to add, 2 to change, 0 to destroy`. That is 5 passwords, 5 users, and the SCIM sync to add; the group members and the MFA policy to change.
-- **The member lists show the first user's ID with a `-` and then `(known after apply)`.** That is normal: the new list can't be known until the users exist, and it still contains the first user.
-- **At the end, expect:** `SCIM: provision on demand requested for the group and 5 added users.`
-
-**Every later `plan`, `apply`, and `destroy` asks for the five names again.** Type the same names: a different name replaces that user, with a new password. To stop the prompts, put the five names in `terraform.tfvars` (`new_user_1 = "jane.doe"`, and so on).
-
-### **11.3 Verify**
-
-**Entra:**
-
-```bash
-terraform output new_user_upns
-az ad group member list --group CrossCloud_EntraID_Users --query "length(@)"     # expect: 6
-```
-
-**SCIM:** in the Entra admin center, go to **Enterprise applications** > **AWS IAM Identity Center (successor to AWS Single Sign-On)** > **Provisioning logs**. Expect **Success** for the group and the five users. If a user shows **Failure**, see section 10.2.
-
-**AWS:**
-
-```bash
-STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
-for upn in $(terraform output -json new_user_upns | jq -r '.[]'); do
-  printf '%s: ' "$upn"
-  aws identitystore get-user-id --identity-store-id "$STORE_ID" \
-    --alternate-identifier "{\"UniqueAttribute\":{\"AttributePath\":\"userName\",\"AttributeValue\":\"$upn\"}}" \
-    --query UserId --output text >/dev/null && echo in AWS
-done
-GROUP_AWS=$(aws identitystore get-group-id --identity-store-id "$STORE_ID" \
-  --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' \
-  --query GroupId --output text)
-aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" \
-  --query "length(GroupMemberships)"     # expect: 6
-```
-
-If the count is lower, the group request may have finished before the users existed in AWS. Run **Provision on demand** for the group in the portal (up to five members at a time), or wait for the next SCIM cycle (up to 40 minutes).
-
-### **11.4 First sign-in**
-
-Give each user their sign-in name and first password, privately and one at a time:
-
-```bash
-terraform output -json new_user_initial_passwords | jq -r '."jane.doe"'
-```
-
-Each user follows section 6: sign in at **<https://myapps.microsoft.com>** in a private window, set a new password, and register MFA. Then AWS through the `aws_access_portal_url` output, and Google Cloud through the `gcp_console_sign_in_url` output.
-
-### **11.5 Revoke an added user**
-
-Add their username to `revoked_new_users` in `terraform.tfvars` and apply:
-
-```hcl
-revoked_new_users = ["jane.doe"]
-```
-
-Terraform removes them from the group, so Entra blocks Google Cloud at once. AWS disables them on the next SCIM cycle; run **Provision on demand** for that user to do it now. The user stays in Entra. Remove the name from the list and apply again to restore access.
-
-### **11.6 Remove the added users (keep the rest)**
-
-Use this to go back to the single licensed user. Add these lines to `terraform.tfvars`, which also stops the prompts:
-
-```hcl
-new_user_1 = ""
-new_user_2 = ""
-new_user_3 = ""
-new_user_4 = ""
-new_user_5 = ""
-```
-
-```bash
-terraform plan     # expect: 0 to add, 2 to change, 11 to destroy; the first user stays in the group and the MFA policy
-terraform apply
-```
-
-- **Entra:** the users go to **Deleted users** for 30 days, then Entra deletes them permanently. They no longer count toward the Conditional Access policy.
-- **AWS:** SCIM can't provision on demand for users deleted in Entra, so their AWS users stay until the next SCIM cycle (up to 40 minutes), which disables them. They can't sign in in the meantime, because the Entra sign-in no longer exists. Don't delete them in AWS by hand: SCIM manages them.
-- **To add users again:** delete the five lines and apply; Terraform asks for the names.
-
-### **11.7 Teardown**
-
-`terraform destroy` (section 9) asks for the five names unless they are set in `terraform.tfvars`, and deletes any added users along with everything else.
-
----
-
-## **12. Gate checks**
-
-`python/gate_checker.py` checks each part of the project and reports **PASS**, **FAIL**, **ERROR**, or **MANUAL** for every check. It only reads: it changes nothing, runs `terraform plan` with `-lock=false`, never reads the password outputs, and masks the tenant, account, and organization IDs in its output and report. It needs Python 3.9 or later and no extra packages. Sign in first (section 1.0).
+`python/gate_checker.py` checks each part of the project and reports **PASS**, **FAIL**, **ERROR**, or **MANUAL** for every check. It only reads: it changes nothing, runs `terraform plan` with `-lock=false`, never reads the password outputs, and masks the tenant, account, and organization IDs in its output and report. It needs Python 3.9 or later and no extra packages. Sign in first (sections 2.2 to 2.4). All 13 gates can pass only while the project is deployed, after the first sign-in to both clouds (section 6).
 
 | **Gate** | **Checks**                        | **Passes when**                                                                                                                                                                                                                          |
 |----------|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -677,13 +477,14 @@ terraform apply
 | **12**   | Repository hygiene                | `terraform.tfvars`, state, and generated reports cannot be committed; the lock file is kept; no real tenant, account, or organization ID in the files                                                                                    |
 | **13**   | AI agent identity                 | The audit agent's app is single tenant with one unexpired client secret; it holds exactly the read-only Graph permissions in `11-ai-agent.tf`, no permissions on other apps, and no directory roles or groups; enabled or stopped as set |
 
-### **12.1 Run it**
+### **7.1 Run it**
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 python python/gate_checker.py                      # all gates (about 3 minutes; terraform plan is most of it)
 python python/gate_checker.py --gates 3-5          # some gates
 python python/gate_checker.py --skip-plan          # everything except terraform plan
-python python/gate_checker.py --expect-revoked     # during the revocation test (section 7)
+python python/gate_checker.py --expect-revoked     # during the revocation test (section 11)
 python python/gate_checker.py --gates 11 --removed-users john.smith,kevin.williams
 python python/gate_checker.py --color always       # if the terminal shows no colors
 ```
@@ -699,7 +500,7 @@ IDs are masked in both, but the files still describe the lab, so review them bef
 
 The formatted PDF of the 2026-12-23 run (13 of 13 gates, 77 checks) is kept in Git: [**gate report**](../reports/gate_report.pdf). It was made from that run's JSON and text, not by the checker, and has them attached.
 
-### **12.2 Reading the results**
+### **7.2 Reading the results**
 
 After gate 13 (or the last gate you selected) the checker prints a **FINAL SCOREBOARD**: one line per gate with its PASS, FAIL, ERROR, and MANUAL counts and the gate's result, the totals, how many gates fully passed, and a RESULT line:
 
@@ -721,26 +522,319 @@ In a terminal, PASS is green, FAIL is red, ERROR and MANUAL are yellow, and head
 
 **When to run which gates:**
 
-| **After**                     | **Gates**                          |
-|-------------------------------|------------------------------------|
-| Preflight (section 1)         | 01                                 |
-| Stage 1 (section 3)           | 01–07, 12, 13                      |
-| SCIM sync and stage 2 (4–5)   | 08, 09                             |
-| First sign-in (section 6)     | 10                                 |
-| Revocation (section 7)        | 04, 09, 10 with `--expect-revoked` |
-| Adding or removing users (11) | 04, 05, 09, 11                     |
-| Before a commit               | 12                                 |
-| OpenVAS changes (section 13)  | 12                                 |
+| **After**                             | **Gates**                          |
+|---------------------------------------|------------------------------------|
+| Preflight (section 2)                 | 01                                 |
+| Stage 1 (section 4)                   | 01–07, 12, 13                      |
+| SCIM sync and stage 2 (section 5)     | 08, 09                             |
+| First sign-in (section 6)             | 10, then all                       |
+| Adding or removing users (section 10) | 04, 05, 09, 11                     |
+| Revocation (section 11)               | 04, 09, 10 with `--expect-revoked` |
+| OpenVAS changes (section 13)          | 12                                 |
+| Before a commit                       | 12                                 |
 
-### **12.3 Offline tests**
+### **7.3 Offline tests**
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 python -m unittest discover -s python/tests -v     # 52 tests of the checker's logic; no cloud calls
 ```
 
-### **12.4 First run (2026-12-20)**
+### **7.4 First run (2026-12-20)**
 
 73 PASS, 0 FAIL, 0 ERROR, 1 MANUAL. The MANUAL: the five removed users are still listed in the AWS group under renamed usernames until Entra deletes them permanently.
+
+---
+
+## **8. AI audit agent in Entra**
+
+`terraform/11-ai-agent.tf` creates an identity for an AI agent that audits this lab: the app registration and service principal `CrossCloud AI Audit Agent`. It can read the lab's Entra objects and change nothing. Stage 1 (section 4) creates it; it needs no steps of its own.
+
+| **Microsoft Graph permission** | **The agent needs it to check**                     |
+|--------------------------------|-----------------------------------------------------|
+| `User.Read.All`                | The lab users                                       |
+| `GroupMember.Read.All`         | The group and its members                           |
+| `Application.Read.All`         | The AWS and Google Cloud apps and their assignments |
+| `Policy.Read.All`              | The MFA policy                                      |
+| `AuditLog.Read.All`            | Sign-ins with MFA                                   |
+
+- **Read-only:** `terraform plan` refuses any permission in the list that is not a Read permission, and gate 13 fails on extra ones.
+- **Whole tenant:** Graph has no per-object scope for these, so the agent can read users, sign-ins, and policies outside the lab too. `Policy.Read.ConditionalAccess` looks narrower, but Graph refused it for reading the MFA policy (tested 2026-12-23), and Microsoft's page for that call lists only `Policy.Read.All`. Keep its secret as private as an admin's.
+- **Credential:** one client secret that expires after `ai_agent_secret_days` (30). The first apply after that makes a new one, so `terraform plan` shows a change then. It exists only in the Terraform state.
+- **No MFA:** Conditional Access policies for users do not cover service principals. The short-lived secret and read-only permissions are the controls.
+
+### **8.1 Test the permissions**
+
+This signs in as the agent in a temporary Azure CLI profile, so your own `az` login stays as it is. The secret is not printed.
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+TENANT_ID=$(sed -n 's/^tenant_id *= *"\(.*\)"/\1/p' terraform.tfvars)
+export AZURE_CONFIG_DIR=$(mktemp -d)
+az login --service-principal --username "$(terraform output -raw ai_agent_client_id)" \
+  --password "$(terraform output -raw ai_agent_client_secret)" --tenant "$TENANT_ID" --allow-no-subscriptions --output none
+
+GRAPH=https://graph.microsoft.com/v1.0
+az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query "{upn:userPrincipalName}" -o tsv
+# expect: entra-id-test-user@tiqs.net
+az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
+# expect: enabled
+az rest --method patch --url "$GRAPH/users/entra-id-test-user@tiqs.net" --body '{"jobTitle":"changed by the AI agent"}'
+# expect: Forbidden, Authorization_RequestDenied "Insufficient privileges to complete the operation."
+
+rm -rf "$AZURE_CONFIG_DIR"; unset AZURE_CONFIG_DIR
+```
+
+New permissions can take a few minutes to work. If a read is refused right after the apply, wait, then run the block again from `export`.
+
+### **8.2 Stop the agent**
+
+Set `ai_agent_enabled = false` in `terraform.tfvars` and apply. Entra then refuses new sign-ins by the agent; a token it already has works until it expires, about an hour. Set it back to `true` and apply to restore it.
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+python python/gate_checker.py --gates 13      # follows ai_agent_enabled
+```
+
+---
+
+## **9. Server login test (optional)**
+
+`terraform/12-vm-login-test.tf` creates a small Ubuntu VM on Google Cloud that the Entra group can open a shell on, with the same Entra sign-in and MFA as the console. It is off by default (`vm_login_test = false`). First login: 2026-12-23, 20:03 UTC.
+
+- **Access:** SSH arrives only through Identity-Aware Proxy; the VM has no external IP. The group gets `roles/compute.osLogin` (a normal shell, no sudo) and `roles/iap.tunnelResourceAccessor` on this VM only.
+- **Username:** the provider maps `google.posix_username` to the part of the sign-in name before the `@`, plus `_` and the first 8 characters of the user's Entra object ID, for example `entra_id_test_user_1a2b3c4d` (Google turned hyphens into underscores on 2026-12-23). Each rebuilt user needs a new name, because Google keeps the old one reserved. OS Login usernames must not contain a period, so the added users (`first.last`) may be refused.
+- **Preview:** Google lists OS Login for workforce users as a Preview feature.
+- **Cost:** an `e2-micro` VM with a 10 GB disk, billed while it exists. Turn it off after the test.
+
+### **9.1 Create the VM**
+
+Stage 1 (section 4) must be in place. In `terraform.tfvars`, add this line or change the existing one:
+
+```hcl
+vm_login_test = true
+```
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+terraform plan        # added to a running deployment, expect: 9 to add, 1 to change (the workforce provider)
+terraform apply
+terraform output -raw vm_login_test_url
+```
+
+If the first apply says an API is not enabled yet, wait a minute and apply again.
+
+### **9.2 Log in as the new user**
+
+1. Open the `vm_login_test_url` address in a private window and sign in as `entra-id-test-user@tiqs.net` with MFA. The first sign-in also sets a password (section 6).
+2. On the VM's page, choose **SSH**. A user who was already signed in must sign out and in again to get the Linux username.
+3. In the shell, run:
+
+```bash
+whoami; hostname; date -u
+# expect: entra_id_test_user_<8 characters>, entra-login-test.us-central1-a.c.<PROJECT_ID>.internal, the time
+```
+
+Take a screenshot of the shell and mask it (section 14). New roles can take a few minutes to work; if SSH is refused right after the apply, wait and try again. The yellow warning about `iap.tunnelInstances.accessViaIAP` can appear even when the IAP connection works.
+
+If the sign-in link answers with a Google 403 page, check that its `continueUrl` uses `console.cloud.google` (federated users), not `console.cloud.google.com`.
+
+### **9.3 Delete the VM**
+
+Set `vm_login_test = false` in `terraform.tfvars` and apply. This deletes the VM, its network, and its roles, and removes the username mapping. The three Google Cloud APIs stay enabled, because other work in the project may use them.
+
+---
+
+## **10. Add five users (optional)**
+
+Five more users get the same access as the first one: AWS with `BalericaBank-Operator` and Google Cloud with the project role, both behind MFA. The code is in `terraform/10-additional-users.tf`. Access still comes from the group, so neither cloud changes: SCIM copies the users to AWS, and Google Cloud reads the group from the sign-in token.
+
+### **10.1 Before you apply**
+
+- **Usernames** are `first.last` (for example `jane.doe`): letters and hyphens, one dot. An empty value (press Enter) means no user, so you can add fewer than five. Terraform adds `@tiqs.net` and takes the first and last names from the username, because AWS SCIM needs both.
+- **Licensing:** Conditional Access needs an Entra ID P1 or P2 license for each user it covers. The tenant has one P2 license, already used. MFA is still enforced without the extra licenses, but Microsoft's terms require them.
+- **Run it in Git Bash**, signed in as in section 2.2. After apply, Terraform runs `bash` and `az rest` to start the SCIM sync. In PowerShell, `bash` can open WSL instead, which has no Azure CLI login.
+
+### **10.2 Apply**
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+terraform apply
+```
+
+Terraform asks for five values, one at a time:
+
+```text
+var.new_user_1
+  Added user 1: username as first.last (for example jane.doe). ...
+  Enter a value: jane.doe
+```
+
+- **Expect:** `Plan: 11 to add, 2 to change, 0 to destroy`. That is 5 passwords, 5 users, and the SCIM sync to add; the group members and the MFA policy to change.
+- **The member lists show the first user's ID with a `-` and then `(known after apply)`.** That is normal: the new list can't be known until the users exist, and it still contains the first user.
+- **At the end, expect:** `SCIM: provision on demand requested for the group and 5 added users.`
+
+**Every later `plan`, `apply`, and `destroy` asks for the five names again.** Type the same names: a different name replaces that user, with a new password. To stop the prompts, put the five names in `terraform.tfvars` (`new_user_1 = "jane.doe"`, and so on).
+
+### **10.3 Verify**
+
+**Entra:**
+
+```bash
+terraform output new_user_upns
+az ad group member list --group CrossCloud_EntraID_Users --query "length(@)"     # expect: 6
+```
+
+**SCIM:** in the Entra admin center, go to **Enterprise applications** > **AWS IAM Identity Center (successor to AWS Single Sign-On)** > **Provisioning logs**. Expect **Success** for the group and the five users. If a user shows **Failure**, see section 15.2.
+
+**AWS:**
+
+```bash
+STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
+for upn in $(terraform output -json new_user_upns | jq -r '.[]'); do
+  printf '%s: ' "$upn"
+  aws identitystore get-user-id --identity-store-id "$STORE_ID" \
+    --alternate-identifier "{\"UniqueAttribute\":{\"AttributePath\":\"userName\",\"AttributeValue\":\"$upn\"}}" \
+    --query UserId --output text >/dev/null && echo in AWS
+done
+GROUP_AWS=$(aws identitystore get-group-id --identity-store-id "$STORE_ID" \
+  --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' \
+  --query GroupId --output text)
+aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" \
+  --query "length(GroupMemberships)"     # expect: 6
+```
+
+If the count is lower, the group request may have finished before the users existed in AWS. Run **Provision on demand** for the group in the portal (up to five members at a time), or wait for the next SCIM cycle (up to 40 minutes).
+
+### **10.4 First sign-in**
+
+Give each user their sign-in name and first password, privately and one at a time:
+
+```bash
+terraform output -json new_user_initial_passwords | jq -r '."jane.doe"'
+```
+
+Each user follows section 6: sign in at **<https://myapps.microsoft.com>** in a private window, set a new password, and register MFA. Then AWS through the `aws_access_portal_url` output, and Google Cloud through the `gcp_console_sign_in_url` output.
+
+### **10.5 Revoke an added user**
+
+Add their username to `revoked_new_users` in `terraform.tfvars` and apply:
+
+```hcl
+revoked_new_users = ["jane.doe"]
+```
+
+Terraform removes them from the group, so Entra blocks Google Cloud at once. AWS disables them on the next SCIM cycle; run **Provision on demand** for that user to do it now. The user stays in Entra. Remove the name from the list and apply again to restore access.
+
+### **10.6 Remove the added users (keep the rest)**
+
+Use this to go back to the single licensed user. Add these lines to `terraform.tfvars`, which also stops the prompts:
+
+```hcl
+new_user_1 = ""
+new_user_2 = ""
+new_user_3 = ""
+new_user_4 = ""
+new_user_5 = ""
+```
+
+```bash
+terraform plan     # expect: 0 to add, 2 to change, 11 to destroy; the first user stays in the group and the MFA policy
+terraform apply
+```
+
+- **Entra:** the users go to **Deleted users** for 30 days, then Entra deletes them permanently. They no longer count toward the Conditional Access policy.
+- **AWS:** SCIM can't provision on demand for users deleted in Entra, so their AWS users stay until the next SCIM cycle (up to 40 minutes), which disables them. They can't sign in in the meantime, because the Entra sign-in no longer exists. Don't delete them in AWS by hand while the project is deployed: SCIM manages them. Before a rebuild with the same names, do section 3.4.
+- **To add users again:** delete the five lines and apply; Terraform asks for the names.
+
+### **10.7 Teardown**
+
+`terraform destroy` (section 12) asks for the five names unless they are set in `terraform.tfvars`, and deletes any added users along with everything else.
+
+---
+
+## **11. Revocation test**
+
+Terraform manages the group membership, so revoke through Terraform. A change made in the portal would be undone by the next apply.
+
+1. Set `user_in_group = false` in `terraform.tfvars`.
+2. Apply:
+
+   ```bash
+   cd "$(git rev-parse --show-toplevel)/terraform"
+   terraform plan        # expect: 1 to change (azuread_group.cross_cloud members)
+   terraform apply
+   ```
+
+3. **AWS:** run **Provision on demand** for the group again, or wait for the next SCIM cycle. Then confirm the user is no longer a member:
+
+   ```bash
+   STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
+   GROUP_AWS=$(aws identitystore get-group-id --identity-store-id "$STORE_ID" \
+     --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' \
+     --query GroupId --output text)
+   aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" \
+     --query "length(GroupMemberships)"     # expect: 0
+   ```
+
+4. **Fresh-session test.** Close every browser window, open a new private window, and sign in again:
+   - My Apps shows neither tile.
+   - The Google sign-in URL fails: the user is no longer assigned to the Google app.
+   - The AWS access portal shows no accounts.
+
+5. **Restore:** set `user_in_group = true` and apply again. Then run **Provision on demand** again so AWS gets the member back.
+
+**Sessions opened before revocation keep working until they expire:** up to one hour in AWS (`BalericaBank-Operator` session duration) and in Google Cloud (pool session duration 3600 seconds). Use fresh sessions for revocation evidence. For an urgent removal, also revoke the user's sessions in Entra (**Users > Entra ID Test User > Revoke sessions**).
+
+---
+
+## **12. Teardown**
+
+### **12.1 Before you start**
+
+- **Evidence:** capture and mask what you need first (section 14), including the gate report (section 7) and the Entra sign-in log.
+- **Added users:** `terraform destroy` asks for the five names unless they are set in `terraform.tfvars` (section 10.7).
+- **Choose one:** 12.2 if you plan to rebuild, 12.3 to remove everything. Both delete the server login test VM if it exists.
+
+Except that VM (section 9), none of these resources is billed by the hour, so leaving the project deployed has no running cost. Remove it when testing is finished so that the test user and its access do not linger.
+
+### **12.2 Tear down and keep the workforce pool**
+
+Terraform forgets the pool and provider, so `terraform destroy` leaves them in place. They cost nothing and grant nothing on their own: the project role is destroyed, and the provider trusts only the Google app, which is deleted too. The next rebuild imports them (section 3.3) with no undelete and no 30-day limit.
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+terraform state rm google_iam_workforce_pool_provider.entra google_iam_workforce_pool.entra
+terraform plan -destroy        # expect: no google_iam_workforce_pool or provider in the list
+terraform destroy
+```
+
+To remove them later as well: `gcloud iam workforce-pools delete entra-cross-cloud-pool --location=global` (Google keeps it for 30 days).
+
+### **12.3 Tear down everything**
+
+```bash
+cd "$(git rev-parse --show-toplevel)/terraform"
+terraform plan -destroy
+terraform destroy
+```
+
+Google Cloud keeps the deleted workforce pool for 30 days, and the ID `entra-cross-cloud-pool` cannot be reused during that time. Section 3.2 brings it back.
+
+### **12.4 What happens, and checks afterwards**
+
+- The account assignment, app assignments, Conditional Access policy, Google app, AI audit agent, and project role are removed.
+- The Entra user goes to **Deleted users** for 30 days and can be restored there.
+- Once the group leaves the AWS app, the next SCIM cycle deletes the group in AWS but only **disables** the user. The disabled user keeps its email, which blocks a rebuilt user with the same email (section 3.4).
+
+```bash
+az ad user list --upn entra-id-test-user@tiqs.net --query "length(@)" -o tsv          # expect: 0
+gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state)"   # expect: DELETED (ACTIVE if you used 12.2)
+gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" \
+  --filter="bindings.members:workforcePools/entra-cross-cloud-pool" --format="value(bindings.role)"   # expect: nothing
+```
+
+Then update the [**Current status**](#current-status) table. To deploy again, start at section 1.
 
 ---
 
@@ -748,7 +842,7 @@ python -m unittest discover -s python/tests -v     # 52 tests of the checker's l
 
 Greenbone Community Edition (OpenVAS) as an on-demand vulnerability scanner, from the class's `openvas-ecs-Multi` project without its AWS parts or GitHub pipeline. How it works, the file list, and cost: [**openvas/README.md**](../openvas/README.md).
 
-It is a separate Terraform root (`openvas/terraform`) with its own state, `gs://class-7-5-assignments/cross-cloud-iam-entra-id-user-deployment-openvas`. Applying or destroying it cannot change sections 1–12. Only gate 12 looks at it: it scans the files.
+It is a separate Terraform root (`openvas/terraform`) with its own state, `gs://class-7-5-assignments/cross-cloud-iam-entra-id-user-deployment-openvas`. Applying or destroying it cannot change the main deployment. Only gate 12 looks at it: it scans the files.
 
 **Rules:**
 
@@ -759,7 +853,7 @@ It is a separate Terraform root (`openvas/terraform`) with its own state, `gs://
 
 ### **13.1 Before you start**
 
-Sign in as the organization admin (`<GCP_ORG_ADMIN>`), the same account as section 1.3. Both logins must be that account: it creates the project and links billing.
+Sign in as the organization admin (`<GCP_ORG_ADMIN>`), the same account as section 2.3. Both logins must be that account: it creates the project and links billing.
 
 ```bash
 gcloud auth login                           # choose the account in the browser
@@ -1027,98 +1121,57 @@ python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt 
 
 ---
 
-## **14. AI audit agent in Entra**
+## **14. Evidence and masking**
 
-`terraform/11-ai-agent.tf` creates an identity for an AI agent that audits this lab: the app registration and service principal `CrossCloud AI Audit Agent`. It can read the lab's Entra objects and change nothing. Stage 1 (section 3) or a rebuild (section 9.2) creates it; it needs no steps of its own.
+Capture screenshots as you go through sections 4 to 11, and always before a teardown. Before saving or publishing any capture, cover:
 
-| **Microsoft Graph permission** | **The agent needs it to check**                     |
-|--------------------------------|-----------------------------------------------------|
-| `User.Read.All`                | The lab users                                       |
-| `GroupMember.Read.All`         | The group and its members                           |
-| `Application.Read.All`         | The AWS and Google Cloud apps and their assignments |
-| `Policy.Read.All`              | The MFA policy                                      |
-| `AuditLog.Read.All`            | Sign-ins with MFA                                   |
+| **Value**                                    | **Placeholder in text**                |
+|----------------------------------------------|----------------------------------------|
+| Entra tenant ID (also in sign-in URLs)       | `<TENANT_ID>`                          |
+| AWS account ID, and role IDs starting `AROA` | `############`                         |
+| Google Cloud organization ID                 | `<GCP_ORGANIZATION_ID>`                |
+| Organization admin and Azure admin accounts  | `<GCP_ORG_ADMIN>`, `<AZURE_ADMIN_UPN>` |
+| Personal emails, Windows username, PC name   | `<PERSONAL_EMAIL>`, `<user>`           |
+| Profile photos and the bookmarks bar         | Solid box                              |
 
-- **Read-only:** `terraform plan` refuses any permission in the list that is not a Read permission, and gate 13 fails on extra ones.
-- **Whole tenant:** Graph has no per-object scope for these, so the agent can read users, sign-ins, and policies outside the lab too. `Policy.Read.ConditionalAccess` looks narrower, but Graph refused it for reading the MFA policy (tested 2026-12-23), and Microsoft's page for that call lists only `Policy.Read.All`. Keep its secret as private as an admin's.
-- **Credential:** one client secret that expires after `ai_agent_secret_days` (30). The first apply after that makes a new one, so `terraform plan` shows a change then. It exists only in the Terraform state.
-- **No MFA:** Conditional Access policies for users do not cover service principals. The short-lived secret and read-only permissions are the controls.
-
-### **14.1 Test the permissions**
-
-This signs in as the agent in a temporary Azure CLI profile, so your own `az` login stays as it is. The secret is not printed.
-
-```bash
-cd "$(git rev-parse --show-toplevel)/terraform"
-TENANT_ID=$(sed -n 's/^tenant_id *= *"\(.*\)"/\1/p' terraform.tfvars)
-export AZURE_CONFIG_DIR=$(mktemp -d)
-az login --service-principal --username "$(terraform output -raw ai_agent_client_id)" \
-  --password "$(terraform output -raw ai_agent_client_secret)" --tenant "$TENANT_ID" --allow-no-subscriptions --output none
-
-GRAPH=https://graph.microsoft.com/v1.0
-az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query "{upn:userPrincipalName}" -o tsv
-# expect: entra-id-test-user@tiqs.net
-az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
-# expect: enabled
-az rest --method patch --url "$GRAPH/users/entra-id-test-user@tiqs.net" --body '{"jobTitle":"changed by the AI agent"}'
-# expect: Forbidden, Authorization_RequestDenied "Insufficient privileges to complete the operation."
-
-rm -rf "$AZURE_CONFIG_DIR"; unset AZURE_CONFIG_DIR
-```
-
-New permissions can take a few minutes to work. If a read is refused right after the apply, wait, then run the block again from `export`.
-
-### **14.2 Stop the agent**
-
-Set `ai_agent_enabled = false` in `terraform.tfvars` and apply. Entra then refuses new sign-ins by the agent; a token it already has works until it expires, about an hour. Set it back to `true` and apply to restore it.
-
-```bash
-python python/gate_checker.py --gates 13      # from the repo root; follows ai_agent_enabled
-```
+Never capture the password, MFA codes or QR codes, session tokens, or cookies. Lab names stay visible: the test user, the group, the pool and provider IDs, the app names, and `class-6-5-tiqs`.
 
 ---
 
-## **15. Server login test**
+## **15. Troubleshooting**
 
-`terraform/12-vm-login-test.tf` creates a small Ubuntu VM on Google Cloud that the Entra group can open a shell on, with the same Entra sign-in and MFA as the console. It is off by default (`vm_login_test = false`). First login: 2026-12-23, 20:03 UTC.
+### **15.1 Layers**
 
-- **Access:** SSH arrives only through Identity-Aware Proxy; the VM has no external IP. The group gets `roles/compute.osLogin` (a normal shell, no sudo) and `roles/iap.tunnelResourceAccessor` on this VM only.
-- **Username:** the provider maps `google.posix_username` to the part of the sign-in name before the `@`, and the Linux user came out as `entra_id_test_user`, with underscores instead of hyphens. OS Login usernames must not contain a period, so the added users (`first.last`) may be refused.
-- **Preview:** Google lists OS Login for workforce users as a Preview feature.
-- **Cost:** an `e2-micro` VM with a 10 GB disk, billed while it exists. Turn it off after the test.
+Work through the layers in order: **Entra sign-in and MFA** > **app assignment** > **token claims** > **cloud trust (SAML or workforce provider)** > **cloud permissions**. Fix the first layer that fails.
 
-### **15.1 Create the VM**
+### **15.2 Known problems**
 
-Stage 1 (section 3), or a rebuild (section 9.2), must be in place. Add this line to `terraform.tfvars`:
+| **Symptom**                                                                              | **Layer**           | **Cause**                                                                                                                                                                                                                                                                                                                             | **Fix**                                                                                                                                                                                                                                                                                                                     |
+|------------------------------------------------------------------------------------------|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **`aws_ssoadmin_account_assignment`: group not found**                                   | SCIM                | The group is not in AWS yet                                                                                                                                                                                                                                                                                                           | Section 5.1: Provision on demand, then apply again                                                                                                                                                                                                                                                                          |
+| **Google: "not authorized" or 403 after sign-in**                                        | Token claims or IAM | No `groups` claim in the token, or the role is not bound                                                                                                                                                                                                                                                                              | Check the group is assigned to the Google app; use **Debug IdP token** on the provider in the console                                                                                                                                                                                                                       |
+| **Google: AADSTS50105 "not assigned to a role for the application"**                     | App assignment      | The user is not in the group (or revoked)                                                                                                                                                                                                                                                                                             | Check `user_in_group = true` and the group's members                                                                                                                                                                                                                                                                        |
+| **Google: AADSTS50011 redirect URI mismatch**                                            | Entra app           | Pool or provider ID changed after the app was created                                                                                                                                                                                                                                                                                 | Apply again so the app's redirect URI matches                                                                                                                                                                                                                                                                               |
+| **Workforce pool: permission denied**                                                    | Google IAM          | Application Default Credentials are not the organization admin                                                                                                                                                                                                                                                                        | `gcloud auth application-default login` as `<GCP_ORG_ADMIN>`                                                                                                                                                                                                                                                                |
+| **Workforce pool: ID already exists**                                                    | Google              | The pool was kept at teardown, or deleted less than 30 days ago, and was not imported                                                                                                                                                                                                                                                 | Sections 3.1 to 3.3, then apply again; what the failed apply created stays. Or set a new `workforce_pool_id`                                                                                                                                                                                                                |
+| **Plan: "allowed_account_ids" error**                                                    | AWS credentials     | The AWS login is for another account                                                                                                                                                                                                                                                                                                  | Set `aws_profile` or sign in to the lab account                                                                                                                                                                                                                                                                             |
+| **Sign-in blocked by another policy**                                                    | Conditional Access  | A tenant-wide policy applies                                                                                                                                                                                                                                                                                                          | Sign-in logs > the failed sign-in > **Conditional Access** tab                                                                                                                                                                                                                                                              |
+| **SCIM: user `Failure`, "The attribute name is required"**                               | SCIM provisioning   | AWS IAM Identity Center needs a first and last name, and the user had neither                                                                                                                                                                                                                                                         | Terraform sets `user_given_name` and `user_surname`; apply, then provision the user on demand again                                                                                                                                                                                                                         |
+| **AWS: "Something doesn't compute. We couldn't verify your sign-in credentials."**       | SAML (AWS app)      | CloudTrail `signin.amazonaws.com` `ExternalIdPDirectoryLogin`: "Response contains invalid name id policy format". Sign-in started from the My Apps tile (IdP-initiated); the decoded SAML response had a `persistent` Name ID and Entra's default claims, not the app's custom claims (Graph returns 404 for the app's claims policy) | Start from the AWS access portal URL (`terraform output -raw aws_access_portal_url`) instead. To fix the tile too (changes the AWS lab's shared app): re-save the **Unique User Identifier (Name ID)** claim with format **Email address**, or set **Sign on URL** in **Basic SAML Configuration** to the access portal URL |
+| **Google sign-in: "Need admin approval" for Google Cloud Workforce Identity Federation** | Google app consent  | The app had no admin consent, and the tenant's user consent setting does not let users consent to it                                                                                                                                                                                                                                  | Terraform now grants admin consent for `openid`, `profile`, and `email` (`5-entra-gcp-app.tf`); apply, then sign in again in a new private window                                                                                                                                                                           |
+| **SCIM: user `Failure`, Conflict "Duplicate unique attribute value for emails.value"**   | SCIM provisioning   | A disabled AWS user from before a teardown still holds the email                                                                                                                                                                                                                                                                      | Section 3.4: delete the old user in AWS, then Provision on demand again                                                                                                                                                                                                                                                     |
+| **`az login`: no browser opens**                                                         | Azure CLI sign-in   | Azure CLI 2.61+ uses a Windows sign-in window, which can open behind other windows                                                                                                                                                                                                                                                    | Alt + Tab to find it; or `az login --tenant "$TENANT_ID" --use-device-code`; or `az config set core.enable_broker_on_windows=false` to use the browser                                                                                                                                                                      |
+| **`bash: <NAME>: No such file or directory`**                                            | Shell               | A placeholder in angle brackets was run as a command; bash reads `<` as "read from a file"                                                                                                                                                                                                                                            | Run section 2.0, then copy the block unchanged                                                                                                                                                                                                                                                                              |
+| **`gcloud auth login`: "You attempted to log in as account [...]"**                      | Google sign-in      | Something other than an account (for example an ID) was given after `login`                                                                                                                                                                                                                                                           | Run `gcloud auth login` with nothing after it, and choose the account in the browser                                                                                                                                                                                                                                        |
+| **SSH-in-browser: "An error occurred while requesting for the public key certificate"**  | Google OS Login     | The Linux username is still held by a deleted user of the same name ("The specified username or UID is not unique"), so Google creates no Linux account for the new user                                                                                                                                                              | The mapping in `8-gcp-workforce.tf` adds part of the object ID to the username. Apply it, close all private windows, and sign in again (section 9.2)                                                                                                                                                                        |
 
-```hcl
-vm_login_test = true
-```
+### **15.3 Commands**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-terraform plan        # added to a running deployment, expect: 9 to add, 1 to change (the workforce provider)
-terraform apply
-terraform output -raw vm_login_test_url
+terraform state list                                   # what Terraform manages
+terraform output                                        # sign-in URLs and status (the password stays hidden)
+az ad user show --id entra-id-test-user@tiqs.net --query accountEnabled
+gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global
+aws sso-admin list-instances
 ```
-
-If the first apply says an API is not enabled yet, wait a minute and apply again.
-
-### **15.2 Log in as the new user**
-
-1. Open the `vm_login_test_url` address in a private window and sign in as `entra-id-test-user@tiqs.net` with MFA. The first sign-in also sets a password (section 6).
-2. On the VM's page, choose **SSH**. A user who was already signed in must sign out and in again to get the Linux username.
-3. In the shell, run:
-
-```bash
-whoami; hostname; date -u
-# expect: entra_id_test_user, entra-login-test.us-central1-a.c.<PROJECT_ID>.internal, the time
-```
-
-Take a screenshot of the shell and mask it (section 8). New roles can take a few minutes to work; if SSH is refused right after the apply, wait and try again.
-
-If the sign-in link answers with a Google 403 page, check that its `continueUrl` uses `console.cloud.google` (federated users), not `console.cloud.google.com`.
-
-### **15.3 Delete the VM**
-
-Set `vm_login_test = false` in `terraform.tfvars` and apply. This deletes the VM, its network, and its roles, and removes the username mapping. The three Google Cloud APIs stay enabled, because other work in the project may use them.

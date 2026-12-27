@@ -137,7 +137,8 @@ cross-cloud-iam-entra-id-user-deployment/
 │   ├── 20-ai-agent-service-account-iam.txt
 │   ├── 21-entra-ai-agent-permission-tests.txt
 │   ├── 22-gcp-vm-login-test-user.png
-│   └── 23-entra-signin-log-vm-login-mfa.png
+│   ├── 23-entra-signin-log-vm-login-mfa.png
+│   └── 24-gcp-vm-login-rebuilt-user.png
 ├── openvas/                         Next step: OpenVAS scanner on Google Cloud (own state; see openvas/README.md)
 │   ├── mcp_server/                  Remote MCP server that Claude Code users connect to
 │   │   ├── openvas_mcp/
@@ -230,38 +231,40 @@ cross-cloud-iam-entra-id-user-deployment/
 
 Short form. Full commands and expected output are in [**docs/RUNBOOK.md**](docs/RUNBOOK.md).
 
-### **4.1 Preflight (read-only)**
-
-Sign in to all three clouds and confirm the prerequisites: verified domain, P2 license, the AWS app, the organization admin's workforce pool role, and the enabled Google APIs. [**Runbook section 1**](docs/RUNBOOK.md#1-preflight-read-only).
+### **4.1 Configure**
 
 ```bash
-# Load the values first: Runbook section 1.0
+cd terraform
+[ -f terraform.tfvars ] || cp terraform.tfvars.example terraform.tfvars    # new file: replace the placeholders
+```
+
+**After an earlier teardown,** reset the switches ([**Runbook section 1**](docs/RUNBOOK.md#1-configure)), then restore or import the workforce pool and delete the old AWS user ([**Runbook section 3**](docs/RUNBOOK.md#3-prepare-a-rebuild-skip-on-a-first-deployment)) before stage 1.
+
+### **4.2 Preflight (read-only)**
+
+Sign in to all three clouds and confirm the prerequisites: verified domain, P2 license, the AWS app, the organization admin's workforce pool role, and the enabled Google APIs. [**Runbook section 2**](docs/RUNBOOK.md#2-preflight-read-only).
+
+```bash
+# Load the values first: Runbook section 2.0
 az login --tenant "$TENANT_ID"
 gcloud auth login                         # the organization admin account
 gcloud auth application-default login     # the same account, for Terraform
 aws sts get-caller-identity
 ```
 
-### **4.2 Configure**
-
-```bash
-cd terraform
-cp terraform.tfvars.example terraform.tfvars    # replace the placeholders
-terraform init
-terraform plan                                  # expect: 21 to add, 0 to change, 0 to destroy
-```
-
 ### **4.3 Stage 1: user, MFA, Google Cloud, and the AWS app assignment**
 
 ```bash
+terraform init
+terraform plan      # expect: 21 to add; on a rebuild with the pool imported: 2 to import, 19 to add, 1 to change
 terraform apply
 ```
 
-Terraform creates the user with a generated password, the group, the MFA policy, the Google app, the workforce pool and provider, the project role, and the group's assignment to the AWS app. [**Runbook section 3**](docs/RUNBOOK.md#3-stage-1-user-mfa-google-cloud-aws-app-assignment).
+Terraform creates the user with a generated password, the group, the MFA policy, the Google app, the workforce pool and provider, the project role, and the group's assignment to the AWS app. [**Runbook section 4**](docs/RUNBOOK.md#4-stage-1-user-mfa-google-cloud-aws-app-assignment).
 
 ### **4.4 SCIM sync and stage 2: AWS permission set**
 
-SCIM copies the group and user to AWS within about 40 minutes, or at once with **Provision on demand** in Entra. Then set `aws_group_synced = true` and apply again (1 to add). [**Runbook sections 4 and 5**](docs/RUNBOOK.md#4-scim-sync-to-aws).
+SCIM copies the group and user to AWS within about 40 minutes, or at once with **Provision on demand** in Entra. Then set `aws_group_synced = true` and apply again (1 to add). [**Runbook section 5**](docs/RUNBOOK.md#5-aws-access-scim-sync-and-stage-2).
 
 ### **4.5 First sign-in**
 
@@ -274,7 +277,7 @@ In a private window, the user signs in at **<https://myapps.microsoft.com>**, se
 
 ### **4.6 Revocation test**
 
-Set `user_in_group = false` and apply. After SCIM syncs, a fresh sign-in reaches neither cloud. Set it back to `true` to restore. [**Runbook section 7**](docs/RUNBOOK.md#7-revocation-test).
+Set `user_in_group = false` and apply. After SCIM syncs, a fresh sign-in reaches neither cloud. Set it back to `true` to restore. [**Runbook section 11**](docs/RUNBOOK.md#11-revocation-test).
 
 ### **4.7 Add five users**
 
@@ -282,7 +285,7 @@ Set `user_in_group = false` and apply. After SCIM syncs, a fresh sign-in reaches
 terraform apply     # asks for five usernames as first.last; expect: 11 to add, 2 to change
 ```
 
-Terraform creates the five users with generated first passwords, adds them to the group and the MFA policy, and asks Entra to copy them to AWS at once (provision on demand). Neither cloud needs a change, because access comes from the group. Revoke one with `revoked_new_users`. [**Runbook section 11**](docs/RUNBOOK.md#11-add-five-users).
+Terraform creates the five users with generated first passwords, adds them to the group and the MFA policy, and asks Entra to copy them to AWS at once (provision on demand). Neither cloud needs a change, because access comes from the group. Revoke one with `revoked_new_users`. [**Runbook section 10**](docs/RUNBOOK.md#10-add-five-users-optional).
 
 Verified on 2026-12-20: all five users were created in Entra and in AWS, and both groups had six members.
 
@@ -295,7 +298,7 @@ terraform plan      # expect: 0 to add, 2 to change, 11 to destroy
 terraform apply
 ```
 
-Done on 2026-12-20. The MFA policy covers one user again, and the first user's access did not change. [**Runbook section 11.6**](docs/RUNBOOK.md#116-remove-the-added-users-keep-the-rest).
+Done on 2026-12-20. The MFA policy covers one user again, and the first user's access did not change. [**Runbook section 10.6**](docs/RUNBOOK.md#106-remove-the-added-users-keep-the-rest).
 
 ### **4.9 Gate checks**
 
@@ -304,7 +307,7 @@ python python/gate_checker.py               # all 13 gates; or --gates 3-5, --sk
 python -m unittest discover -s python/tests # offline tests of the checker
 ```
 
-Read-only checks for every part of the project: tools and sign-in, Terraform drift, the Entra user, group, and MFA policy, the Google app and workforce federation, SCIM and AWS IAM Identity Center, MFA sign-ins, added users, and repository hygiene. It ends with a FINAL SCOREBOARD (counts per gate and a RESULT line), like the AWS lab's checker. Each run writes `reports/gate_report.json` and `.txt`, with IDs masked. The formatted PDF of the 2026-12-23 run (13 of 13 gates) is in Git: [**gate report**](reports/gate_report.pdf). First run on 2026-12-20: 73 PASS, 0 FAIL, 1 MANUAL. [**Runbook section 12**](docs/RUNBOOK.md#12-gate-checks).
+Read-only checks for every part of the project: tools and sign-in, Terraform drift, the Entra user, group, and MFA policy, the Google app and workforce federation, SCIM and AWS IAM Identity Center, MFA sign-ins, added users, and repository hygiene. It ends with a FINAL SCOREBOARD (counts per gate and a RESULT line), like the AWS lab's checker. Each run writes `reports/gate_report.json` and `.txt`, with IDs masked. The formatted PDF of the 2026-12-23 run (13 of 13 gates) is in Git: [**gate report**](reports/gate_report.pdf). First run on 2026-12-20: 73 PASS, 0 FAIL, 1 MANUAL. [**Runbook section 7**](docs/RUNBOOK.md#7-gate-checks).
 
 ### **4.10 Next step: OpenVAS on Google Cloud**
 
@@ -338,7 +341,7 @@ Permissions for the identities that AI agents use, all created by Terraform:
 - **Checks:** gate 13 compares the Entra agent with the code; four Terraform tests cover the Google Cloud side.
 - **Status:** the MCP agents and `openvas-mcp` were deployed and tested on 2026-12-22 (evidence 19 and 20). The Entra agent was deployed and tested on 2026-12-23 UTC: it reads the user and the MFA policy, and Graph refuses its change to the user (evidence 21).
 
-Every permission and its reason, with live permission tests: [**Runbook section 13.6**](docs/RUNBOOK.md#136-ai-agents-mcp) and [**section 14**](docs/RUNBOOK.md#14-ai-audit-agent-in-entra).
+Every permission and its reason, with live permission tests: [**Runbook section 13.6**](docs/RUNBOOK.md#136-ai-agents-mcp) and [**section 8**](docs/RUNBOOK.md#8-ai-audit-agent-in-entra).
 
 ---
 
@@ -436,13 +439,17 @@ Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenan
 
 #### **5.2.7 Server login on Google Cloud**
 
-**Figure 15.** The test user in a shell on the `entra-login-test` VM, opened through the federated Google Cloud console ([**Runbook 15**](docs/RUNBOOK.md#15-server-login-test))
+**Figure 15.** The test user in a shell on the `entra-login-test` VM, opened through the federated Google Cloud console ([**Runbook 9**](docs/RUNBOOK.md#9-server-login-test-optional))
 
 ![gcp vm login test user](evidence/22-gcp-vm-login-test-user.png)
 
 **Figure 16.** Entra sign-in log for that login: multifactor authentication, success, 20:02:36 UTC (the portal shows local time, UTC-8)
 
 ![entra signin log vm login mfa](evidence/23-entra-signin-log-vm-login-mfa.png)
+
+**Figure 17.** After a rebuild (2026-12-27, 04:26 UTC): the new test user logs in to the VM with a new Linux username. The end of the username is masked, because it is part of the Entra object ID.
+
+![gcp vm login rebuilt user](evidence/24-gcp-vm-login-rebuilt-user.png)
 
 ### **5.3 All evidence files**
 
@@ -471,10 +478,11 @@ Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenan
 | [`21-entra-ai-agent-permission-tests.txt`](evidence/21-entra-ai-agent-permission-tests.txt)         | The Entra audit agent's tests before and after the permission fix, and gate 13                                  |
 | [`22-gcp-vm-login-test-user.png`](evidence/22-gcp-vm-login-test-user.png)                           | The test user logged into the `entra-login-test` VM: `whoami`, `hostname`, `date -u` (2026-12-23, 20:03 UTC)    |
 | [`23-entra-signin-log-vm-login-mfa.png`](evidence/23-entra-signin-log-vm-login-mfa.png)             | Entra sign-in log for the VM login: multifactor authentication, success (20:02:36 UTC)                          |
+| [`24-gcp-vm-login-rebuilt-user.png`](evidence/24-gcp-vm-login-rebuilt-user.png)                     | The rebuilt test user logged into the VM with its new Linux username (2026-12-27, 04:26 UTC); ID masked         |
 
 ### **5.4 Final assessment**
 
-**Everything is complete:** the homework, all three BAM challenges, and all 13 gates. The gate results are from the full deployment at 01:06 UTC on 2026-12-23; every check is in the [**gate report (PDF)**](reports/gate_report.pdf). The deployment was torn down after testing ([**section 6**](#6-teardown)), so most gates do not pass on a rerun until it is rebuilt.
+**Everything is complete:** the homework, all three BAM challenges, and all 13 gates. The gate results are from the full deployment at 01:06 UTC on 2026-12-23; every check is in the [**gate report (PDF)**](reports/gate_report.pdf). Most gates pass only while the project is deployed; [**section 6**](#6-teardown) has the current state.
 
 #### **5.4.1 Homework and BAM challenges**
 
@@ -482,7 +490,7 @@ Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenan
 |-----------|-------------------------------------------|------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **HW 1**  | New user, not Chewbacca                   | Success    | Yes          | `entra-id-test-user`; evidence [**01**](evidence/01-stage1-verification.txt), [**05**](evidence/05-entra-my-apps-test-user.png)                                                                                     |
 | **HW 2**  | Enforce MFA                               | Success    | Yes          | Evidence [**12**](evidence/12-entra-signin-log-mfa.png), [**15**](evidence/15-entra-mfa-conditional-access-policy.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png)                                     |
-| **HW 3**  | Log in to a server in another cloud       | Success    | Yes          | Google Cloud VM; evidence [**22**](evidence/22-gcp-vm-login-test-user.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png)                                                                                 |
+| **HW 3**  | Log in to a server in another cloud       | Success    | Yes          | Google Cloud VM; evidence [**22**](evidence/22-gcp-vm-login-test-user.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png), [**24**](evidence/24-gcp-vm-login-rebuilt-user.png)                            |
 | **BAM 1** | Create the user with Terraform            | Success    | Yes          | [**`terraform/4-entra-user.tf`**](terraform/4-entra-user.tf); evidence [**01**](evidence/01-stage1-verification.txt)                                                                                                |
 | **BAM 2** | Permissions for AI agent service accounts | Success    | Yes          | Allowed and refused actions tested; evidence [**19**](evidence/19-ai-agent-permission-tests.txt), [**20**](evidence/20-ai-agent-service-account-iam.txt), [**21**](evidence/21-entra-ai-agent-permission-tests.txt) |
 | **BAM 3** | Do BAM 2 in Terraform                     | Success    | Yes          | [**`terraform/11-ai-agent.tf`**](terraform/11-ai-agent.tf), [**`openvas/terraform/agents.tf`**](openvas/terraform/agents.tf), [**`openvas/terraform/iam.tf`**](openvas/terraform/iam.tf)                            |
@@ -516,14 +524,14 @@ terraform destroy
 ```
 
 - The Entra user goes to **Deleted users** for 30 days and can be restored there.
-- Google Cloud keeps a deleted workforce pool for 30 days, and its ID cannot be reused during that time. To keep the pool through a teardown, or to restore and import it when rebuilding, see [**Runbook 9.1 and 9.2**](docs/RUNBOOK.md#92-rebuild-after-a-teardown); 9.2 also clears the disabled AWS user that would block the rebuilt one.
+- Google Cloud keeps a deleted workforce pool for 30 days, and its ID cannot be reused during that time. To keep the pool through a teardown, or to restore and import it when rebuilding, see [**Runbook 12.2**](docs/RUNBOOK.md#122-tear-down-and-keep-the-workforce-pool) and [**section 3**](docs/RUNBOOK.md#3-prepare-a-rebuild-skip-on-a-first-deployment); section 3 also clears the disabled AWS user that would block the rebuilt one.
 - Once the group leaves the AWS app, the next SCIM cycle disables the user in AWS.
 
-Checks afterwards are in [**Runbook section 9**](docs/RUNBOOK.md#9-teardown).
+Checks afterwards are in [**Runbook section 12**](docs/RUNBOOK.md#12-teardown).
 
 **OpenVAS** (`openvas/`): empty the scans bucket, then `cd openvas/terraform && terraform destroy`. The commands are in [**Runbook section 13.7**](docs/RUNBOOK.md#137-teardown). It has its own state, so destroying it leaves everything above in place.
 
-**Current state (2026-12-23):** torn down again at about 20:27 UTC, after a stage 1 rebuild for the server login test; Terraform state is empty. The server login test ([**Runbook 15**](docs/RUNBOOK.md#15-server-login-test), evidence 22 and 23) passed at 20:03 UTC, and its VM was deleted by 20:12 UTC. The earlier rebuild, on which all 13 gates passed (01:06 UTC), was torn down by 01:14 UTC. Between them, the teardowns removed the Entra user, group, Google app, MFA policy, AI agent, AWS assignment, and project role. The workforce pool and provider were kept (`ACTIVE`, [**Runbook 9.1**](docs/RUNBOOK.md#91-keep-the-workforce-pool-through-a-teardown-optional-before-terraform-destroy)) for the next rebuild ([**Runbook 9.2**](docs/RUNBOOK.md#92-rebuild-after-a-teardown)); they grant nothing on their own. OpenVAS ([**Runbook 13**](docs/RUNBOOK.md#13-openvas-on-google-cloud)) is torn down too: its second full scan of the test target finished at 00:21 UTC, the report was downloaded and kept out of the repo, and its state is empty (the empty project remains).
+**Current state (2026-12-27 UTC):** deployed again since 02:40 UTC, stages 1 and 2, without the server login test VM; nothing in it is billed by the hour. All 13 gates passed at 03:47 UTC, before the VM was added, and the AI agent test was repeated with the same result. The rebuilt user logged in to the VM by 04:26 UTC, after a fix for a Linux username still held by the deleted user (evidence 24); the VM was then deleted. Before that, a teardown on 2026-12-26 at about 22:15 UTC removed everything, including the workforce pool and provider. On 2026-12-23 it was torn down at about 20:27 UTC, after a stage 1 rebuild for the server login test. The server login test ([**Runbook 9**](docs/RUNBOOK.md#9-server-login-test-optional), evidence 22 and 23) passed at 20:03 UTC, and its VM was deleted by 20:12 UTC. The earlier rebuild, on which all 13 gates passed (01:06 UTC), was torn down by 01:14 UTC. Between them, the teardowns removed the Entra user, group, Google app, MFA policy, AI agent, AWS assignment, and project role. The earlier teardowns on 2026-12-23 kept the workforce pool and provider (`ACTIVE`, [**Runbook 12.2**](docs/RUNBOOK.md#122-tear-down-and-keep-the-workforce-pool)) for the next rebuild ([**Runbook 3**](docs/RUNBOOK.md#3-prepare-a-rebuild-skip-on-a-first-deployment)); they grant nothing on their own. OpenVAS ([**Runbook 13**](docs/RUNBOOK.md#13-openvas-on-google-cloud)) is torn down too: its second full scan of the test target finished at 00:21 UTC, the report was downloaded and kept out of the repo, and its state is empty (the empty project remains).
 
 ---
 
@@ -672,7 +680,7 @@ gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" \
 cd terraform && terraform state list && terraform plan
 ```
 
-The decoded SAML response (browser developer tools, the `SAMLResponse` form field) showed why the My Apps tile failed: a persistent Name ID instead of the email address. More cases: [**Runbook section 10**](docs/RUNBOOK.md#10-troubleshooting).
+The decoded SAML response (browser developer tools, the `SAMLResponse` form field) showed why the My Apps tile failed: a persistent Name ID instead of the email address. More cases: [**Runbook section 15**](docs/RUNBOOK.md#15-troubleshooting).
 
 ---
 
@@ -706,4 +714,4 @@ The decoded SAML response (browser developer tools, the `SAMLResponse` form fiel
 | **1.9**     | 2026-12-22 | AI agent service accounts (BAM 2 and 3): read-only Entra audit agent; MCP agents and tokens in Terraform; custom roles limited to scan VMs replace `roles/compute.instanceAdmin.v1`; the MCP server writes only scan requests; gate 13. Not deployed yet                                                                          |
 | **1.10**    | 2026-12-22 | AI agents deployed and tested on Google Cloud (evidence 19 and 20); MCP server fixes: Compute Engine calls, with tests against the real client library, and a longer startup limit                                                                                                                                                |
 | **1.11**    | 2026-12-23 | Entra AI audit agent deployed and tested live (evidence 21): `Policy.Read.All` replaces `Policy.Read.ConditionalAccess`, which Graph refused; second full OpenVAS scan finished, then torn down; gate 10 counts only the current user's sign-ins, not those of a deleted user with the same name; color-coded gate checker output |
-| **1.12**    | 2026-12-23 | Optional server login test (`vm_login_test`, off by default): a Google Cloud VM the Entra group can open a shell on through Identity-Aware Proxy and OS Login; runbook section 15. First login worked (evidence 22 and 23); VM deleted afterwards; final assessment (section 5.4); gate report PDF in Git                         |
+| **1.12**    | 2026-12-23 | Optional server login test (`vm_login_test`, off by default): a Google Cloud VM the Entra group can open a shell on through Identity-Aware Proxy and OS Login; runbook section 9. First login worked (evidence 22 and 23); VM deleted afterwards; final assessment (section 5.4); gate report PDF in Git                          |
