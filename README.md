@@ -195,8 +195,10 @@ cross-cloud-iam-entra-id-user-deployment/
 │   └── scanctl                      Admin CLI: scans, status, logs, reports, connecting Claude Code
 ├── python/
 │   ├── gate_checker.py              Read-only gate checks 01–13 (PASS, FAIL, ERROR, MANUAL); standard library only
+│   ├── offline_tests.py             Runs all offline tests and prints one scoreboard; standard library only
 │   └── tests/
-│       └── test_gate_checker.py     Offline tests of the checker's logic (no cloud calls)
+│       ├── test_gate_checker.py     Offline tests of the checker's logic (no cloud calls)
+│       └── test_offline_tests.py    Offline tests of the scoreboard runner
 ├── reports/                         Gate reports; the checker's JSON and text are local only (Git ignores them)
 │   └── gate_report.pdf              Formatted report of the 13 of 13 run
 ├── terraform/
@@ -304,7 +306,7 @@ Done on 2026-12-20. The MFA policy covers one user again, and the first user's a
 
 ```bash
 python python/gate_checker.py               # all 13 gates; or --gates 3-5, --skip-plan, --expect-revoked
-python -m unittest discover -s python/tests # offline tests of the checker
+python python/offline_tests.py              # all offline tests, one scoreboard (setup: Runbook 13.9)
 ```
 
 Read-only checks for every part of the project: tools and sign-in, Terraform drift, the Entra user, group, and MFA policy, the Google app and workforce federation, SCIM and AWS IAM Identity Center, MFA sign-ins, added users, and repository hygiene. It ends with a FINAL SCOREBOARD (counts per gate and a RESULT line), like the AWS lab's checker. Each run writes `reports/gate_report.json` and `.txt`, with IDs masked. The formatted PDF of the 2026-12-23 run (13 of 13 gates) is in Git: [**gate report**](reports/gate_report.pdf). First run on 2026-12-20: 73 PASS, 0 FAIL, 1 MANUAL. [**Runbook section 7**](docs/RUNBOOK.md#7-gate-checks).

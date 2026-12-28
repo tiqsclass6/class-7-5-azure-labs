@@ -99,25 +99,38 @@ Update this table after every apply or destroy.
 
 ## **1. Configure**
 
+In this runbook, command blocks have no comments, so you can paste them whole. What to expect is listed after each block.
+
 Create the settings file. This keeps an existing file, which already holds the real values:
 
 ```bash
 cd ~/Documents/TheoWAF/class7.5/GCP/Terraform/azure-labs/cross-cloud-iam-entra-id-user-deployment/terraform
 [ -f terraform.tfvars ] || cp terraform.tfvars.example terraform.tfvars
-git check-ignore -v terraform.tfvars    # must print a .gitignore rule
+git check-ignore -v terraform.tfvars
 ```
+
+**Expect:** one line that names a `.gitignore` rule. No output means Git would track the file: stop.
 
 - **New file:** fill in `tenant_id`, `aws_account_id`, and `gcp_organization_id`.
 - **Existing file (rebuild):** the switches may still be set from the last deployment. Reset them:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-sed -i 's/^aws_group_synced.*/aws_group_synced = false/; s/^user_in_group.*/user_in_group    = true/; s/^vm_login_test.*/vm_login_test = false/; s/^ai_agent_enabled.*/ai_agent_enabled = true/' terraform.tfvars
+sed -i 's/^aws_group_synced.*/aws_group_synced = false/; s/^user_in_group.*/user_in_group    = true/; s/^vm_login_test.*/vm_login_test    = false/; s/^ai_agent_enabled.*/ai_agent_enabled = true/' terraform.tfvars
 grep -E '^(aws_group_synced|user_in_group|vm_login_test|ai_agent_enabled)' terraform.tfvars
-# expect: aws_group_synced false, user_in_group true, vm_login_test false, ai_agent_enabled true
-# a missing vm_login_test or ai_agent_enabled line is fine: the defaults are the same
-# no aws_group_synced line means this is the wrong file: run the block again from the cd line
 ```
+
+**Expect** (the order can differ):
+
+```text
+aws_group_synced = false
+user_in_group    = true
+vm_login_test    = false
+ai_agent_enabled = true
+```
+
+- **No `vm_login_test` or `ai_agent_enabled` line:** fine, the defaults are the same.
+- **No `aws_group_synced` line:** this is the wrong file. Run the block again from the `cd` line.
 
 | **Setting**        | **Start with** | **Changes in**                                  |
 |--------------------|----------------|-------------------------------------------------|
@@ -138,85 +151,122 @@ These come from the settings file ([**section 1**](#1-configure)).
 
 ```bash
 cd ~/Documents/TheoWAF/class7.5/GCP/Terraform/azure-labs/cross-cloud-iam-entra-id-user-deployment
+export CLOUDSDK_ACCESSIBILITY_SCREEN_READER=false
 
 tfvar() { sed -nE "s/^$1 *= *\"([^\"]*)\".*/\1/p" terraform/terraform.tfvars; }
 TENANT_ID=$(tfvar tenant_id)
 AWS_ACCOUNT_ID=$(tfvar aws_account_id)
 GCP_ORG_ID=$(tfvar gcp_organization_id)
 
-# Prints only the lengths, so no ID appears on screen or in a screenshot
-echo "tenant ${#TENANT_ID}, AWS account ${#AWS_ACCOUNT_ID}, organization ${#GCP_ORG_ID}"
-# expect: tenant 36, AWS account 12, organization not 0
+printf '%-26s %s\n' \
+  "VALUE" "LENGTH" \
+  "Entra tenant ID" "${#TENANT_ID}" \
+  "AWS account ID" "${#AWS_ACCOUNT_ID}" \
+  "Google organization ID" "${#GCP_ORG_ID}"
 ```
+
+It prints only the lengths, so no ID appears on screen or in a screenshot. The `export` line makes `gcloud` print tables instead of lists in this window only; leave it out if you use a screen reader.
+
+**Expect:**
+
+| **Value**                  | **Expect** |
+|----------------------------|------------|
+| **Entra tenant ID**        | 36         |
+| **AWS account ID**         | 12         |
+| **Google organization ID** | Not 0      |
 
 ### **2.1 Tools**
 
 ```bash
-terraform version      # 1.10 or later
-az version --query '"azure-cli"' -o tsv
-gcloud version | head -1
-aws --version
+printf '%-26s %s\n' \
+  "TOOL" "VERSION" \
+  "Terraform" "$(terraform version | head -1)" \
+  "Azure CLI" "$(az version --query '"azure-cli"' -o tsv)" \
+  "Google Cloud CLI" "$(gcloud version | head -1)" \
+  "AWS CLI" "$(aws --version)"
 ```
+
+**Expect:** a version on every line, with Terraform 1.10 or later.
 
 ### **2.2 Microsoft Entra ID**
 
 ```bash
-az login --tenant "$TENANT_ID"     # Azure CLI 2.61+ opens a Windows sign-in window, not the browser; see section 15.2
-[ "$(az account show --query tenantId -o tsv)" = "$TENANT_ID" ] && echo "Azure tenant: OK"
-
-# The user's domain must be verified
-az rest --method get --url "https://graph.microsoft.com/v1.0/domains?\$select=id,isVerified" \
-  --query "value[?id=='tiqs.net'].isVerified" -o tsv          # expect: true
-
-# The user must not exist yet
-az ad user list --upn entra-id-test-user@tiqs.net --query "length(@)" -o tsv   # expect: 0
-
-# Conditional Access needs Entra ID P1 or P2
-az rest --method get --url "https://graph.microsoft.com/v1.0/subscribedSkus" \
-  --query "value[].[skuPartNumber,capabilityStatus]" -o tsv   # expect AAD_PREMIUM_P2 Enabled (or P1)
-
-# The AWS gallery app from cross-cloud-iam-azure-to-aws-lab must exist
-az ad sp list --display-name "AWS IAM Identity Center (successor to AWS Single Sign-On)" \
-  --query "[].{name:displayName, assignmentRequired:appRoleAssignmentRequired}" -o table
+az login --tenant "$TENANT_ID" --output none
 ```
+
+Azure CLI 2.61 and later opens a Windows sign-in window, not the browser (section 15.2). After signing in, run the checks:
+
+```bash
+GRAPH=https://graph.microsoft.com/v1.0
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "Azure tenant" "$([ "$(az account show --query tenantId -o tsv)" = "$TENANT_ID" ] && echo OK || echo WRONG)" \
+  "Domain verified" "$(az rest --method get --url "$GRAPH/domains?\$select=id,isVerified" --query "value[?id=='tiqs.net'].isVerified" -o tsv)" \
+  "Test users found" "$(az ad user list --upn entra-id-test-user@tiqs.net --query "length(@)" -o tsv)" \
+  "Licenses enabled" "$(az rest --method get --url "$GRAPH/subscribedSkus" --query "join(', ', value[?capabilityStatus=='Enabled'].skuPartNumber)" -o tsv)" \
+  "AWS app needs assignment" "$(az ad sp list --display-name "AWS IAM Identity Center (successor to AWS Single Sign-On)" --query "[0].appRoleAssignmentRequired" -o tsv)"
+```
+
+**Expect:**
+
+| **Check**                    | **Expect**                        | **Why**                                                                             |
+|------------------------------|-----------------------------------|-------------------------------------------------------------------------------------|
+| **Azure tenant**             | `OK`                              | You are signed in to the lab tenant                                                 |
+| **Domain verified**          | `true`                            | The user's domain, `tiqs.net`, is ready                                             |
+| **Test users found**         | `0`                               | The user must not exist yet                                                         |
+| **Licenses enabled**         | Includes `AAD_PREMIUM_P2` (or P1) | Conditional Access needs it                                                         |
+| **AWS app needs assignment** | `true`                            | The AWS app from `cross-cloud-iam-azure-to-aws-lab` exists; blank means it does not |
 
 ### **2.3 Google Cloud**
 
 Workforce pools belong to the organization, so Terraform must run as the organization admin.
 
 ```bash
-gcloud auth login                                # choose the organization admin account in the browser
-gcloud auth application-default login            # choose the same account again (this login is Terraform's)
-GCP_ORG_ADMIN=$(gcloud config get-value account 2>/dev/null)
-
-# The organization that owns the project
-[ "$(gcloud projects describe class-6-5-tiqs --format='value(parent.id)')" = "$GCP_ORG_ID" ] && echo "Project organization: OK"
-
-# The admin needs Workforce Identity Pool Admin on the organization
-gcloud organizations get-iam-policy "$GCP_ORG_ID" \
-  --flatten="bindings[].members" --filter="bindings.members:user:$GCP_ORG_ADMIN" \
-  --format="value(bindings.role)" | grep -E "workforcePoolAdmin|roles/owner"   # expect a line
-
-# Terraform's login must be the same account (prints the domain only)
-curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$(gcloud auth application-default print-access-token)" \
-  | grep -o '"email": *"[^"]*"' | sed 's/.*@//; s/"//'   # expect the organization's domain, not gmail.com
-
-# APIs used by the workforce pool
-gcloud services list --project class-6-5-tiqs --enabled \
-  --filter="config.name:(iam.googleapis.com OR sts.googleapis.com OR iamcredentials.googleapis.com)" \
-  --format="value(config.name)"                # expect all three
+gcloud auth login
+gcloud auth application-default login
 ```
+
+Choose the organization admin account in the browser both times. The second login is Terraform's. Then run the checks:
+
+```bash
+GCP_ORG_ADMIN=$(gcloud config get-value account 2>/dev/null)
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "Project organization" "$([ "$(gcloud projects describe class-6-5-tiqs --format='value(parent.id)')" = "$GCP_ORG_ID" ] && echo OK || echo WRONG)" \
+  "Admin roles" "$(gcloud organizations get-iam-policy "$GCP_ORG_ID" --flatten="bindings[].members" --filter="bindings.members:user:$GCP_ORG_ADMIN" --format="value(bindings.role)" | tr -d '\r' | grep -E "workforcePoolAdmin|roles/owner" | paste -sd' ')" \
+  "Terraform login domain" "$(curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$(gcloud auth application-default print-access-token)" | grep -o '"email": *"[^"]*"' | sed 's/.*@//; s/"//')" \
+  "APIs enabled" "$(gcloud services list --project class-6-5-tiqs --enabled --filter="config.name:(iam.googleapis.com OR sts.googleapis.com OR iamcredentials.googleapis.com)" --format="value(config.name)" | tr -d '\r' | paste -sd' ')"
+```
+
+**Expect:**
+
+| **Check**                  | **Expect**                                             | **Why**                                                                |
+|----------------------------|--------------------------------------------------------|------------------------------------------------------------------------|
+| **Project organization**   | `OK`                                                   | The project belongs to the organization in `terraform.tfvars`          |
+| **Admin roles**            | `roles/iam.workforcePoolAdmin` or `roles/owner`        | Needed to manage the workforce pool                                    |
+| **Terraform login domain** | The organization's domain, not `gmail.com`             | Terraform's login must be the same account; only the domain is printed |
+| **APIs enabled**           | `iam`, `iamcredentials`, and `sts` (`.googleapis.com`) | The workforce pool uses them                                           |
 
 ### **2.4 AWS**
 
 ```bash
-[ "$(aws sts get-caller-identity --query Account --output text)" = "$AWS_ACCOUNT_ID" ] && echo "AWS account: OK"
 INSTANCE_ARN=$(aws sso-admin list-instances --query "Instances[0].InstanceArn" --output text)
-for ps in $(aws sso-admin list-permission-sets --instance-arn "$INSTANCE_ARN" --query "PermissionSets[]" --output text); do
+SETS=$(for ps in $(aws sso-admin list-permission-sets --instance-arn "$INSTANCE_ARN" --query "PermissionSets[]" --output text); do
   aws sso-admin describe-permission-set --instance-arn "$INSTANCE_ARN" --permission-set-arn "$ps" \
     --query "PermissionSet.Name" --output text
-done                                                           # expect BalericaBank-Operator in the list
+done)
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "AWS account" "$([ "$(aws sts get-caller-identity --query Account --output text)" = "$AWS_ACCOUNT_ID" ] && echo OK || echo WRONG)" \
+  "BalericaBank-Operator" "$(grep -q '^BalericaBank-Operator' <<<"$SETS" && echo found || echo MISSING)"
 ```
+
+**Expect:**
+
+| **Check**                 | **Expect** |
+|---------------------------|------------|
+| **AWS account**           | `OK`       |
+| **BalericaBank-Operator** | `found`    |
 
 If the default credentials are not the lab account's admin, set `aws_profile` in `terraform.tfvars`.
 
@@ -229,6 +279,14 @@ terraform fmt -check
 terraform validate
 ```
 
+**Expect:**
+
+| **Command**               | **Expect**                                     |
+|---------------------------|------------------------------------------------|
+| `terraform init -upgrade` | `Terraform has been successfully initialized!` |
+| `terraform fmt -check`    | No output                                      |
+| `terraform validate`      | `Success! The configuration is valid.`         |
+
 ---
 
 ## **3. Prepare a rebuild (skip on a first deployment)**
@@ -239,7 +297,7 @@ A teardown leaves two things behind that block the next deployment: the workforc
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state,expireTime)"
+gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="table(state,expireTime)"
 ```
 
 | **Result**                       | **Meaning**                                                | **Do**             |
@@ -252,8 +310,12 @@ gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --f
 
 ```bash
 gcloud iam workforce-pools undelete entra-cross-cloud-pool --location=global
-gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global --format="value(state)"
-# if that prints DELETED:
+gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global --format="table(state)"
+```
+
+**If the provider's state is `DELETED`,** restore it too. If it is `ACTIVE`, skip this:
+
+```bash
 gcloud iam workforce-pools providers undelete entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global
 ```
 
@@ -264,7 +326,6 @@ This writes a temporary file of `import` blocks. Section 4 deletes it. Without i
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
 cat > import-workforce.tf <<'EOF'
-# Temporary: adopt the existing workforce pool and provider. Delete after the apply.
 import {
   to = google_iam_workforce_pool.entra
   id = "locations/global/workforcePools/entra-cross-cloud-pool"
@@ -283,12 +344,15 @@ The old user would block the new one. SCIM disables the old user after a teardow
 
 ```bash
 STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
-for name in entra-id-test-user; do    # add the added users' names if you rebuild them too
+for name in entra-id-test-user; do
   aws identitystore list-users --identity-store-id "$STORE_ID" \
-    --query "Users[?ends_with(UserName, '${name}@tiqs.net') && UserStatus=='DISABLED'].UserName" --output text
+    --query "Users[?ends_with(UserName, '${name}@tiqs.net') && UserStatus=='DISABLED'].{User:UserName,Status:UserStatus}" --output table
 done
-# expect: one line per old user (nothing if SCIM has not run since the teardown: wait up to 40 minutes and list again)
 ```
+
+**Expect:** one row per old user, with the status `DISABLED`. No rows means SCIM has not run since the teardown: wait up to 40 minutes and list again.
+
+If you rebuild the added users too, add their names after `entra-id-test-user` in both loops.
 
 If the list shows only old users, delete them. This is permanent:
 
@@ -306,10 +370,12 @@ done
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-grep '^aws_group_synced' terraform.tfvars    # must be false; if it is true, do section 1 first
-terraform plan        # compare with the table below
+grep '^aws_group_synced' terraform.tfvars
+terraform plan
 terraform apply
 ```
+
+**Expect** `aws_group_synced = false` first. If it is `true`, answer `no` to the apply and do section 1. Then compare the plan with this table:
 
 | **Case**                                     | **Expect**                          |
 |----------------------------------------------|-------------------------------------|
@@ -322,8 +388,10 @@ Nine of the added resources are the AI audit agent (section 8). The one change p
 
 ```bash
 rm -f import-workforce.tf
-terraform plan        # expect: No changes
+terraform plan
 ```
+
+**Expect:** `No changes. Your infrastructure matches the configuration.`
 
 **Creates:** the generated password, the Entra user and group, the Google Cloud Entra app with its service principal and group assignment, the Conditional Access policy, the group's assignment to the AWS app, the workforce pool and provider, the project role, and the AI audit agent. The Google app gets admin consent for `openid`, `profile`, and `email` (`5-entra-gcp-app.tf`), so users do not see "Need admin approval".
 
@@ -332,38 +400,52 @@ terraform plan        # expect: No changes
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
 GROUP_ID=$(terraform output -raw group_object_id)
-
-az rest --method get --url "https://graph.microsoft.com/v1.0/users/entra-id-test-user@tiqs.net?\$select=userPrincipalName,accountEnabled" \
-  --query "{upn:userPrincipalName, enabled:accountEnabled}" -o table      # expect: Enabled = True
-
-az ad group member list --group "$GROUP_ID" --query "[].userPrincipalName" -o tsv
-# expect: entra-id-test-user@tiqs.net
-
-az rest --method get --url "https://graph.microsoft.com/v1.0/groups/$GROUP_ID/appRoleAssignments" \
-  --query "value[].resourceDisplayName" -o tsv
-# expect both apps: AWS IAM Identity Center (successor to AWS Single Sign-On) and Google Cloud Workforce Identity Federation
-
-az rest --method get --url "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies" \
-  --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
-# expect: enabled
+GRAPH=https://graph.microsoft.com/v1.0
+APPS=$(az rest --method get --url "$GRAPH/groups/$GROUP_ID/appRoleAssignments" --query "value[].resourceDisplayName" -o tsv)
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "User enabled" "$(az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net?\$select=accountEnabled" --query accountEnabled -o tsv)" \
+  "Group members" "$(az ad group member list --group "$GROUP_ID" --query "join(', ', [].userPrincipalName)" -o tsv)" \
+  "AWS app assigned" "$(grep -q '^AWS IAM Identity Center' <<<"$APPS" && echo yes || echo NO)" \
+  "Google app assigned" "$(grep -q '^Google Cloud Workforce Identity Federation' <<<"$APPS" && echo yes || echo NO)" \
+  "MFA policy" "$(az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv)"
 ```
+
+**Expect:**
+
+| **Check**               | **Expect**                                          |
+|-------------------------|-----------------------------------------------------|
+| **User enabled**        | `true`                                              |
+| **Group members**       | `entra-id-test-user@tiqs.net` (and any added users) |
+| **AWS app assigned**    | `yes`                                               |
+| **Google app assigned** | `yes`                                               |
+| **MFA policy**          | `enabled`                                           |
 
 ### **4.2 Verify Google Cloud**
 
 ```bash
-gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global \
-  --format="value(name,state)"                                   # expect state ACTIVE
-
-gcloud iam workforce-pools providers describe entra-oidc \
-  --workforce-pool=entra-cross-cloud-pool --location=global \
-  --format="value(state,oidc.issuerUri,oidc.webSsoConfig.responseType)"
-# expect: ACTIVE  https://login.microsoftonline.com/<TENANT_ID>/v2.0  ID_TOKEN
-
-gcloud projects get-iam-policy class-6-5-tiqs \
-  --flatten="bindings[].members" --filter="bindings.members:workforcePools/entra-cross-cloud-pool" \
-  --format="table(bindings.role,bindings.members)"
-# expect: roles/editor  principalSet://iam.googleapis.com/locations/global/workforcePools/entra-cross-cloud-pool/group/<GROUP_ID>
+cd "$(git rev-parse --show-toplevel)/terraform"
+TENANT_ID=$(sed -n 's/^tenant_id *= *"\(.*\)"/\1/p' terraform.tfvars)
+GROUP_ID=$(terraform output -raw group_object_id)
+provider() { gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global --format="value($1)"; }
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "Workforce pool" "$(gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state)")" \
+  "Provider" "$(provider state)" \
+  "Issuer is the lab tenant" "$([ "$(provider oidc.issuerUri)" = "https://login.microsoftonline.com/$TENANT_ID/v2.0" ] && echo OK || echo WRONG)" \
+  "Response type" "$(provider oidc.webSsoConfig.responseType)" \
+  "Group's project role" "$(gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" --filter="bindings.members:workforcePools/entra-cross-cloud-pool" --format="value(bindings.role,bindings.members)" | grep "/group/$GROUP_ID" | cut -f1)"
 ```
+
+**Expect:**
+
+| **Check**                    | **Expect**     |
+|------------------------------|----------------|
+| **Workforce pool**           | `ACTIVE`       |
+| **Provider**                 | `ACTIVE`       |
+| **Issuer is the lab tenant** | `OK`           |
+| **Response type**            | `ID_TOKEN`     |
+| **Group's project role**     | `roles/editor` |
 
 ---
 
@@ -383,15 +465,20 @@ Assigning the group to the AWS app put it in SCIM scope. The provisioning servic
 
 ```bash
 STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
-
-aws identitystore get-group-id --identity-store-id "$STORE_ID" \
-  --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}'
-
-aws identitystore get-user-id --identity-store-id "$STORE_ID" \
-  --alternate-identifier '{"UniqueAttribute":{"AttributePath":"userName","AttributeValue":"entra-id-test-user@tiqs.net"}}'
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "Group in AWS" "$(aws identitystore get-group-id --identity-store-id "$STORE_ID" --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' >/dev/null && echo yes || echo "NOT YET")" \
+  "User in AWS" "$(aws identitystore get-user-id --identity-store-id "$STORE_ID" --alternate-identifier '{"UniqueAttribute":{"AttributePath":"userName","AttributeValue":"entra-id-test-user@tiqs.net"}}' >/dev/null && echo yes || echo "NOT YET")"
 ```
 
-Both must return an ID before stage 2. If the user is missing and the provisioning log shows **Conflict**, the old AWS user is still there: do section 3.4, then provision again.
+**Expect:**
+
+| **Check**        | **Expect** |
+|------------------|------------|
+| **Group in AWS** | `yes`      |
+| **User in AWS**  | `yes`      |
+
+Both must say `yes` before stage 2. `NOT YET` comes with an AWS error: `ResourceNotFoundException` means SCIM has not copied it. If the user is missing and the provisioning log shows **Conflict**, the old AWS user is still there: do section 3.4, then provision again.
 
 ### **5.2 Stage 2: AWS permission set**
 
@@ -400,17 +487,31 @@ Only after section 5.1 shows the group in AWS. The `sed` line sets `aws_group_sy
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
 sed -i 's/^aws_group_synced.*/aws_group_synced = true/' terraform.tfvars
-grep '^aws_group_synced' terraform.tfvars    # must be true; if it is false, the plan shows no changes
-terraform plan        # expect: 1 to add (aws_ssoadmin_account_assignment.cross_cloud[0])
+grep '^aws_group_synced' terraform.tfvars
+terraform plan
 terraform apply
 terraform output aws_access
 ```
+
+**Expect:**
+
+| **Command**       | **Expect**                                                              |
+|-------------------|-------------------------------------------------------------------------|
+| `grep`            | `aws_group_synced = true` (if it is `false`, the plan shows no changes) |
+| `terraform plan`  | 1 to add: `aws_ssoadmin_account_assignment.cross_cloud[0]`              |
+| `terraform apply` | `Apply complete! Resources: 1 added, 0 changed, 0 destroyed.`           |
 
 **Verify:**
 
 ```bash
 terraform state show 'aws_ssoadmin_account_assignment.cross_cloud[0]' | grep -E 'principal_type|target_type'
-# expect: principal_type = "GROUP", target_type = "AWS_ACCOUNT"
+```
+
+**Expect:**
+
+```text
+principal_type = "GROUP"
+target_type    = "AWS_ACCOUNT"
 ```
 
 ---
@@ -425,8 +526,10 @@ After a rebuild the user is new: it has a new first password and registers MFA a
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-terraform output -raw initial_password     # read it once; do not copy it into any file
+terraform output -raw initial_password; echo
 ```
+
+Read the password once. Do not copy it into any file.
 
 1. Open **<https://myapps.microsoft.com>** and sign in as `entra-id-test-user@tiqs.net` with the first password.
 2. Entra asks for a new password. Set one that is not stored anywhere in the project.
@@ -446,17 +549,21 @@ terraform output -raw initial_password     # read it once; do not copy it into a
 Optional CLI test:
 
 ```bash
-aws configure sso --profile entra-cross-cloud     # start URL: the AWS access portal URL; role: BalericaBank-Operator
+aws configure sso --profile entra-cross-cloud
 aws sso login --profile entra-cross-cloud
 aws ec2 describe-instances --profile entra-cross-cloud --region us-east-1 \
-  --query "Reservations[].Instances[].InstanceId" --output text
+  --query "Reservations[].Instances[].{Instance:InstanceId,State:State.Name}" --output table
 aws sso logout --profile entra-cross-cloud
 ```
+
+When asked, enter the AWS access portal URL as the start URL and choose the role `BalericaBank-Operator`.
+
+**Expect:** a table of instances, or no rows if there are none. An `UnauthorizedOperation` error means the role is wrong.
 
 ### **6.3 Google Cloud**
 
 ```bash
-terraform output -raw gcp_console_sign_in_url
+terraform output -raw gcp_console_sign_in_url; echo
 ```
 
 1. Open the URL in the same private window. Google redirects to Entra; the existing Entra session and MFA are reused.
@@ -495,13 +602,18 @@ terraform output -raw gcp_console_sign_in_url
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
-python python/gate_checker.py                      # all gates (about 3 minutes; terraform plan is most of it)
-python python/gate_checker.py --gates 3-5          # some gates
-python python/gate_checker.py --skip-plan          # everything except terraform plan
-python python/gate_checker.py --expect-revoked     # during the revocation test (section 11)
-python python/gate_checker.py --gates 11 --removed-users john.smith,kevin.williams
-python python/gate_checker.py --color always       # if the terminal shows no colors
+python python/gate_checker.py
 ```
+
+This runs all gates in about 3 minutes; `terraform plan` is most of it. Options:
+
+| **Option**                                             | **Use it for**                         |
+|--------------------------------------------------------|----------------------------------------|
+| `--gates 3-5`                                          | Only some gates                        |
+| `--skip-plan`                                          | Everything except `terraform plan`     |
+| `--expect-revoked`                                     | The revocation test (section 11)       |
+| `--gates 11 --removed-users john.smith,kevin.williams` | Checks that these added users are gone |
+| `--color always`                                       | Colors, if the terminal shows none     |
 
 When the gates finish, the checker writes two reports to `reports/`. Git ignores both, and the next run overwrites them:
 
@@ -549,10 +661,14 @@ In a terminal, PASS is green, FAIL is red, ERROR and MANUAL are yellow, and head
 
 ### **7.3 Offline tests**
 
+These test the checker's logic and make no cloud calls:
+
 ```bash
 cd "$(git rev-parse --show-toplevel)"
-python -m unittest discover -s python/tests -v     # 52 tests of the checker's logic; no cloud calls
+python python/offline_tests.py --suites 1
 ```
+
+**Expect:** a scoreboard with `PASS=58  FAIL=00  ERROR=00` and `RESULT: SELECTED SUITES PASSED.` After the setup in section 13.9, leave out `--suites 1` to run the OpenVAS tests too.
 
 ### **7.4 First run (2026-12-20)**
 
@@ -589,15 +705,24 @@ az login --service-principal --username "$(terraform output -raw ai_agent_client
   --password "$(terraform output -raw ai_agent_client_secret)" --tenant "$TENANT_ID" --allow-no-subscriptions --output none
 
 GRAPH=https://graph.microsoft.com/v1.0
-az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query "{upn:userPrincipalName}" -o tsv
-# expect: entra-id-test-user@tiqs.net
-az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv
-# expect: enabled
-az rest --method patch --url "$GRAPH/users/entra-id-test-user@tiqs.net" --body '{"jobTitle":"changed by the AI agent"}'
-# expect: Forbidden, Authorization_RequestDenied "Insufficient privileges to complete the operation."
+printf '%-26s %s\n' \
+  "AGENT ACTION" "RESULT" \
+  "Read the user" "$(az rest --method get --url "$GRAPH/users/entra-id-test-user@tiqs.net" --query userPrincipalName -o tsv)" \
+  "Read the MFA policy" "$(az rest --method get --url "$GRAPH/identity/conditionalAccess/policies" --query "value[?displayName=='Require MFA for cross-cloud users'].state" -o tsv)" \
+  "Change the user" "$(az rest --method patch --url "$GRAPH/users/entra-id-test-user@tiqs.net" --body '{"jobTitle":"changed by the AI agent"}' 2>&1 | grep -q Authorization_RequestDenied && echo refused || echo "NOT REFUSED")"
 
 rm -rf "$AZURE_CONFIG_DIR"; unset AZURE_CONFIG_DIR
 ```
+
+**Expect:**
+
+| **Agent action**        | **Expect**                                               |
+|-------------------------|----------------------------------------------------------|
+| **Read the user**       | `entra-id-test-user@tiqs.net`                            |
+| **Read the MFA policy** | `enabled`                                                |
+| **Change the user**     | `refused` (Entra answered `Authorization_RequestDenied`) |
+
+`NOT REFUSED` with both reads blank means the sign-in failed, not that the agent changed something.
 
 New permissions can take a few minutes to work. If a read is refused right after the apply, wait, then run the block again from `export`.
 
@@ -607,8 +732,10 @@ Set `ai_agent_enabled = false` in `terraform.tfvars` and apply. Entra then refus
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
-python python/gate_checker.py --gates 13      # follows ai_agent_enabled
+python python/gate_checker.py --gates 13
 ```
+
+**Expect:** gate 13 passes. It follows `ai_agent_enabled`, so it checks that the agent is stopped when the setting is `false`.
 
 ---
 
@@ -631,10 +758,12 @@ vm_login_test = true
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-terraform plan        # added to a running deployment, expect: 9 to add, 1 to change (the workforce provider)
+terraform plan
 terraform apply
-terraform output -raw vm_login_test_url
+terraform output -raw vm_login_test_url; echo
 ```
+
+**Expect:** on a running deployment, 9 to add and 1 to change (the workforce provider), then the VM login URL.
 
 If the first apply says an API is not enabled yet, wait a minute and apply again.
 
@@ -646,7 +775,14 @@ If the first apply says an API is not enabled yet, wait a minute and apply again
 
 ```bash
 whoami; hostname; date -u
-# expect: entra_id_test_user_<8 characters>, entra-login-test.us-central1-a.c.<PROJECT_ID>.internal, the time
+```
+
+**Expect:**
+
+```text
+entra_id_test_user_<8 characters>
+entra-login-test.us-central1-a.c.<PROJECT_ID>.internal
+<the current time in UTC>
 ```
 
 Take a screenshot of the shell and mask it (section 14). New roles can take a few minutes to work; if SSH is refused right after the apply, wait and try again. The yellow warning about `iap.tunnelInstances.accessViaIAP` can appear even when the IAP connection works.
@@ -696,8 +832,12 @@ var.new_user_1
 
 ```bash
 terraform output new_user_upns
-az ad group member list --group CrossCloud_EntraID_Users --query "length(@)"     # expect: 6
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "Entra group members" "$(az ad group member list --group CrossCloud_EntraID_Users --query "length(@)" -o tsv)"
 ```
+
+**Expect:** the five sign-in names, then `6` group members.
 
 **SCIM:** in the Entra admin center, go to **Enterprise applications** > **AWS IAM Identity Center (successor to AWS Single Sign-On)** > **Provisioning logs**. Expect **Success** for the group and the five users. If a user shows **Failure**, see section 15.2.
 
@@ -705,18 +845,18 @@ az ad group member list --group CrossCloud_EntraID_Users --query "length(@)"    
 
 ```bash
 STORE_ID=$(aws sso-admin list-instances --query "Instances[0].IdentityStoreId" --output text)
-for upn in $(terraform output -json new_user_upns | jq -r '.[]'); do
-  printf '%s: ' "$upn"
-  aws identitystore get-user-id --identity-store-id "$STORE_ID" \
-    --alternate-identifier "{\"UniqueAttribute\":{\"AttributePath\":\"userName\",\"AttributeValue\":\"$upn\"}}" \
-    --query UserId --output text >/dev/null && echo in AWS
-done
 GROUP_AWS=$(aws identitystore get-group-id --identity-store-id "$STORE_ID" \
   --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' \
   --query GroupId --output text)
-aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" \
-  --query "length(GroupMemberships)"     # expect: 6
+printf '%-40s %s\n' "USER" "IN AWS"
+for upn in $(terraform output -json new_user_upns | jq -r '.[]' | tr -d '\r'); do
+  printf '%-40s %s\n' "$upn" "$(aws identitystore get-user-id --identity-store-id "$STORE_ID" \
+    --alternate-identifier "{\"UniqueAttribute\":{\"AttributePath\":\"userName\",\"AttributeValue\":\"$upn\"}}" >/dev/null && echo yes || echo "NOT YET")"
+done
+printf '%-40s %s\n' "AWS group members" "$(aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" --query "length(GroupMemberships)" --output text)"
 ```
+
+**Expect:** `yes` for each of the five users, then `6` group members.
 
 If the count is lower, the group request may have finished before the users existed in AWS. Run **Provision on demand** for the group in the portal (up to five members at a time), or wait for the next SCIM cycle (up to 40 minutes).
 
@@ -753,9 +893,11 @@ new_user_5 = ""
 ```
 
 ```bash
-terraform plan     # expect: 0 to add, 2 to change, 11 to destroy; the first user stays in the group and the MFA policy
+terraform plan
 terraform apply
 ```
+
+**Expect:** 0 to add, 2 to change, 11 to destroy. The first user stays in the group and the MFA policy.
 
 - **Entra:** the users go to **Deleted users** for 30 days, then Entra deletes them permanently. They no longer count toward the Conditional Access policy.
 - **AWS:** SCIM can't provision on demand for users deleted in Entra, so their AWS users stay until the next SCIM cycle (up to 40 minutes), which disables them. They can't sign in in the meantime, because the Entra sign-in no longer exists. Don't delete them in AWS by hand while the project is deployed: SCIM manages them. Before a rebuild with the same names, do section 3.4.
@@ -776,10 +918,12 @@ Terraform manages the group membership, so revoke through Terraform. A change ma
 
    ```bash
    cd "$(git rev-parse --show-toplevel)/terraform"
-   grep '^user_in_group' terraform.tfvars    # must be false
-   terraform plan        # expect: 1 to change (azuread_group.cross_cloud members)
+   grep '^user_in_group' terraform.tfvars
+   terraform plan
    terraform apply
    ```
+
+   **Expect:** `user_in_group = false`, then 1 to change (the members of `azuread_group.cross_cloud`).
 
 3. **AWS:** wait for the next SCIM cycle (every 40 minutes). **Provision on demand** for the group did not remove the member on 2026-12-27: it only reported `skipped`, and the automatic cycle removed the member 18 minutes after the apply. That cycle also disables the user in AWS. Then confirm the user is no longer a member:
 
@@ -788,9 +932,12 @@ Terraform manages the group membership, so revoke through Terraform. A change ma
    GROUP_AWS=$(aws identitystore get-group-id --identity-store-id "$STORE_ID" \
      --alternate-identifier '{"UniqueAttribute":{"AttributePath":"DisplayName","AttributeValue":"CrossCloud_EntraID_Users"}}' \
      --query GroupId --output text)
-   aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" \
-     --query "length(GroupMemberships)"     # expect: 0 (1 = the cycle has not run yet: wait and run it again)
+   printf '%-26s %s\n' \
+     "CHECK" "RESULT" \
+     "AWS group members" "$(aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" --query "length(GroupMemberships)" --output text)"
    ```
+
+   **Expect:** `0`. `1` means the cycle has not run yet: wait and run it again.
 
 4. **Fresh-session test.** Close every browser window, open a new private window, and sign in again:
    - My Apps shows neither tile.
@@ -820,9 +967,11 @@ Terraform forgets the pool and provider, so `terraform destroy` leaves them in p
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
 terraform state rm google_iam_workforce_pool_provider.entra google_iam_workforce_pool.entra
-terraform plan -destroy        # expect: no google_iam_workforce_pool or provider in the list
+terraform plan -destroy
 terraform destroy
 ```
+
+**Expect:** no `google_iam_workforce_pool` or provider in the plan. If one is listed, answer `no` to the destroy.
 
 To remove them later as well: `gcloud iam workforce-pools delete entra-cross-cloud-pool --location=global` (Google keeps it for 30 days).
 
@@ -833,6 +982,8 @@ cd "$(git rev-parse --show-toplevel)/terraform"
 terraform plan -destroy
 terraform destroy
 ```
+
+**Expect:** `Destroy complete!` (22 destroyed on 2026-12-27, without the VM or added users).
 
 Google Cloud keeps the deleted workforce pool for 30 days, and the ID `entra-cross-cloud-pool` cannot be reused during that time. Section 3.2 brings it back.
 
@@ -845,11 +996,23 @@ Google Cloud keeps the deleted workforce pool for 30 days, and the ID `entra-cro
 - Once the group leaves the AWS app, the next SCIM cycle deletes the group in AWS but only **disables** the user. The disabled user keeps its email, which blocks a rebuilt user with the same email (section 3.4).
 
 ```bash
-az ad user list --upn entra-id-test-user@tiqs.net --query "length(@)" -o tsv          # expect: 0
-gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state)"   # expect: DELETED (ACTIVE if you used 12.2)
-gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" \
-  --filter="bindings.members:workforcePools/entra-cross-cloud-pool" --format="value(bindings.role)"   # expect: nothing
+cd "$(git rev-parse --show-toplevel)/terraform"
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "Terraform resources" "$(terraform state list | wc -l)" \
+  "Test users found" "$(az ad user list --upn entra-id-test-user@tiqs.net --query "length(@)" -o tsv)" \
+  "Workforce pool" "$(gcloud iam workforce-pools describe entra-cross-cloud-pool --location=global --format="value(state)")" \
+  "Project roles left" "$(gcloud projects get-iam-policy class-6-5-tiqs --flatten="bindings[].members" --filter="bindings.members:workforcePools/entra-cross-cloud-pool" --format="value(bindings.role)" | wc -l)"
 ```
+
+**Expect:**
+
+| **Check**               | **Expect**                            |
+|-------------------------|---------------------------------------|
+| **Terraform resources** | `0`                                   |
+| **Test users found**    | `0`                                   |
+| **Workforce pool**      | `DELETED` (`ACTIVE` if you used 12.2) |
+| **Project roles left**  | `0`                                   |
 
 Then update the [**Current status**](#current-status) table. To deploy again, start at section 1.
 
@@ -873,47 +1036,108 @@ It is a separate Terraform root (`openvas/terraform`) with its own state, `gs://
 Sign in as the organization admin (`<GCP_ORG_ADMIN>`), the same account as section 2.3. Both logins must be that account: it creates the project and links billing.
 
 ```bash
-gcloud auth login                           # choose the account in the browser
-gcloud auth application-default login       # Terraform uses these credentials
-docker info --format '{{.ServerVersion}}'   # expect: a version number (Docker Desktop is running)
-command -v jq openssl                       # expect: two paths (scanctl needs both)
+export CLOUDSDK_ACCESSIBILITY_SCREEN_READER=false
+gcloud auth login
+gcloud auth application-default login
+printf '%-26s %s\n' \
+  "TOOL" "RESULT" \
+  "Docker" "$(docker info --format '{{.ServerVersion}}')" \
+  "jq" "$(command -v jq)" \
+  "openssl" "$(command -v openssl)"
 ```
 
-**Create the dedicated project** next to `class-6-5-tiqs` (same parent, same billing account). The IDs stay in variables and are not printed.
+Choose the account in the browser both times. The second login is Terraform's.
+
+**Expect:**
+
+| **Tool**    | **Expect**                                                     |
+|-------------|----------------------------------------------------------------|
+| **Docker**  | A version number; an error means Docker Desktop is not running |
+| **jq**      | A path (`scanctl` needs it)                                    |
+| **openssl** | A path (`scanctl` needs it)                                    |
+
+> [!NOTE]
+> **Use the active project if you have one.** The dedicated OpenVAS project from the last deployment is kept, empty, and set in `openvas/terraform/terraform.tfvars`. Create a new project only if you have none to use or restore.
+
+**Check the project first:**
 
 ```bash
-read -r PARENT_TYPE PARENT_ID <<<"$(gcloud projects describe class-6-5-tiqs --format='value(parent.type,parent.id)')"
-BILLING=$(gcloud billing projects describe class-6-5-tiqs --format='value(billingAccountName)')
-echo "$BILLING"                                    # expect: billingAccounts/... the same account as Billing > Account management for class-6-5-tiqs
-OV_PROJECT="openvas-lab-$(openssl rand -hex 3)"   # project IDs are global, so add a random part
-echo "$OV_PROJECT"                                 # expect: openvas-lab-xxxxxx
-
-gcloud projects create "$OV_PROJECT" --name="OpenVAS lab" --"$PARENT_TYPE"="$PARENT_ID"
-gcloud billing projects link "$OV_PROJECT" --billing-account="${BILLING#billingAccounts/}" --format="value(billingEnabled)"   # expect: True
-gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleapis.com --project "$OV_PROJECT"
+cd "$(git rev-parse --show-toplevel)/openvas/terraform"
+OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
+printf '%-26s %s\n' \
+  "CHECK" "RESULT" \
+  "Project" "$OV_PROJECT" \
+  "State" "$(gcloud projects describe "$OV_PROJECT" --format="value(lifecycleState)")" \
+  "images_pushed" "$(sed -n 's/^images_pushed *= *//p' terraform.tfvars)"
 ```
 
-Terraform charges its API calls to this project (`billing_project` in `versions.tf`), which is why Service Usage is enabled here first. To use an existing empty project instead, skip the three create lines and set `OV_PROJECT` to its ID.
+`images_pushed` must be `false` (stage 1). Find the **State** in this table:
 
-**Or restore the project you deleted.** A deleted project can be restored for 30 days. This brings back the one in `terraform.tfvars`, so skip the create lines above and the settings below:
+| **Result**                      | **Meaning**                                    | **Do**              |
+|---------------------------------|------------------------------------------------|---------------------|
+| `ACTIVE`                        | Kept from the last deployment and ready to use | Option A, then 13.2 |
+| `DELETE_REQUESTED`              | Deleted less than 30 days ago; can be restored | Option B, then 13.2 |
+| A permission or not found error | Deleted for good, or the ID is wrong           | Option C, then 13.2 |
+| No `terraform.tfvars` file      | First deployment on this computer              | Option C, then 13.2 |
+
+**Option A: use the active project (recommended).**
+
+```bash
+gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleapis.com --project "$OV_PROJECT"
+gcloud billing projects describe "$OV_PROJECT" --format="table(billingEnabled)"
+```
+
+**Expect:** `True`. If it is `False`, run the two `BILLING` lines in option B.
+
+**Option B: restore the deleted project.** This brings back the one in `terraform.tfvars`, so the settings stay as they are:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
 gcloud projects undelete "$OV_PROJECT"
 BILLING=$(gcloud billing projects describe class-6-5-tiqs --format='value(billingAccountName)')
-gcloud billing projects link "$OV_PROJECT" --billing-account="${BILLING#billingAccounts/}" --format="value(billingEnabled)"   # expect: True
+gcloud billing projects link "$OV_PROJECT" --billing-account="${BILLING#billingAccounts/}" --format="table(billingEnabled)"
 gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleapis.com --project "$OV_PROJECT"
 ```
 
-**Settings:**
+**Expect:** `True` for billing.
+
+**Option C: create a dedicated project (only if you have none)** next to `class-6-5-tiqs` (same parent, same billing account). The parent's ID stays in a variable and is not printed; the billing account ID is, so mask it in screenshots.
+
+```bash
+read -r PARENT_TYPE PARENT_ID <<<"$(gcloud projects describe class-6-5-tiqs --format='value(parent.type,parent.id)')"
+BILLING=$(gcloud billing projects describe class-6-5-tiqs --format='value(billingAccountName)')
+OV_PROJECT="openvas-lab-$(openssl rand -hex 3)"
+printf '%-26s %s\n' \
+  "VALUE" "RESULT" \
+  "Billing account" "$BILLING" \
+  "New project ID" "$OV_PROJECT"
+
+gcloud projects create "$OV_PROJECT" --name="OpenVAS lab" --"$PARENT_TYPE"="$PARENT_ID"
+gcloud billing projects link "$OV_PROJECT" --billing-account="${BILLING#billingAccounts/}" --format="table(billingEnabled)"
+gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleapis.com --project "$OV_PROJECT"
+```
+
+**Expect:**
+
+| **Value**           | **Expect**                                                                                       |
+|---------------------|--------------------------------------------------------------------------------------------------|
+| **Billing account** | `billingAccounts/...`, the same account as **Billing > Account management** for `class-6-5-tiqs` |
+| **New project ID**  | `openvas-lab-xxxxxx` (project IDs are global, so the end is random)                              |
+| **Billing enabled** | `True`                                                                                           |
+
+Terraform charges its API calls to this project (`billing_project` in `versions.tf`), which is why Service Usage is enabled here first. To use an existing empty project that is not in `terraform.tfvars`, skip the three create lines, set `OV_PROJECT` to its ID, and run the settings block below.
+
+**Settings for option C (this replaces an existing `terraform.tfvars`):**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 cp terraform.tfvars.example terraform.tfvars
 sed -i "s/^project_id *= *\".*\"/project_id = \"$OV_PROJECT\"/" terraform.tfvars
-grep '^project_id' terraform.tfvars                # expect: project_id = "openvas-lab-xxxxxx"
+grep '^project_id' terraform.tfvars
 ```
+
+**Expect:** `project_id = "openvas-lab-xxxxxx"`, with your new ID.
 
 Run the create lines only once. Running them again (for example in a new window) makes a second, empty project; check with `gcloud projects list --filter="projectId:openvas-lab-*"`. In a new Git Bash window, reload the project ID from the settings file instead:
 
@@ -940,37 +1164,55 @@ The example settings already have the lab values:
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 terraform init
-terraform plan        # expect: no google_cloud_run_v2_service (images_pushed = false)
+terraform plan
 terraform apply
 ```
+
+**Expect:** no `google_cloud_run_v2_service` in the plan, because `images_pushed = false`. If the first apply stops with a 403 "API has not been used", wait a minute and apply again (section 13.8).
 
 Verify:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
-terraform output image_base
-terraform output test_target_ip       # expect: "10.60.0.10"
+printf '%-26s %s\n' \
+  "OUTPUT" "VALUE" \
+  "Image registry" "$(terraform output -raw image_base)" \
+  "Test target IP" "$(terraform output -raw test_target_ip)"
 gcloud compute instances list --project "$OV_PROJECT" \
-  --format="table(name,status,networkInterfaces[0].networkIP,networkInterfaces[0].accessConfigs[0].natIP)"
-# expect: openvas-test-target  RUNNING  10.60.0.10  (no external IP)
-gcloud compute firewall-rules list --project "$OV_PROJECT" --format="table(name,sourceServiceAccounts.list(),targetServiceAccounts.list())"
-# expect: openvas-scan-to-test-target, from the openvas-scan-vm account to the openvas-test-target account
+  --format="table[box,title='VMs'](name,status,networkInterfaces[0].networkIP:label=INTERNAL_IP,networkInterfaces[0].accessConfigs[0].natIP:label=EXTERNAL_IP)"
+gcloud compute firewall-rules list --project "$OV_PROJECT" --filter="name:openvas" \
+  --format="table[box,title='Firewall'](name,sourceServiceAccounts.list().split('@').slice(0:1).join():label=FROM,targetServiceAccounts.list().split('@').slice(0:1).join():label=TO)"
 ```
+
+**Expect:**
+
+| **Check**          | **Expect**                                                                     |
+|--------------------|--------------------------------------------------------------------------------|
+| **Image registry** | `us-central1-docker.pkg.dev/openvas-lab-xxxxxx/openvas`                        |
+| **Test target IP** | `10.60.0.10`                                                                   |
+| **VMs**            | `openvas-test-target`, `RUNNING`, `10.60.0.10`, no external IP                 |
+| **Firewall**       | `openvas-scan-to-test-target`, from `openvas-scan-vm` to `openvas-test-target` |
 
 ### **13.3 Build the images and stage 2: MCP server**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
+OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
 ../build-images.sh
-# expect: Wrote .../images.auto.tfvars (tag YYYYMMDD-HHMMSS). Set images_pushed = true and run terraform apply.
-
 sed -i 's/^images_pushed *= *false/images_pushed = true/' terraform.tfvars
-terraform plan        # expect: google_cloud_run_v2_service.mcp[0] will be created
+terraform plan
 terraform apply
-
-gcloud run services list --project "$OV_PROJECT" --format="value(metadata.name,status.conditions[0].status)"   # expect: openvas-mcp  True
+gcloud run services list --project "$OV_PROJECT" --format="table(metadata.name:label=SERVICE,status.conditions[0].status:label=READY)"
 ```
+
+**Expect:**
+
+| **Command**                | **Expect**                                           |
+|----------------------------|------------------------------------------------------|
+| `build-images.sh`          | `Wrote .../images.auto.tfvars (tag YYYYMMDD-HHMMSS)` |
+| `terraform plan`           | `google_cloud_run_v2_service.mcp[0]` will be created |
+| `gcloud run services list` | `openvas-mcp`, `True`                                |
 
 `True` means the service's startup probe got `200` from `/healthz` inside the container. Don't test `/healthz` with `curl` from outside: Cloud Run reserves some paths that end in `z`, so Google's front end answers `404` before the request reaches the app.
 
@@ -980,14 +1222,24 @@ gcloud run services list --project "$OV_PROJECT" --format="value(metadata.name,s
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
 ../scanctl run 10.60.0.10/32
-# expect: started openvas-scan-YYYYMMDD-HHMMSS-xxxx: expect ~5 min boot, then 1-3 h of feed loading before scanning.
-
 SCAN_ID=$(gcloud compute instances list --project "$OV_PROJECT" --filter="labels.openvas-scan=true" \
   --sort-by=~creationTimestamp --limit=1 --format="value(name)")
-../scanctl status "$SCAN_ID"     # phase, progress, last log lines (from the runner's heartbeat)
-../scanctl serial "$SCAN_ID"     # boot output: Docker install, image pulls
-../scanctl logs "$SCAN_ID"       # runner logs from Cloud Logging
+echo "$SCAN_ID"
 ```
+
+**Expect:** `started openvas-scan-YYYYMMDD-HHMMSS-xxxx`, then the same scan ID. Booting takes about 5 minutes and loading the feeds 1–3 hours before scanning starts.
+
+**Follow the scan.** Run one command at a time; the serial and log output is long:
+
+```bash
+../scanctl status "$SCAN_ID"
+```
+
+| **Command**                    | **Shows**                                                            |
+|--------------------------------|----------------------------------------------------------------------|
+| `../scanctl status "$SCAN_ID"` | Phase, progress, and the last log lines, from the runner's heartbeat |
+| `../scanctl serial "$SCAN_ID"` | Boot output: Docker install and image pulls                          |
+| `../scanctl logs "$SCAN_ID"`   | Runner logs from Cloud Logging                                       |
 
 When the runner finishes, the VM deletes itself. `../scanctl status` then lists no scan VMs.
 
@@ -997,10 +1249,17 @@ To stop early: `../scanctl stop "$SCAN_ID"` uploads a partial report within a mi
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
-../scanctl reports                         # run IDs, newest first, for example 20261221T153000Z
-RUN_ID=$(../scanctl reports | head -1)
-../scanctl fetch "$RUN_ID"                 # to ~/Desktop/OpenVAS-Reports/<RUN_ID>/: report.xml, .csv, .txt, summary.json
+../scanctl reports
 ```
+
+**Expect:** run IDs, newest first, for example `20261221T153000Z`. `no reports yet` means there is nothing to download, so stop here. Otherwise download the newest:
+
+```bash
+RUN_ID=$(../scanctl reports | head -1)
+../scanctl fetch "$RUN_ID"
+```
+
+**Expect:** `report.xml`, `report.csv`, `report.txt`, and `summary.json` in `~/Desktop/OpenVAS-Reports/<RUN_ID>/`.
 
 ### **13.6 AI agents (MCP)**
 
@@ -1028,10 +1287,18 @@ An agent never holds a Google Cloud credential. The MCP server acts for it with 
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
-../scanctl mcp-agents                          # expect: claude-code-operator  operator, claude-code-viewer  viewer
-../scanctl mcp-connect claude-code-viewer      # expect: added openvas-claude-code-viewer to Claude Code
+../scanctl mcp-agents
+../scanctl mcp-connect claude-code-viewer
 ../scanctl mcp-connect claude-code-operator
 ```
+
+**Expect:**
+
+| **Command**                        | **Expect**                                                        |
+|------------------------------------|-------------------------------------------------------------------|
+| `mcp-agents`                       | `claude-code-operator  operator` and `claude-code-viewer  viewer` |
+| `mcp-connect claude-code-viewer`   | `added openvas-claude-code-viewer to Claude Code`                 |
+| `mcp-connect claude-code-operator` | `added openvas-claude-code-operator to Claude Code`               |
 
 Claude Code keeps the token in `~/.claude.json`. Don't share that file or the output of `claude mcp get`, which can show the header.
 
@@ -1050,10 +1317,16 @@ To end the last test without the 1–3 hour feed load, ask the operator to stop 
 
 ```bash
 OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
-gcloud projects get-iam-policy "$OV_PROJECT" --flatten="bindings[].members" \
-  --filter="bindings.members:openvas-mcp@" --format="table(bindings.role,bindings.condition.expression)"
-# expect two rows: openvas_scan_launch_context, and openvas_scan_launcher with the openvas-scan- condition
+gcloud projects get-iam-policy "$OV_PROJECT" --flatten="bindings[].members" --filter="bindings.members:openvas-mcp@" \
+  --format="table[box](bindings.role.basename():label=ROLE,bindings.condition.expression:label=CONDITION)"
 ```
+
+**Expect:**
+
+| **Role**                      | **Condition**                              |
+|-------------------------------|--------------------------------------------|
+| `openvas_scan_launch_context` | None                                       |
+| `openvas_scan_launcher`       | Only names that start with `openvas-scan-` |
 
 **Revoke or rotate.** To revoke an agent, delete its line from `mcp_agents` and apply; the server stops accepting its token within about a minute. For a new token, replace it and connect again:
 
@@ -1070,8 +1343,15 @@ terraform apply -replace='random_password.mcp_agent["claude-code-viewer"]'
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
 gcloud compute instances list --project "$OV_PROJECT" --filter="labels.openvas-scan=true" --format="table(name,zone.basename(),status)"
-# expect: no scan VMs. For each one listed (deletes the VM and its disk, no report):
-# gcloud compute instances delete <SCAN_ID> --project "$OV_PROJECT" --zone <ZONE>
+```
+
+**Expect:** no VMs. A warning that the filter key was not present means the same. If a scan VM is listed, delete it. This removes the VM and its disk without asking, and leaves no report:
+
+```bash
+gcloud compute instances list --project "$OV_PROJECT" --filter="labels.openvas-scan=true" --format="value(name,zone.basename())" \
+  | tr -d '\r' | while read -r VM ZONE; do
+      gcloud compute instances delete "$VM" --project "$OV_PROJECT" --zone "$ZONE" --quiet </dev/null
+    done
 ```
 
 **Then destroy:**
@@ -1079,10 +1359,12 @@ gcloud compute instances list --project "$OV_PROJECT" --filter="labels.openvas-s
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 BUCKET=$(terraform output -raw bucket)
-gcloud storage rm --recursive --all-versions "gs://$BUCKET/**"   # the bucket has force_destroy = false
+gcloud storage rm --recursive --all-versions "gs://$BUCKET/**"
 terraform destroy
-terraform state list          # expect: nothing
+printf '%-26s %s\n' "Terraform resources left" "$(terraform state list | wc -l)"
 ```
+
+**Expect:** `Destroy complete!`, then `0` resources left. The bucket is emptied first because it has `force_destroy = false`.
 
 If the destroy stops partway, fix the cause (section 13.8) and run `terraform destroy` again. If Terraform asks for a backend initialization, for example after the offline tests (section 13.9), run `terraform init -reconfigure` first.
 
@@ -1134,17 +1416,53 @@ claude mcp remove --scope user openvas-claude-code-operator
 
 ### **13.9 Offline tests**
 
-Neither needs credentials or makes cloud calls. Run both after any change in `openvas/`.
+These need no credentials and make no cloud calls. Run them after any change in `openvas/` or `python/`.
+
+**Set up once:**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
-terraform init -backend=false     # once; leaves the state bucket alone
-terraform test                    # expect: Success! 10 passed, 0 failed (mock Google provider; your terraform.tfvars does not change the results)
-
+terraform init -backend=false
 cd ../mcp_server
-python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt -r requirements-dev.txt
-.venv/Scripts/python -m ruff check . && .venv/Scripts/python -m pytest -q   # expect: 27 passed
+python -m venv .venv
+.venv/Scripts/python -m pip install --quiet -r requirements.txt -r requirements-dev.txt
 ```
+
+`-backend=false` leaves the state bucket alone. Run that `terraform init` line again if the Terraform suite says a provider is missing.
+
+**Run all the tests:**
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+python python/offline_tests.py
+```
+
+**Expect** (about 10 seconds; the times vary):
+
+```text
+================================================================================================
+FINAL SCOREBOARD - OFFLINE TESTS
+================================================================================================
+Suite 1: Gate checker and runner (unittest) PASS=58  FAIL=00  ERROR=00  TIME=  0s  -> PASS
+Suite 2: OpenVAS Terraform plans            PASS=10  FAIL=00  ERROR=00  TIME=  5s  -> PASS
+Suite 3: OpenVAS MCP server lint (ruff)     PASS=01  FAIL=00  ERROR=00  TIME=  0s  -> PASS
+Suite 4: OpenVAS MCP server (pytest)        PASS=27  FAIL=00  ERROR=00  TIME=  6s  -> PASS
+------------------------------------------------------------------------------------------------
+PASS   : 96
+FAIL   : 0
+ERROR  : 0
+Suites fully passed: 4 of 4
+
+RESULT: ALL 4 SUITES PASSED.
+```
+
+- **PASS:** every test in the suite passed.
+- **FAIL:** a test failed. The suite's last lines are printed above the scoreboard.
+- **ERROR:** the suite did not run, crashed, or is not set up yet.
+
+The exit code is 0 when every suite passed, and 2 otherwise. To run only some suites, use for example `--suites 2 4`. The Terraform tests use a mock Google provider, and your `terraform.tfvars` does not change the results.
+
+**What the 10 Terraform tests check:**
 
 | **Test**                            | **Checks**                                                                                                                                                    |
 |-------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -1211,9 +1529,30 @@ Work through the layers in order: **Entra sign-in and MFA** > **app assignment**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-terraform state list                                   # what Terraform manages
-terraform output                                        # sign-in URLs and status (the password stays hidden)
-az rest --method get --url "https://graph.microsoft.com/v1.0/users/entra-id-test-user@tiqs.net?\$select=accountEnabled" --query accountEnabled
-gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global
-aws sso-admin list-instances
+terraform state list
 ```
+
+```bash
+terraform output
+```
+
+```bash
+az rest --method get --url "https://graph.microsoft.com/v1.0/users/entra-id-test-user@tiqs.net?\$select=accountEnabled" --query "{UserEnabled:accountEnabled}" -o table
+```
+
+```bash
+gcloud iam workforce-pools providers describe entra-oidc --workforce-pool=entra-cross-cloud-pool --location=global \
+  --format="table(state,oidc.webSsoConfig.responseType:label=RESPONSE_TYPE)"
+```
+
+```bash
+aws sso-admin list-instances --query "Instances[].{Name:Name,Status:Status}" --output table
+```
+
+| **Command**                  | **Shows**                                           |
+|------------------------------|-----------------------------------------------------|
+| `terraform state list`       | What Terraform manages                              |
+| `terraform output`           | Sign-in URLs and status (the password stays hidden) |
+| `az rest`                    | Whether the user is enabled                         |
+| `gcloud iam workforce-pools` | Whether the workforce provider is active            |
+| `aws sso-admin`              | Whether IAM Identity Center is active               |
