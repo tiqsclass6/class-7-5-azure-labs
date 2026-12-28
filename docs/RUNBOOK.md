@@ -28,7 +28,7 @@ Follow sections 1 to 12 in order. Sections 7 to 11 need a live deployment.
 - [**7. Gate checks**](#7-gate-checks)
 - [**8. AI audit agent in Entra**](#8-ai-audit-agent-in-entra)
 - [**9. Server login test (optional)**](#9-server-login-test-optional)
-- [**10. Add five users (optional)**](#10-add-five-users-optional)
+- [**10. Add four users (optional)**](#10-add-four-users-optional)
 - [**11. Revocation test**](#11-revocation-test)
 
 ### **Remove**
@@ -817,36 +817,51 @@ Set `vm_login_test = false` in `terraform.tfvars` and apply. This deletes the VM
 
 ---
 
-## **10. Add five users (optional)**
+## **10. Add four users (optional)**
 
-Five more users get the same access as the first one: AWS with `BalericaBank-Operator` and Google Cloud with the project role, both behind MFA. The code is in `terraform/10-additional-users.tf`. Access still comes from the group, so neither cloud changes: SCIM copies the users to AWS, and Google Cloud reads the group from the sign-in token.
+Four more users get the same access as the first one, which makes five in total: AWS with `BalericaBank-Operator` and Google Cloud with the project role, both behind MFA. The code is in `terraform/10-additional-users.tf`. Access still comes from the group, so neither cloud changes: SCIM copies the users to AWS, and Google Cloud reads the group from the sign-in token.
+
+The code has room for a fifth added user (`new_user_5`); it stays empty here.
 
 ### **10.1 Before you apply**
 
-- **Usernames** are `first.last` (for example `jane.doe`): letters and hyphens, one dot. An empty value (press Enter) means no user, so you can add fewer than five. Terraform adds `@tiqs.net` and takes the first and last names from the username, because AWS SCIM needs both.
-- **Licensing:** Conditional Access needs an Entra ID P1 or P2 license for each user it covers. The tenant has one P2 license, already used. MFA is still enforced without the extra licenses, but Microsoft's terms require them.
+- **Run the full gate check first** (section 7). Gate 05 fails while the added users exist, so this is the run that can pass all 13 gates.
+- **Usernames** are `first.last` (for example `jane.doe`): letters and hyphens, one dot. Terraform adds `@tiqs.net` and takes the first and last names from the username, because AWS SCIM needs both. An empty value means no user.
+- **Reused names:** a user from an earlier deployment can still be in AWS, disabled, and block the new one. Use new names, or delete the old users in section 3.4 before you deploy.
+- **Licensing:** Conditional Access needs an Entra ID P1 or P2 license for each user it covers: five here. The tenant has one. MFA is still enforced without the extra licenses, but Microsoft's terms require them. Remove the users (section 10.6) as soon as the tests are done.
 - **Run it in Git Bash**, signed in as in section 2.2. After apply, Terraform runs `bash` and `az rest` to start the SCIM sync. In PowerShell, `bash` can open WSL instead, which has no Azure CLI login.
 
 ### **10.2 Apply**
 
+In `terraform.tfvars`, fill in four names and leave the fifth empty:
+
+```hcl
+new_user_1 = "jane.doe"
+new_user_2 = "john.smith"
+new_user_3 = "mary.jones"
+new_user_4 = "kevin.williams"
+new_user_5 = ""
+```
+
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
+grep '^new_user_' terraform.tfvars
+terraform plan
 terraform apply
 ```
 
-Terraform asks for five values, one at a time:
+**Expect:**
 
-```text
-var.new_user_1
-  Added user 1: username as first.last (for example jane.doe). ...
-  Enter a value: jane.doe
-```
+| **Item**      | **Expect**                                                                 |
+|---------------|----------------------------------------------------------------------------|
+| **Settings**  | Four names, and `new_user_5 = ""`                                          |
+| **Plan**      | `9 to add, 2 to change, 0 to destroy`                                      |
+| **To add**    | 4 passwords, 4 users, and the SCIM sync                                    |
+| **To change** | The group members and the MFA policy                                       |
+| **Last line** | `SCIM: provision on demand requested for the group and 4 added users. ...` |
 
-- **Expect:** `Plan: 11 to add, 2 to change, 0 to destroy`. That is 5 passwords, 5 users, and the SCIM sync to add; the group members and the MFA policy to change.
 - **The member lists show the first user's ID with a `-` and then `(known after apply)`.** That is normal: the new list can't be known until the users exist, and it still contains the first user.
-- **At the end, expect:** `SCIM: provision on demand requested for the group and 5 added users.`
-
-**Every later `plan`, `apply`, and `destroy` asks for the five names again.** Type the same names: a different name replaces that user, with a new password. To stop the prompts, put the five names in `terraform.tfvars` (`new_user_1 = "jane.doe"`, and so on).
+- **Keep the names in `terraform.tfvars` until section 10.6.** A different name replaces that user, with a new password. If a line is missing, every `plan`, `apply`, and `destroy` asks for that name; press Enter for no user.
 
 ### **10.3 Verify**
 
@@ -859,9 +874,9 @@ printf '%-26s %s\n' \
   "Entra group members" "$(az ad group member list --group CrossCloud_EntraID_Users --query "length(@)" -o tsv)"
 ```
 
-**Expect:** the five sign-in names, then `6` group members.
+**Expect:** the four sign-in names, then `5` group members (the first user and the four added ones).
 
-**SCIM:** in the Entra admin center, go to **Enterprise applications** > **AWS IAM Identity Center (successor to AWS Single Sign-On)** > **Provisioning logs**. Expect **Success** for the group and the five users. If a user shows **Failure**, see section 15.2.
+**SCIM:** in the Entra admin center, go to **Enterprise applications** > **AWS IAM Identity Center (successor to AWS Single Sign-On)** > **Provisioning logs**. Expect **Success** for the group and the four users. If a user shows **Failure**, see section 15.2.
 
 **AWS:**
 
@@ -878,7 +893,7 @@ done
 printf '%-40s %s\n' "AWS group members" "$(aws identitystore list-group-memberships --identity-store-id "$STORE_ID" --group-id "$GROUP_AWS" --query "length(GroupMemberships)" --output text)"
 ```
 
-**Expect:** `yes` for each of the five users, then `6` group members.
+**Expect:** `yes` for each of the four users, then `5` group members.
 
 If the count is lower, the group request may have finished before the users existed in AWS. Run **Provision on demand** for the group in the portal (up to five members at a time), or wait for the next SCIM cycle (up to 40 minutes).
 
@@ -892,6 +907,15 @@ terraform output -json new_user_initial_passwords | jq -r '."jane.doe"'
 
 Each user follows section 6: sign in at **<https://myapps.microsoft.com>** in a private window, set a new password, and register MFA. Then AWS through the `aws_access_portal_url` output, and Google Cloud through the `gcp_console_sign_in_url` output.
 
+When all four have signed in to both clouds, wait 10 minutes for the Entra log and run the gates again. `--report` keeps the full report from section 7.1:
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+python python/gate_checker.py --report "$(mktemp -d)/gates-added-users.json"
+```
+
+**Expect:** 12 of 13 gates pass and the result is `NOT READY`, only because gate 05 fails on `Enough Entra ID P1/P2 licenses for the covered users` (`5 covered user(s), 1 license(s)`).
+
 ### **10.5 Revoke an added user**
 
 Add their username to `revoked_new_users` in `terraform.tfvars` and apply:
@@ -904,9 +928,10 @@ Terraform removes them from the group, so Entra blocks Google Cloud at once. AWS
 
 ### **10.6 Remove the added users (keep the rest)**
 
-Use this to go back to the single licensed user. Add these lines to `terraform.tfvars`, which also stops the prompts:
+Use this to go back to the single licensed user. Empty the names in `terraform.tfvars`, and clear the revoked list if you used it:
 
 ```hcl
+revoked_new_users = []
 new_user_1 = ""
 new_user_2 = ""
 new_user_3 = ""
@@ -919,15 +944,15 @@ terraform plan
 terraform apply
 ```
 
-**Expect:** 0 to add, 2 to change, 11 to destroy. The first user stays in the group and the MFA policy.
+**Expect:** 0 to add, 2 to change, 9 to destroy. The first user stays in the group and the MFA policy.
 
 - **Entra:** the users go to **Deleted users** for 30 days, then Entra deletes them permanently. They no longer count toward the Conditional Access policy.
 - **AWS:** SCIM can't provision on demand for users deleted in Entra, so their AWS users stay until the next SCIM cycle (up to 40 minutes), which disables them. They can't sign in in the meantime, because the Entra sign-in no longer exists. Don't delete them in AWS by hand while the project is deployed: SCIM manages them. Before a rebuild with the same names, do section 3.4.
-- **To add users again:** delete the five lines and apply; Terraform asks for the names.
+- **To add users again:** fill in the names and apply (section 10.2).
 
 ### **10.7 Teardown**
 
-`terraform destroy` (section 12) asks for the five names unless they are set in `terraform.tfvars`, and deletes any added users along with everything else.
+`terraform destroy` (section 12) asks for any `new_user_` name that is not set in `terraform.tfvars`, and deletes any added users along with everything else.
 
 ---
 
@@ -977,7 +1002,7 @@ Terraform manages the group membership, so revoke through Terraform. A change ma
 ### **12.1 Before you start**
 
 - **Evidence:** capture and mask what you need first (section 14), including the gate report (section 7) and the Entra sign-in log.
-- **Added users:** `terraform destroy` asks for the five names unless they are set in `terraform.tfvars` (section 10.7).
+- **Added users:** `terraform destroy` asks for any `new_user_` name that is not set in `terraform.tfvars` (section 10.7).
 - **Choose one:** 12.2 if you plan to rebuild, 12.3 to remove everything. Both delete the server login test VM if it exists.
 
 Except that VM (section 9), none of these resources is billed by the hour, so leaving the project deployed has no running cost. Remove it when testing is finished so that the test user and its access do not linger.

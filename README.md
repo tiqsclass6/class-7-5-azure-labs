@@ -287,7 +287,7 @@ Set `user_in_group = false` and apply. After SCIM syncs, a fresh sign-in reaches
 terraform apply     # asks for five usernames as first.last; expect: 11 to add, 2 to change
 ```
 
-Terraform creates the five users with generated first passwords, adds them to the group and the MFA policy, and asks Entra to copy them to AWS at once (provision on demand). Neither cloud needs a change, because access comes from the group. Revoke one with `revoked_new_users`. [**Runbook section 10**](docs/RUNBOOK.md#10-add-five-users-optional).
+Terraform creates the five users with generated first passwords, adds them to the group and the MFA policy, and asks Entra to copy them to AWS at once (provision on demand). Neither cloud needs a change, because access comes from the group. Revoke one with `revoked_new_users`. [**Runbook section 10**](docs/RUNBOOK.md#10-add-four-users-optional).
 
 Verified on 2026-12-20: all five users were created in Entra and in AWS, and both groups had six members.
 
