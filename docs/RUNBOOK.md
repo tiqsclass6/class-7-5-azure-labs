@@ -92,6 +92,8 @@ Follow sections 1 to 12 in order. Sections 7 to 11 need a live deployment.
 | 2026-12-27 | **Main deployment rebuilt** (sections 3 to 5): stage 1 at 21:40 UTC (2 imported, 19 added, 1 changed), then stage 2. MFA sign-ins: AWS 21:59, Google Cloud 22:05 UTC. Gates: 12 of 13, no FAIL; gate 10 MANUAL, Google sign-in not found yet (the Entra log has it). AI agent test passed (22:13 UTC); agent then stopped, gate 13 passed. Server login test passed: SSH login worked (22:18 UTC), VM deleted. Section 10 skipped.                                                           |
 | 2026-12-27 | **Revocation tested, then main deployment torn down** (sections 11 and 12.3): Entra removed the member at 22:25 UTC; SCIM removed it in AWS and disabled the user at 22:32 UTC (membership 0). No new sign-in was tried, so refusal was not tested this time. Destroy at 22:46 UTC: 22 destroyed, state empty; SCIM deleted the AWS group at 22:57 UTC. The workforce pool is `DELETED`: start the next rebuild with sections 1 and 3.1 to 3.4.                                              |
 | 2026-12-28 | **OpenVAS deployed in a new project, then torn down** (section 13). Scan started 23:07 UTC on 2026-12-27, stopped before scanning: no report. MCP permission tests passed. The first destroy (about 00:50 UTC) failed on the subnet: the scan VM from the last MCP test was still running and could no longer delete itself. VM deleted by hand, second destroy finished at 01:06 UTC: state empty, nothing left. Project then deleted; the older empty one is kept.                         |
+| 2026-12-28 | **Main deployment rebuilt** (sections 3 to 5): stage 1 at 02:03 UTC (2 imported, 19 added, 1 changed), SCIM sync 02:17, stage 2 at 02:36. MFA sign-ins: AWS 02:39, Google Cloud 02:50 UTC. **All 13 gates passed** (77 PASS, 0 MANUAL). AI agent test passed; agent stopped at 03:29, gate 13 passed. Server login test: VM created 04:40, SSH login allowed 04:41, VM deleted. The AWS CLI test did not finish (section 6.2). Section 10 skipped.                                           |
+| 2026-12-28 | **Revocation tested, then main deployment torn down** (sections 11 and 12.3): Entra removed the member at 04:51 UTC; SCIM removed it in AWS and disabled the user at 04:57 (membership 0). No new sign-in was tried. Membership restored 05:01. The first destroy (05:10) hit the 404 on the agent's secret; the second finished at 05:13. State empty, AWS group gone. Pool `DELETED`: start with sections 1 and 3.1 to 3.4.                                                                |
 
 Update this table after every apply or destroy.
 
@@ -546,19 +548,37 @@ Read the password once. Do not copy it into any file.
 2. Expand the lab account and select **BalericaBank-Operator** > **Management console**.
 3. In **EC2 > Instances** (us-east-1), the list loads. The permission set allows Describe everywhere and Start, Stop, and Reboot only on instances tagged `Project=BalericaBank` and `Environment=SEIR`.
 
-Optional CLI test:
+**Optional CLI test.** Run the first command alone and answer its questions before you paste anything else:
 
 ```bash
-aws configure sso --profile entra-cross-cloud
-aws sso login --profile entra-cross-cloud
+aws configure sso --profile entra-cross-cloud --no-browser
+```
+
+| **Question**                 | **Answer**                                                                                       |
+|------------------------------|--------------------------------------------------------------------------------------------------|
+| **SSO session name**         | `entra-cross-cloud`                                                                              |
+| **SSO start URL**            | The AWS access portal URL from step 1                                                            |
+| **SSO region**               | `us-east-1`                                                                                      |
+| **SSO registration scopes**  | Press Enter                                                                                      |
+| **The sign-in URL it shows** | Open it in the test user's private window, choose **Allow access**, then come back to the window |
+| **Account and role**         | The lab account and `BalericaBank-Operator`, if it asks                                          |
+| **Region and output format** | `us-east-1`, then press Enter                                                                    |
+
+The profile is saved only after the last question. Check it, then use it:
+
+```bash
+aws configure list-profiles | grep -x entra-cross-cloud || echo "NOT SAVED"
+```
+
+**Expect:** `entra-cross-cloud`. `NOT SAVED` means the setup stopped early (seen on 2026-12-28): run the first command again.
+
+```bash
 aws ec2 describe-instances --profile entra-cross-cloud --region us-east-1 \
   --query "Reservations[].Instances[].{Instance:InstanceId,State:State.Name}" --output table
 aws sso logout --profile entra-cross-cloud
 ```
 
-When asked, enter the AWS access portal URL as the start URL and choose the role `BalericaBank-Operator`.
-
-**Expect:** a table of instances, or no rows if there are none. An `UnauthorizedOperation` error means the role is wrong.
+**Expect:** a table of instances, or no rows if there are none. An `UnauthorizedOperation` error means the role is wrong. `aws sso logout` signs out every AWS SSO session on this computer, not only this one.
 
 ### **6.3 Google Cloud**
 
@@ -615,7 +635,7 @@ This runs all gates in about 3 minutes; `terraform plan` is most of it. Options:
 | `--gates 11 --removed-users john.smith,kevin.williams` | Checks that these added users are gone |
 | `--color always`                                       | Colors, if the terminal shows none     |
 
-When the gates finish, the checker writes two reports to `reports/`. Git ignores both, and the next run overwrites them:
+When the gates finish, the checker writes two reports to `reports/`. Git ignores both, and the next run overwrites them, even a run of one gate (add `--report` to keep the full one):
 
 | **File**           | **Contents**                                                                     |
 |--------------------|----------------------------------------------------------------------------------|
@@ -732,8 +752,10 @@ Set `ai_agent_enabled = false` in `terraform.tfvars` and apply. Entra then refus
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
-python python/gate_checker.py --gates 13
+python python/gate_checker.py --gates 13 --report "$(mktemp -d)/gate13.json"
 ```
+
+`--report` keeps the full report from section 7.1; without it, this run would overwrite that report.
 
 **Expect:** gate 13 passes. It follows `ai_agent_enabled`, so it checks that the agent is stopped when the setting is `false`.
 
@@ -743,7 +765,7 @@ python python/gate_checker.py --gates 13
 
 `terraform/12-vm-login-test.tf` creates a small Ubuntu VM on Google Cloud that the Entra group can open a shell on, with the same Entra sign-in and MFA as the console. It is off by default (`vm_login_test = false`). First login: 2026-12-23, 20:03 UTC.
 
-- **Access:** SSH arrives only through Identity-Aware Proxy; the VM has no external IP. The group gets `roles/compute.osLogin` (a normal shell, no sudo) and `roles/iap.tunnelResourceAccessor` on this VM only.
+- **Access:** SSH arrives only through Identity-Aware Proxy; the VM has no external IP. The group gets `roles/compute.osLogin` and `roles/iap.tunnelResourceAccessor` on this VM only. Its users still get **sudo**: the group's project-wide `roles/editor` includes `compute.instances.osAdminLogin` (Google's log shows `ADMIN_LOGIN` allowed on 2026-12-28).
 - **Username:** the provider maps `google.posix_username` to the part of the sign-in name before the `@`, plus `_` and the first 8 characters of the user's Entra object ID, for example `entra_id_test_user_1a2b3c4d` (Google turned hyphens into underscores on 2026-12-23). Each rebuilt user needs a new name, because Google keeps the old one reserved. OS Login usernames must not contain a period, so the added users (`first.last`) may be refused.
 - **Preview:** Google lists OS Login for workforce users as a Preview feature.
 - **Cost:** an `e2-micro` VM with a 10 GB disk, billed while it exists. Turn it off after the test.
@@ -983,7 +1005,7 @@ terraform plan -destroy
 terraform destroy
 ```
 
-**Expect:** `Destroy complete!` (22 destroyed on 2026-12-27, without the VM or added users).
+**Expect:** `Destroy complete!` (22 destroyed without the VM or added users).
 
 Google Cloud keeps the deleted workforce pool for 30 days, and the ID `entra-cross-cloud-pool` cannot be reused during that time. Section 3.2 brings it back.
 
@@ -1425,7 +1447,7 @@ cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 terraform init -backend=false
 cd ../mcp_server
 python -m venv .venv
-.venv/Scripts/python -m pip install --quiet -r requirements.txt -r requirements-dev.txt
+.venv/Scripts/python -m pip install --quiet --disable-pip-version-check -r requirements.txt -r requirements-dev.txt
 ```
 
 `-backend=false` leaves the state bucket alone. Run that `terraform init` line again if the Terraform suite says a provider is missing.
@@ -1522,7 +1544,7 @@ Work through the layers in order: **Entra sign-in and MFA** > **app assignment**
 | **`bash: <NAME>: No such file or directory`**                                            | Shell                   | A placeholder in angle brackets was run as a command; bash reads `<` as "read from a file"                                                                                                                                                                                                                                            | Run section 2.0, then copy the block unchanged                                                                                                                                                                                                                                                                              |
 | **`gcloud auth login`: "You attempted to log in as account [...]"**                      | Google sign-in          | Something other than an account (for example an ID) was given after `login`                                                                                                                                                                                                                                                           | Run `gcloud auth login` with nothing after it, and choose the account in the browser                                                                                                                                                                                                                                        |
 | **SSH-in-browser: "An error occurred while requesting for the public key certificate"**  | Google OS Login         | The Linux username is still held by a deleted user of the same name ("The specified username or UID is not unique"), so Google creates no Linux account for the new user                                                                                                                                                              | The mapping in `8-gcp-workforce.tf` adds part of the object ID to the username. Apply it, close all private windows, and sign in again (section 9.2)                                                                                                                                                                        |
-| **`terraform destroy`: 404 "Unable to read the company information from the directory"** | Entra (Microsoft Graph) | Seen on 2026-12-27 while removing the AI agent's secret. The app and secret still existed, so it was probably a temporary Entra error                                                                                                                                                                                                 | Run `terraform destroy` again. Do not use `terraform state rm`: it would leave the app and its secret in Entra                                                                                                                                                                                                              |
+| **`terraform destroy`: 404 "Unable to read the company information from the directory"** | Entra (Microsoft Graph) | Seen twice, on 2026-12-27 and 2026-12-28. Terraform deleted the AI agent's service principal and its secret at the same time; Entra's audit log shows the secret's removal failing (`DirectoryObjectNotFoundException`) within milliseconds of the service principal's deletion                                                       | Since 2026-12-28 the code removes the secret first (`depends_on` in `11-ai-agent.tf`). If it still happens, run `terraform destroy` again. Do not use `terraform state rm`: it would leave the app and its secret in Entra                                                                                                  |
 | **Stage 1 fails on `aws_ssoadmin_account_assignment` although the switches were reset**  | Local settings          | The reset ran in the repo root, on a second `terraform.tfvars` there. Terraform reads only `terraform/terraform.tfvars`                                                                                                                                                                                                               | Run the reset in section 1 again, from its `cd` line, and delete the file in the repo root                                                                                                                                                                                                                                  |
 
 ### **15.3 Commands**

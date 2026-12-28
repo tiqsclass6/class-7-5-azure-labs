@@ -87,7 +87,8 @@ resource "google_compute_instance" "vm_login" {
   }
 }
 
-# Both roles are on this one VM, not the project. osLogin gives a normal shell, without sudo.
+# Both roles are on this one VM, not the project. osLogin gives a normal shell, but the
+# group's project-wide roles/editor includes compute.instances.osAdminLogin, so its users get sudo.
 resource "google_compute_instance_iam_member" "vm_login" {
   count = local.vm_login
 

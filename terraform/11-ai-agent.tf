@@ -66,4 +66,8 @@ resource "azuread_application_password" "ai_agent" {
   application_id = azuread_application.ai_agent.id
   display_name   = "terraform"
   end_date       = time_rotating.ai_agent_secret.rotation_rfc3339
+
+  # Destroy removes the secret before the service principal. Deleting both at once made
+  # Entra answer the secret's removal with a 404 (docs/RUNBOOK.md section 15.2).
+  depends_on = [azuread_service_principal.ai_agent]
 }
