@@ -89,6 +89,9 @@ Follow sections 1 to 12 in order. Sections 7 to 11 need a live deployment.
 | 2026-12-27 | **Main deployment rebuilt** (sections 3 to 5): stage 1 at 05:22 UTC (2 imported, 19 added, 1 changed), then stage 2. Sign-ins with MFA: AWS 05:40, Google Cloud 05:41 UTC. Gates: 12 of 13; gate 10 MANUAL, not run again. AI agent test passed again (05:45 UTC), and the agent was disabled and enabled again. Server login test passed: VM created at 05:50 UTC, SSH login worked, VM deleted (section 9).                                                                                |
 | 2026-12-27 | **Revocation tested again** (section 11): Entra removed the member at 05:59 UTC; SCIM removed it in AWS and disabled the user at 06:17 UTC (membership 0). A new Google Cloud sign-in was refused at 07:41 UTC (AADSTS50105); the Entra log shows no new AWS sign-in attempt. Membership then restored in Entra; the sync back to AWS was not checked before the teardown.                                                                                                                   |
 | 2026-12-27 | **Main deployment torn down** (section 12.3) by 07:53 UTC: the first destroy stopped with a 404 on the AI agent's secret, and a second run removed the last 3 resources. State empty; the group is gone from AWS, where the old user is disabled. The workforce pool is `DELETED`: the next rebuild starts with sections 1 and 3.1 to 3.4.                                                                                                                                                   |
+| 2026-12-27 | **Main deployment rebuilt** (sections 3 to 5): stage 1 at 21:40 UTC (2 imported, 19 added, 1 changed), then stage 2. MFA sign-ins: AWS 21:59, Google Cloud 22:05 UTC. Gates: 12 of 13, no FAIL; gate 10 MANUAL, Google sign-in not found yet (the Entra log has it). AI agent test passed (22:13 UTC); agent then stopped, gate 13 passed. Server login test passed: SSH login worked (22:18 UTC), VM deleted. Section 10 skipped.                                                           |
+| 2026-12-27 | **Revocation tested, then main deployment torn down** (sections 11 and 12.3): Entra removed the member at 22:25 UTC; SCIM removed it in AWS and disabled the user at 22:32 UTC (membership 0). No new sign-in was tried, so refusal was not tested this time. Destroy at 22:46 UTC: 22 destroyed, state empty; SCIM deleted the AWS group at 22:57 UTC. The workforce pool is `DELETED`: start the next rebuild with sections 1 and 3.1 to 3.4.                                              |
+| 2026-12-28 | **OpenVAS deployed in a new project, then torn down** (section 13). Scan started 23:07 UTC on 2026-12-27, stopped before scanning: no report. MCP permission tests passed. The first destroy (about 00:50 UTC) failed on the subnet: the scan VM from the last MCP test was still running and could no longer delete itself. VM deleted by hand, second destroy finished at 01:06 UTC: state empty, no VMs, disks, or buckets left. Project kept.                                            |
 
 Update this table after every apply or destroy.
 
@@ -109,9 +112,10 @@ git check-ignore -v terraform.tfvars    # must print a .gitignore rule
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-sed -i 's/^aws_group_synced.*/aws_group_synced = false/; s/^user_in_group.*/user_in_group    = true/; s/^vm_login_test.*/vm_login_test = false/' terraform.tfvars
-grep -E '^(aws_group_synced|user_in_group|vm_login_test)' terraform.tfvars
-# expect three lines: false, true, and false (no vm_login_test line also means false)
+sed -i 's/^aws_group_synced.*/aws_group_synced = false/; s/^user_in_group.*/user_in_group    = true/; s/^vm_login_test.*/vm_login_test = false/; s/^ai_agent_enabled.*/ai_agent_enabled = true/' terraform.tfvars
+grep -E '^(aws_group_synced|user_in_group|vm_login_test|ai_agent_enabled)' terraform.tfvars
+# expect: aws_group_synced false, user_in_group true, vm_login_test false, ai_agent_enabled true
+# a missing vm_login_test or ai_agent_enabled line is fine: the defaults are the same
 # no aws_group_synced line means this is the wrong file: run the block again from the cd line
 ```
 
@@ -120,6 +124,7 @@ grep -E '^(aws_group_synced|user_in_group|vm_login_test)' terraform.tfvars
 | `aws_group_synced` | `false`        | Section 5.2 (set to `true` after the SCIM sync) |
 | `vm_login_test`    | `false`        | Section 9 (optional; set to `true`, then back)  |
 | `user_in_group`    | `true`         | Section 11 (set to `false`, then back)          |
+| `ai_agent_enabled` | `true`         | Section 8.2 (set to `false`, then back)         |
 
 ---
 
@@ -219,7 +224,7 @@ If the default credentials are not the lab account's admin, set `aws_profile` in
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
-terraform init
+terraform init -upgrade
 terraform fmt -check
 terraform validate
 ```
@@ -390,10 +395,11 @@ Both must return an ID before stage 2. If the user is missing and the provisioni
 
 ### **5.2 Stage 2: AWS permission set**
 
-Set `aws_group_synced = true` in `terraform.tfvars`, then:
+Only after section 5.1 shows the group in AWS. The `sed` line sets `aws_group_synced = true`:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/terraform"
+sed -i 's/^aws_group_synced.*/aws_group_synced = true/' terraform.tfvars
 grep '^aws_group_synced' terraform.tfvars    # must be true; if it is false, the plan shows no changes
 terraform plan        # expect: 1 to add (aws_ssoadmin_account_assignment.cross_cloud[0])
 terraform apply
@@ -526,7 +532,7 @@ In a terminal, PASS is green, FAIL is red, ERROR and MANUAL are yellow, and head
 
 - **FAIL:** something differs from the code or the lab design. The detail line says what, and usually what to do.
 - **ERROR:** a lookup failed, often an expired sign-in. Sign in again and rerun that gate.
-- **MANUAL:** the checker can't decide from reading alone, for example no sign-in in the last 7 days (gate 10) or users deleted in Entra that SCIM has not removed from AWS yet (gate 09). Do the step it names and rerun.
+- **MANUAL:** the checker can't decide from reading alone, for example no sign-in found in the last 7 days (gate 10; Entra lists new sign-ins with a delay, so right after signing in, wait 10 minutes and run `--gates 10` again) or users deleted in Entra that SCIM has not removed from AWS yet (gate 09). Do the step it names and rerun.
 
 **When to run which gates:**
 
@@ -985,7 +991,7 @@ SCAN_ID=$(gcloud compute instances list --project "$OV_PROJECT" --filter="labels
 
 When the runner finishes, the VM deletes itself. `../scanctl status` then lists no scan VMs.
 
-To stop early: `../scanctl stop "$SCAN_ID"` uploads a partial report within a minute. `--force` deletes the VM with no report.
+To stop early: `../scanctl stop "$SCAN_ID"` uploads a partial report within a minute. If the feeds are still loading, there is no report, and section 13.5 has nothing to download. A VM that is still booting reads the request only after its containers start (about 10 minutes). `--force` deletes the VM at once, with no report.
 
 ### **13.5 Reports**
 
@@ -1038,7 +1044,7 @@ Claude Code keeps the token in `~/.claude.json`. Don't share that file or the ou
 | "With the operator, start a scan of 203.0.113.10/32" | Refused: `outside the allowed scan ranges`                                  |
 | "With the operator, start a scan of 10.60.0.10/32"   | A scan ID; the VM starts, which also proves the custom roles are sufficient |
 
-To end the last test without the 1–3 hour feed load, ask the operator to stop that scan with `force`. That deletes the VM with no report, and it also tests the delete permission.
+To end the last test without the 1–3 hour feed load, ask the operator to stop that scan with `force`. That deletes the VM with no report, and it also tests the delete permission. Without `force` the VM keeps running while it boots, and a teardown in that time fails (section 13.7).
 
 **Permissions as deployed (read-only).** Mask the project ID before you save the output:
 
@@ -1058,12 +1064,27 @@ terraform apply -replace='random_password.mcp_agent["claude-code-viewer"]'
 
 ### **13.7 Teardown**
 
+**First, check that no scan VM is left.** The destroy deletes the service account that a scan VM uses to delete itself. A VM that is still running then stays, is billed until its 12-hour limit, and blocks the subnet's deletion.
+
+```bash
+cd "$(git rev-parse --show-toplevel)/openvas/terraform"
+OV_PROJECT=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
+gcloud compute instances list --project "$OV_PROJECT" --filter="labels.openvas-scan=true" --format="table(name,zone.basename(),status)"
+# expect: no scan VMs. For each one listed (deletes the VM and its disk, no report):
+# gcloud compute instances delete <SCAN_ID> --project "$OV_PROJECT" --zone <ZONE>
+```
+
+**Then destroy:**
+
 ```bash
 cd "$(git rev-parse --show-toplevel)/openvas/terraform"
 BUCKET=$(terraform output -raw bucket)
 gcloud storage rm --recursive --all-versions "gs://$BUCKET/**"   # the bucket has force_destroy = false
 terraform destroy
+terraform state list          # expect: nothing
 ```
+
+If the destroy stops partway, fix the cause (section 13.8) and run `terraform destroy` again. If Terraform asks for a backend initialization, for example after the offline tests (section 13.9), run `terraform init -reconfigure` first.
 
 `terraform destroy` removes the VPC, NAT, test target, service accounts, bucket, registry (with its images), secret, Cloud Run service, and scheduler job. The APIs stay enabled. To remove everything, delete the dedicated project in the console afterwards.
 
@@ -1073,6 +1094,13 @@ Reset the local settings so a redeploy starts at stage 1 (the image tags point a
 rm -f images.auto.tfvars
 sed -i 's/^images_pushed *= *true/images_pushed = false/' terraform.tfvars
 docker images --format '{{.Repository}}:{{.Tag}}' | grep '/openvas/\(mcp\|runner\):' | xargs -r docker rmi
+```
+
+Remove the two agents from Claude Code; their server is gone:
+
+```bash
+claude mcp remove --scope user openvas-claude-code-viewer
+claude mcp remove --scope user openvas-claude-code-operator
 ```
 
 ### **13.8 Troubleshooting**
@@ -1099,6 +1127,7 @@ docker images --format '{{.Repository}}:{{.Tag}}' | grep '/openvas/\(mcp\|runner
 | **`gcloud billing projects link` or `services enable`: permission denied right after `projects undelete`**                                       | The restored project is not visible to every Google service yet                                                                                                                                                                          | Wait a minute and run the command again                                                                                                                                                                                                                                                                      |
 | **An agent's `start_scan` fails with 403 `Required 'compute...' permission`**                                                                    | The custom roles in `iam.tf` lack a permission, for example after a change to the VM template                                                                                                                                            | Add the named permission to `scan_launcher` (acts on the VM or its disk) or `scan_launch_context` (anything else), then apply                                                                                                                                                                                |
 | **`terraform plan`: "Project ... has been deleted"**                                                                                             | The dedicated project is pending deletion                                                                                                                                                                                                | Restore it (section 13.1)                                                                                                                                                                                                                                                                                    |
+| **`terraform destroy`: `resourceInUseByAnotherResource` on the `openvas-scanner` subnet**                                                        | A scan VM is still running in the subnet. Its service account is already deleted, so it cannot delete itself                                                                                                                             | List and delete the scan VM (first block of section 13.7), then run `terraform destroy` again                                                                                                                                                                                                                |
 | **`terraform destroy` stops at the bucket**                                                                                                      | The bucket still holds objects or old versions                                                                                                                                                                                           | Run the `gcloud storage rm --all-versions` line in section 13.7, then destroy again                                                                                                                                                                                                                          |
 | **`terraform` (any command): `invalid_grant` "reauth related error (invalid_rapt)"**                                                             | The organization makes Google sign-ins expire; Terraform's Application Default Credentials timed out. Nothing ran                                                                                                                        | `gcloud auth application-default login` (Terraform) and `gcloud auth login` (gcloud, `scanctl`), then run the command again                                                                                                                                                                                  |
 | **`terraform destroy`: "Error acquiring the state lock", `Error 412 ... conditionNotMet`**                                                       | An earlier run ended (expired sign-in, Ctrl+C) without releasing its lock                                                                                                                                                                | Check that no other `terraform.exe` is running (`tasklist \| grep -i terraform`; VS Code's `ms-terraform-lsp.exe` takes no locks), then `terraform force-unlock` with the lock ID from the error; `terraform plan -destroy` shows what is left                                                               |
