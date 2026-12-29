@@ -138,7 +138,20 @@ cross-cloud-iam-entra-id-user-deployment/
 │   ├── 21-entra-ai-agent-permission-tests.txt
 │   ├── 22-gcp-vm-login-test-user.png
 │   ├── 23-entra-signin-log-vm-login-mfa.png
-│   └── 24-gcp-vm-login-rebuilt-user.png
+│   ├── 24-gcp-vm-login-rebuilt-user.png
+│   ├── 25-entra-my-apps-both-tiles.png
+│   ├── 26-aws-access-portal-test-user.png
+│   ├── 26b-aws-ec2-console-test-user.png
+│   ├── 27-gcp-console-test-user.png
+│   ├── 28-gcp-vm-ssh-shell-test-user.png
+│   ├── 29-aws-access-portal-added-user.png
+│   ├── 30-gcp-console-added-user.png
+│   ├── 31-revoked-added-user-jane-doe-pt1.png
+│   ├── 31-revoked-added-user-jane-doe-pt2.png
+│   ├── 31-revoked-added-user-jane-doe-pt3.png
+│   ├── 32-revoked-my-apps-no-tiles.png
+│   ├── 33-revoked-gcp-signin-refused.png
+│   └── 34-revoked-aws-signin-refused.png
 ├── openvas/                         Next step: OpenVAS scanner on Google Cloud (own state; see openvas/README.md)
 │   ├── mcp_server/                  Remote MCP server that Claude Code users connect to
 │   │   ├── openvas_mcp/
@@ -281,26 +294,26 @@ In a private window, the user signs in at **<https://myapps.microsoft.com>**, se
 
 Set `user_in_group = false` and apply. After SCIM syncs, a fresh sign-in reaches neither cloud. Set it back to `true` to restore. [**Runbook section 11**](docs/RUNBOOK.md#11-revocation-test).
 
-### **4.7 Add five users**
+### **4.7 Add four users**
 
 ```bash
-terraform apply     # asks for five usernames as first.last; expect: 11 to add, 2 to change
+terraform apply     # set new_user_1 to new_user_4 in terraform.tfvars first (first.last); expect: 9 to add, 2 to change
 ```
 
-Terraform creates the five users with generated first passwords, adds them to the group and the MFA policy, and asks Entra to copy them to AWS at once (provision on demand). Neither cloud needs a change, because access comes from the group. Revoke one with `revoked_new_users`. [**Runbook section 10**](docs/RUNBOOK.md#10-add-four-users-optional).
+Terraform creates the four users with generated first passwords, adds them to the group and the MFA policy, and asks Entra to copy them to AWS at once (provision on demand). Neither cloud needs a change, because access comes from the group. Revoke one with `revoked_new_users`. [**Runbook section 10**](docs/RUNBOOK.md#10-add-four-users-optional).
 
-Verified on 2026-12-20: all five users were created in Entra and in AWS, and both groups had six members.
+Verified on 2026-12-29 with four users, and on 2026-12-20 with five (the code has room for a fifth): all were created in Entra and in AWS. On 2026-12-29 one of them, `jane.doe`, also signed in to both clouds and was refused by both after revocation (section 5.2.8).
 
 ### **4.8 Remove the added users**
 
-The tenant has one Entra ID P2 license, and Conditional Access needs one per covered user. To go back to the single user, set the five names to `""` in `terraform.tfvars`, which also stops the prompts:
+The tenant has one Entra ID P2 license, and Conditional Access needs one per covered user. To go back to the single user, set the five `new_user_` names to `""` in `terraform.tfvars`, which also stops the prompts:
 
 ```bash
-terraform plan      # expect: 0 to add, 2 to change, 11 to destroy
+terraform plan      # expect: 0 to add, 2 to change, 9 to destroy
 terraform apply
 ```
 
-Done on 2026-12-20. The MFA policy covers one user again, and the first user's access did not change. [**Runbook section 10.6**](docs/RUNBOOK.md#106-remove-the-added-users-keep-the-rest).
+Done on 2026-12-29 (and on 2026-12-20 for five users: 11 destroyed). The MFA policy covers one user again, and the first user's access did not change. [**Runbook section 10.6**](docs/RUNBOOK.md#106-remove-the-added-users-keep-the-rest).
 
 ### **4.9 Gate checks**
 
@@ -309,7 +322,7 @@ python python/gate_checker.py               # all 13 gates; or --gates 3-5, --sk
 python python/offline_tests.py              # all offline tests, one scoreboard (setup: Runbook 13.9)
 ```
 
-Read-only checks for every part of the project: tools and sign-in, Terraform drift, the Entra user, group, and MFA policy, the Google app and workforce federation, SCIM and AWS IAM Identity Center, MFA sign-ins, added users, and repository hygiene. It ends with a FINAL SCOREBOARD (counts per gate and a RESULT line), like the AWS lab's checker. Each run writes `reports/gate_report.json` and `.txt`, with IDs masked. The formatted PDF of the 2026-12-23 run (13 of 13 gates) is in Git: [**gate report**](reports/gate_report.pdf). First run on 2026-12-20: 73 PASS, 0 FAIL, 1 MANUAL. [**Runbook section 7**](docs/RUNBOOK.md#7-gate-checks).
+Read-only checks for every part of the project: tools and sign-in, Terraform drift, the Entra user, group, and MFA policy, the Google app and workforce federation, SCIM and AWS IAM Identity Center, MFA sign-ins, added users, and repository hygiene. It ends with a FINAL SCOREBOARD (counts per gate and a RESULT line), like the AWS lab's checker. Each run writes `reports/gate_report.json` and `.txt`, with IDs masked. The formatted PDF of the 2026-12-29 run (13 of 13 gates) is in Git: [**gate report**](reports/gate_report.pdf). First run on 2026-12-20: 73 PASS, 0 FAIL, 1 MANUAL. [**Runbook section 7**](docs/RUNBOOK.md#7-gate-checks).
 
 ### **4.10 Next step: OpenVAS on Google Cloud**
 
@@ -349,25 +362,27 @@ Every permission and its reason, with live permission tests: [**Runbook section 
 
 ## **5. Artifacts**
 
-Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenant, account, or organization IDs, object or request IDs, admin accounts, personal details, IP addresses, or locations. The test user, group, app, and permission set names stay visible.
+Evidence from the deployments between 2026-12-20 and 2026-12-29 (UTC). Every file is masked: no tenant, account, or organization IDs, object or request IDs, admin accounts, personal details, public IP addresses, or locations. The test user, group, app, and permission set names stay visible.
 
 ### **5.1 Results**
 
-| **Test**                                         | **Result**                                                                                                                                                                                                                                                                   | **Evidence**                                             |
-|--------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
-| **Terraform stage 1 and stage 2**                | User, group, MFA policy, Google app, workforce pool, project role, and AWS assignment created                                                                                                                                                                                | 01, 02                                                   |
-| **SCIM to AWS**                                  | Group and user provisioned after the user was given a first and last name                                                                                                                                                                                                    | 02, 06, 07                                               |
-| **MFA**                                          | Every successful sign-in shows multifactor authentication and Conditional Access success                                                                                                                                                                                     | 03, 12, 15                                               |
-| **AWS sign-in**                                  | Access portal opens the account with `BalericaBank-Operator`                                                                                                                                                                                                                 | 03, 10                                                   |
-| **Google Cloud sign-in**                         | Console opens `class-6-5-tiqs` as the federated user                                                                                                                                                                                                                         | 03, 11                                                   |
-| **Revocation (`user_in_group = false`)**         | Google blocked by Entra (AADSTS50105); AWS refused at sign-in; My Apps shows neither tile                                                                                                                                                                                    | 04, 13, 14, 18                                           |
-| **Restore (`user_in_group = true`)**             | Membership back in Entra and AWS; `terraform plan` shows no changes                                                                                                                                                                                                          | 04, 16                                                   |
-| **Five added users (`terraform apply` prompts)** | Created, synced to AWS, then removed to stay within the P2 license                                                                                                                                                                                                           | [Runbook status](docs/RUNBOOK.md#current-status)         |
-| **Gate checks (`python/gate_checker.py`)**       | 77 PASS, 0 FAIL, 0 ERROR, 0 MANUAL: 13 of 13 gates passed on the full deployment (2026-12-23, 01:06 UTC; section 5.4)                                                                                                                                                        | [Section 5.4](#54-final-assessment)                      |
-| **OpenVAS code (`openvas/`)**                    | `terraform validate` and 6 offline plan tests pass; MCP server lint and 24 tests pass; gate 12 passes. Deployed 2026-12-22 in a dedicated project (stages 1 and 2, MCP service ready); first full scan finished after four fixes (CRLF, NAT ports, gvmd `/32`, pull retries) | [Runbook 13](docs/RUNBOOK.md#13-openvas-on-google-cloud) |
-| **AI agent permissions (`openvas/`)**            | Viewer refused a scan; operator refused outside the allowed range, then started and stopped a scan; the audit log shows only `openvas-mcp` created and deleted the VM                                                                                                        | 19, 20                                                   |
-| **Entra AI audit agent permissions**             | Reads the user and the MFA policy; its change to the user was refused (`Authorization_RequestDenied`). The first run found one wrong permission, fixed in Terraform; gate 13 passes 8 of 8                                                                                   | 21                                                       |
-| **Known issue: AWS tile in My Apps**             | IdP-initiated sign-in rejected; the access portal URL works                                                                                                                                                                                                                  | 03, 08, 09                                               |
+| **Test**                                         | **Result**                                                                                                                                                                                                                                                                         | **Evidence**                                             |
+|--------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| **Terraform stage 1 and stage 2**                | User, group, MFA policy, Google app, workforce pool, project role, and AWS assignment created                                                                                                                                                                                      | 01, 02                                                   |
+| **SCIM to AWS**                                  | Group and user provisioned after the user was given a first and last name                                                                                                                                                                                                          | 02, 06, 07                                               |
+| **MFA**                                          | Every successful sign-in shows multifactor authentication and Conditional Access success                                                                                                                                                                                           | 03, 12, 15                                               |
+| **AWS sign-in**                                  | Access portal opens the account with `BalericaBank-Operator`; the EC2 console loads                                                                                                                                                                                                | 03, 10, 26, 26b                                          |
+| **Google Cloud sign-in**                         | Console opens `class-6-5-tiqs` as the federated user                                                                                                                                                                                                                               | 03, 11, 27                                               |
+| **Server login on Google Cloud**                 | The test user opened a shell on the VM through Entra (2026-12-23, 2026-12-27, 2026-12-29)                                                                                                                                                                                          | 22, 23, 24, 28                                           |
+| **Revocation (`user_in_group = false`)**         | Entra refuses new sign-ins to both clouds (AADSTS50105); My Apps shows neither tile. On 2026-12-20 the refusal for AWS came from AWS itself                                                                                                                                        | 04, 13, 14, 18, 32, 33, 34                               |
+| **Restore (`user_in_group = true`)**             | Membership back in Entra and AWS; `terraform plan` shows no changes                                                                                                                                                                                                                | 04, 16                                                   |
+| **Five added users (`terraform apply` prompts)** | Created, synced to AWS, then removed to stay within the P2 license (2026-12-20)                                                                                                                                                                                                    | [Runbook status](docs/RUNBOOK.md#current-status)         |
+| **Four added users (2026-12-29)**                | Created and synced to AWS; `jane.doe` signed in to both clouds, was refused by both after revocation; all four then removed. The other three did not sign in                                                                                                                       | 29, 30, 31                                               |
+| **Gate checks (`python/gate_checker.py`)**       | 77 PASS, 0 FAIL, 0 ERROR, 0 MANUAL: 13 of 13 gates passed on the full deployment (2026-12-29, 05:17 UTC; section 5.4)                                                                                                                                                              | [Section 5.4](#54-final-assessment)                      |
+| **OpenVAS code (`openvas/`)**                    | `terraform validate` and 10 offline Terraform tests pass; MCP server lint and 27 tests pass; gate 12 passes. Deployed 2026-12-22 in a dedicated project (stages 1 and 2, MCP service ready); first full scan finished after four fixes (CRLF, NAT ports, gvmd `/32`, pull retries) | [Runbook 13](docs/RUNBOOK.md#13-openvas-on-google-cloud) |
+| **AI agent permissions (`openvas/`)**            | Viewer refused a scan; operator refused outside the allowed range, then started and stopped a scan; the audit log shows only `openvas-mcp` created and deleted the VM                                                                                                              | 19, 20                                                   |
+| **Entra AI audit agent permissions**             | Reads the user and the MFA policy; its change to the user was refused (`Authorization_RequestDenied`). The first run found one wrong permission, fixed in Terraform; gate 13 passes 8 of 8                                                                                         | 21                                                       |
+| **Known issue: AWS tile in My Apps**             | IdP-initiated sign-in rejected; the access portal URL works                                                                                                                                                                                                                        | 03, 08, 09                                               |
 
 ### **5.2 Screenshots**
 
@@ -453,68 +468,137 @@ Evidence from the deployment on 2026-12-20 (UTC). Every file is masked: no tenan
 
 ![gcp vm login rebuilt user](evidence/24-gcp-vm-login-rebuilt-user.png)
 
+#### **5.2.8 Full run on 2026-12-29**
+
+The complete runbook with four added users. The portal clocks show local time (UTC-8).
+
+**Figure 18.** My Apps for the rebuilt test user, with the AWS and Google Cloud tiles
+
+![25 entra my apps both tiles](evidence/25-entra-my-apps-both-tiles.png)
+
+**Figure 19.** AWS access portal as the test user, with `BalericaBank-Operator`
+
+![26 aws access portal test user](evidence/26-aws-access-portal-test-user.png)
+
+**Figure 20.** AWS EC2 console as `BalericaBank-Operator`. "Access denied" is expected: the role has no CloudWatch or AWS Health permissions
+
+![26b aws ec2 console test user](evidence/26b-aws-ec2-console-test-user.png)
+
+**Figure 21.** Google Cloud console on `class-6-5-tiqs` as the federated test user
+
+![27 gcp console test user](evidence/27-gcp-console-test-user.png)
+
+**Figure 22.** The test user in a shell on the `entra-login-test` VM (05:28 UTC)
+
+![28 gcp vm ssh shell test user](evidence/28-gcp-vm-ssh-shell-test-user.png)
+
+**Figure 23.** AWS access portal as the added user `jane.doe`
+
+![29 aws access portal added user](evidence/29-aws-access-portal-added-user.png)
+
+**Figure 24.** Google Cloud console as the added user `jane.doe`
+
+![30 gcp console added user](evidence/30-gcp-console-added-user.png)
+
+**Figure 25.** `jane.doe` after revocation: My Apps shows neither tile
+
+![31 revoked added user jane doe pt1](evidence/31-revoked-added-user-jane-doe-pt1.png)
+
+**Figure 26.** `jane.doe` after revocation: Entra refuses the AWS sign-in (AADSTS50105, 06:12 UTC)
+
+![31 revoked added user jane doe pt2](evidence/31-revoked-added-user-jane-doe-pt2.png)
+
+**Figure 27.** `jane.doe` after revocation: Entra refuses the Google Cloud sign-in (AADSTS50105, 06:13 UTC)
+
+![31 revoked added user jane doe pt3](evidence/31-revoked-added-user-jane-doe-pt3.png)
+
+**Figure 28.** The test user after revocation: My Apps shows neither tile
+
+![32 revoked my apps no tiles](evidence/32-revoked-my-apps-no-tiles.png)
+
+**Figure 29.** The test user after revocation: Entra refuses the Google Cloud sign-in (AADSTS50105, 06:28 UTC)
+
+![33 revoked gcp signin refused](evidence/33-revoked-gcp-signin-refused.png)
+
+**Figure 30.** The test user after revocation: Entra refuses the AWS sign-in (AADSTS50105, 06:27 UTC)
+
+![34 revoked aws signin refused](evidence/34-revoked-aws-signin-refused.png)
+
 ### **5.3 All evidence files**
 
-| **File**                                                                                            | **Shows**                                                                                                       |
-|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| [`01-stage1-verification.txt`](evidence/01-stage1-verification.txt)                                 | Terraform state, the user, group member, app assignments, MFA policy, workforce pool and provider, project role |
-| [`02-scim-and-stage2.txt`](evidence/02-scim-and-stage2.txt)                                         | AWS user and group, membership, SCIM log, and the `BalericaBank-Operator` assignment                            |
-| [`03-signin-results.txt`](evidence/03-signin-results.txt)                                           | Entra sign-in log and AWS CloudTrail sign-in events                                                             |
-| [`04-revocation-and-restore.txt`](evidence/04-revocation-and-restore.txt)                           | Member removed and re-added, blocked sign-in, state after restore, Terraform outputs                            |
-| [`05-entra-my-apps-test-user.png`](evidence/05-entra-my-apps-test-user.png)                         | My Apps for the test user, with the AWS and Google Cloud tiles                                                  |
-| [`06-aws-provision-on-demand-group.png`](evidence/06-aws-provision-on-demand-group.png)             | Provision on demand for the group: all steps succeeded                                                          |
-| [`07-aws-provisioning-log-name-required.png`](evidence/07-aws-provisioning-log-name-required.png)   | First SCIM attempt: the user failed because AWS requires a first and last name                                  |
-| [`08-aws-saml-nameid-claim.png`](evidence/08-aws-saml-nameid-claim.png)                             | The AWS app's Name ID claim: `user.userprincipalname`, Email address format                                     |
-| [`09-aws-signin-error-my-apps-tile.png`](evidence/09-aws-signin-error-my-apps-tile.png)             | The My Apps AWS tile: "Something doesn't compute" (known issue)                                                 |
-| [`10-aws-access-portal-operator.png`](evidence/10-aws-access-portal-operator.png)                   | AWS access portal with `BalericaBank-Operator`                                                                  |
-| [`11-gcp-console-class-6-5-tiqs.png`](evidence/11-gcp-console-class-6-5-tiqs.png)                   | Google Cloud console on `class-6-5-tiqs`                                                                        |
-| [`12-entra-signin-log-mfa.png`](evidence/12-entra-signin-log-mfa.png)                               | Entra sign-in log: multifactor authentication on every sign-in                                                  |
-| [`13-revoked-gcp-aadsts50105.png`](evidence/13-revoked-gcp-aadsts50105.png)                         | After revocation: Entra blocks the Google sign-in                                                               |
-| [`14-revoked-aws-signin-error.png`](evidence/14-revoked-aws-signin-error.png)                       | After revocation: AWS sign-in refused                                                                           |
-| [`15-entra-mfa-conditional-access-policy.png`](evidence/15-entra-mfa-conditional-access-policy.png) | The Conditional Access policy, on, for this user only                                                           |
-| [`16-entra-group-members.png`](evidence/16-entra-group-members.png)                                 | `CrossCloud_EntraID_Users` with the test user as its only member                                                |
-| [`17-entra-google-app-assignments.png`](evidence/17-entra-google-app-assignments.png)               | Assignments on the Google app                                                                                   |
-| [`18-revoked-entra-my-apps-no-tiles.png`](evidence/18-revoked-entra-my-apps-no-tiles.png)           | After revocation (2026-12-22 rebuild): My Apps without the AWS and Google Cloud tiles                           |
-| [`19-ai-agent-permission-tests.txt`](evidence/19-ai-agent-permission-tests.txt)                     | The four AI agent tests: MCP server log and Google Cloud audit log                                              |
-| [`20-ai-agent-service-account-iam.txt`](evidence/20-ai-agent-service-account-iam.txt)               | Roles, conditions, and permissions of the `openvas-mcp` service account                                         |
-| [`21-entra-ai-agent-permission-tests.txt`](evidence/21-entra-ai-agent-permission-tests.txt)         | The Entra audit agent's tests before and after the permission fix, and gate 13                                  |
-| [`22-gcp-vm-login-test-user.png`](evidence/22-gcp-vm-login-test-user.png)                           | The test user logged into the `entra-login-test` VM: `whoami`, `hostname`, `date -u` (2026-12-23, 20:03 UTC)    |
-| [`23-entra-signin-log-vm-login-mfa.png`](evidence/23-entra-signin-log-vm-login-mfa.png)             | Entra sign-in log for the VM login: multifactor authentication, success (20:02:36 UTC)                          |
-| [`24-gcp-vm-login-rebuilt-user.png`](evidence/24-gcp-vm-login-rebuilt-user.png)                     | The rebuilt test user logged into the VM with its new Linux username (2026-12-27, 04:26 UTC); ID masked         |
+| **File**                                                                                            | **Shows**                                                                                                                                  |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`01-stage1-verification.txt`](evidence/01-stage1-verification.txt)                                 | Terraform state, the user, group member, app assignments, MFA policy, workforce pool and provider, project role                            |
+| [`02-scim-and-stage2.txt`](evidence/02-scim-and-stage2.txt)                                         | AWS user and group, membership, SCIM log, and the `BalericaBank-Operator` assignment                                                       |
+| [`03-signin-results.txt`](evidence/03-signin-results.txt)                                           | Entra sign-in log and AWS CloudTrail sign-in events                                                                                        |
+| [`04-revocation-and-restore.txt`](evidence/04-revocation-and-restore.txt)                           | Member removed and re-added, blocked sign-in, state after restore, Terraform outputs                                                       |
+| [`05-entra-my-apps-test-user.png`](evidence/05-entra-my-apps-test-user.png)                         | My Apps for the test user, with the AWS and Google Cloud tiles                                                                             |
+| [`06-aws-provision-on-demand-group.png`](evidence/06-aws-provision-on-demand-group.png)             | Provision on demand for the group: all steps succeeded                                                                                     |
+| [`07-aws-provisioning-log-name-required.png`](evidence/07-aws-provisioning-log-name-required.png)   | First SCIM attempt: the user failed because AWS requires a first and last name                                                             |
+| [`08-aws-saml-nameid-claim.png`](evidence/08-aws-saml-nameid-claim.png)                             | The AWS app's Name ID claim: `user.userprincipalname`, Email address format                                                                |
+| [`09-aws-signin-error-my-apps-tile.png`](evidence/09-aws-signin-error-my-apps-tile.png)             | The My Apps AWS tile: "Something doesn't compute" (known issue)                                                                            |
+| [`10-aws-access-portal-operator.png`](evidence/10-aws-access-portal-operator.png)                   | AWS access portal with `BalericaBank-Operator`                                                                                             |
+| [`11-gcp-console-class-6-5-tiqs.png`](evidence/11-gcp-console-class-6-5-tiqs.png)                   | Google Cloud console on `class-6-5-tiqs`                                                                                                   |
+| [`12-entra-signin-log-mfa.png`](evidence/12-entra-signin-log-mfa.png)                               | Entra sign-in log: multifactor authentication on every sign-in                                                                             |
+| [`13-revoked-gcp-aadsts50105.png`](evidence/13-revoked-gcp-aadsts50105.png)                         | After revocation: Entra blocks the Google sign-in                                                                                          |
+| [`14-revoked-aws-signin-error.png`](evidence/14-revoked-aws-signin-error.png)                       | After revocation: AWS sign-in refused                                                                                                      |
+| [`15-entra-mfa-conditional-access-policy.png`](evidence/15-entra-mfa-conditional-access-policy.png) | The Conditional Access policy, on, for this user only                                                                                      |
+| [`16-entra-group-members.png`](evidence/16-entra-group-members.png)                                 | `CrossCloud_EntraID_Users` with the test user as its only member                                                                           |
+| [`17-entra-google-app-assignments.png`](evidence/17-entra-google-app-assignments.png)               | Assignments on the Google app                                                                                                              |
+| [`18-revoked-entra-my-apps-no-tiles.png`](evidence/18-revoked-entra-my-apps-no-tiles.png)           | After revocation (2026-12-22 rebuild): My Apps without the AWS and Google Cloud tiles                                                      |
+| [`19-ai-agent-permission-tests.txt`](evidence/19-ai-agent-permission-tests.txt)                     | The four AI agent tests: MCP server log and Google Cloud audit log                                                                         |
+| [`20-ai-agent-service-account-iam.txt`](evidence/20-ai-agent-service-account-iam.txt)               | Roles, conditions, and permissions of the `openvas-mcp` service account                                                                    |
+| [`21-entra-ai-agent-permission-tests.txt`](evidence/21-entra-ai-agent-permission-tests.txt)         | The Entra audit agent's tests before and after the permission fix, and gate 13                                                             |
+| [`22-gcp-vm-login-test-user.png`](evidence/22-gcp-vm-login-test-user.png)                           | The test user logged into the `entra-login-test` VM: `whoami`, `hostname`, `date -u` (2026-12-23, 20:03 UTC)                               |
+| [`23-entra-signin-log-vm-login-mfa.png`](evidence/23-entra-signin-log-vm-login-mfa.png)             | Entra sign-in log for the VM login: multifactor authentication, success (20:02:36 UTC)                                                     |
+| [`24-gcp-vm-login-rebuilt-user.png`](evidence/24-gcp-vm-login-rebuilt-user.png)                     | The rebuilt test user logged into the VM with its new Linux username (2026-12-27, 04:26 UTC); ID masked                                    |
+| [`25-entra-my-apps-both-tiles.png`](evidence/25-entra-my-apps-both-tiles.png)                       | My Apps for the rebuilt test user, with the AWS and Google Cloud tiles (2026-12-29)                                                        |
+| [`26-aws-access-portal-test-user.png`](evidence/26-aws-access-portal-test-user.png)                 | AWS access portal as the test user, with `BalericaBank-Operator` (2026-12-29)                                                              |
+| [`26b-aws-ec2-console-test-user.png`](evidence/26b-aws-ec2-console-test-user.png)                   | AWS EC2 console as `BalericaBank-Operator`. "Access denied" is expected: the role has no CloudWatch or AWS Health permissions (2026-12-29) |
+| [`27-gcp-console-test-user.png`](evidence/27-gcp-console-test-user.png)                             | Google Cloud console on `class-6-5-tiqs` as the federated test user (2026-12-29)                                                           |
+| [`28-gcp-vm-ssh-shell-test-user.png`](evidence/28-gcp-vm-ssh-shell-test-user.png)                   | The test user in a shell on the `entra-login-test` VM (05:28 UTC on 2026-12-29)                                                            |
+| [`29-aws-access-portal-added-user.png`](evidence/29-aws-access-portal-added-user.png)               | AWS access portal as the added user `jane.doe` (2026-12-29)                                                                                |
+| [`30-gcp-console-added-user.png`](evidence/30-gcp-console-added-user.png)                           | Google Cloud console as the added user `jane.doe` (2026-12-29)                                                                             |
+| [`31-revoked-added-user-jane-doe-pt1.png`](evidence/31-revoked-added-user-jane-doe-pt1.png)         | `jane.doe` after revocation: My Apps shows neither tile (2026-12-29)                                                                       |
+| [`31-revoked-added-user-jane-doe-pt2.png`](evidence/31-revoked-added-user-jane-doe-pt2.png)         | `jane.doe` after revocation: Entra refuses the AWS sign-in (AADSTS50105, 06:12 UTC on 2026-12-29)                                          |
+| [`31-revoked-added-user-jane-doe-pt3.png`](evidence/31-revoked-added-user-jane-doe-pt3.png)         | `jane.doe` after revocation: Entra refuses the Google Cloud sign-in (AADSTS50105, 06:13 UTC on 2026-12-29)                                 |
+| [`32-revoked-my-apps-no-tiles.png`](evidence/32-revoked-my-apps-no-tiles.png)                       | The test user after revocation: My Apps shows neither tile (2026-12-29)                                                                    |
+| [`33-revoked-gcp-signin-refused.png`](evidence/33-revoked-gcp-signin-refused.png)                   | The test user after revocation: Entra refuses the Google Cloud sign-in (AADSTS50105, 06:28 UTC on 2026-12-29)                              |
+| [`34-revoked-aws-signin-refused.png`](evidence/34-revoked-aws-signin-refused.png)                   | The test user after revocation: Entra refuses the AWS sign-in (AADSTS50105, 06:27 UTC on 2026-12-29)                                       |
 
 ### **5.4 Final assessment**
 
-**Everything is complete:** the homework, all three BAM challenges, and all 13 gates. The gate results are from the full deployment at 01:06 UTC on 2026-12-23; every check is in the [**gate report (PDF)**](reports/gate_report.pdf). Most gates pass only while the project is deployed; [**section 6**](#6-teardown) has the current state.
+**Everything is complete:** the homework, all three BAM challenges, and all 13 gates. The gate results are from the full deployment at 05:17 UTC on 2026-12-29; every check is in the [**gate report (PDF)**](reports/gate_report.pdf). Most gates pass only while the project is deployed; [**section 6**](#6-teardown) has the current state.
 
 #### **5.4.1 Homework and BAM challenges**
 
-| **Item**  | **Requirement**                           | **Result** | **Complete** | **Proof**                                                                                                                                                                                                           |
-|-----------|-------------------------------------------|------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **HW 1**  | New user, not Chewbacca                   | Success    | Yes          | `entra-id-test-user`; evidence [**01**](evidence/01-stage1-verification.txt), [**05**](evidence/05-entra-my-apps-test-user.png)                                                                                     |
-| **HW 2**  | Enforce MFA                               | Success    | Yes          | Evidence [**12**](evidence/12-entra-signin-log-mfa.png), [**15**](evidence/15-entra-mfa-conditional-access-policy.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png)                                     |
-| **HW 3**  | Log in to a server in another cloud       | Success    | Yes          | Google Cloud VM; evidence [**22**](evidence/22-gcp-vm-login-test-user.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png), [**24**](evidence/24-gcp-vm-login-rebuilt-user.png)                            |
-| **BAM 1** | Create the user with Terraform            | Success    | Yes          | [**`terraform/4-entra-user.tf`**](terraform/4-entra-user.tf); evidence [**01**](evidence/01-stage1-verification.txt)                                                                                                |
-| **BAM 2** | Permissions for AI agent service accounts | Success    | Yes          | Allowed and refused actions tested; evidence [**19**](evidence/19-ai-agent-permission-tests.txt), [**20**](evidence/20-ai-agent-service-account-iam.txt), [**21**](evidence/21-entra-ai-agent-permission-tests.txt) |
-| **BAM 3** | Do BAM 2 in Terraform                     | Success    | Yes          | [**`terraform/11-ai-agent.tf`**](terraform/11-ai-agent.tf), [**`openvas/terraform/agents.tf`**](openvas/terraform/agents.tf), [**`openvas/terraform/iam.tf`**](openvas/terraform/iam.tf)                            |
+| **Item**  | **Requirement**                           | **Result** | **Complete** | **Proof**                                                                                                                                                                                                                                      |
+|-----------|-------------------------------------------|------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **HW 1**  | New user, not Chewbacca                   | Success    | Yes          | `entra-id-test-user`; evidence [**01**](evidence/01-stage1-verification.txt), [**05**](evidence/05-entra-my-apps-test-user.png)                                                                                                                |
+| **HW 2**  | Enforce MFA                               | Success    | Yes          | Evidence [**12**](evidence/12-entra-signin-log-mfa.png), [**15**](evidence/15-entra-mfa-conditional-access-policy.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png)                                                                |
+| **HW 3**  | Log in to a server in another cloud       | Success    | Yes          | Google Cloud VM; evidence [**22**](evidence/22-gcp-vm-login-test-user.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png), [**24**](evidence/24-gcp-vm-login-rebuilt-user.png), [**28**](evidence/28-gcp-vm-ssh-shell-test-user.png) |
+| **BAM 1** | Create the user with Terraform            | Success    | Yes          | [**`terraform/4-entra-user.tf`**](terraform/4-entra-user.tf); evidence [**01**](evidence/01-stage1-verification.txt)                                                                                                                           |
+| **BAM 2** | Permissions for AI agent service accounts | Success    | Yes          | Allowed and refused actions tested; evidence [**19**](evidence/19-ai-agent-permission-tests.txt), [**20**](evidence/20-ai-agent-service-account-iam.txt), [**21**](evidence/21-entra-ai-agent-permission-tests.txt)                            |
+| **BAM 3** | Do BAM 2 in Terraform                     | Success    | Yes          | [**`terraform/11-ai-agent.tf`**](terraform/11-ai-agent.tf), [**`openvas/terraform/agents.tf`**](openvas/terraform/agents.tf), [**`openvas/terraform/iam.tf`**](openvas/terraform/iam.tf)                                                       |
 
 #### **5.4.2 Gates**
 
-| **Gate**  | **What it checks**                | **Result**   | **Checks passed** | **Complete** | **Evidence**                                                                                                                                      |
-|-----------|-----------------------------------|--------------|-------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| **01**    | Tools and sign-in                 | PASS         | 10/10             | Yes          | [**Gate report**](reports/gate_report.pdf)                                                                                                        |
-| **02**    | Terraform code and state          | PASS         | 3/3               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**04**](evidence/04-revocation-and-restore.txt)                                                   |
-| **03**    | Entra user                        | PASS         | 4/4               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**05**](evidence/05-entra-my-apps-test-user.png)                                                  |
-| **04**    | Entra group and membership        | PASS         | 4/4               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**16**](evidence/16-entra-group-members.png)                                                      |
-| **05**    | MFA policy and licensing          | PASS         | 7/7               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**15**](evidence/15-entra-mfa-conditional-access-policy.png)                                      |
-| **06**    | Google Cloud app in Entra         | PASS         | 10/10             | Yes          | [**01**](evidence/01-stage1-verification.txt), [**17**](evidence/17-entra-google-app-assignments.png)                                             |
-| **07**    | Google Cloud workforce federation | PASS         | 10/10             | Yes          | [**01**](evidence/01-stage1-verification.txt), [**11**](evidence/11-gcp-console-class-6-5-tiqs.png)                                               |
-| **08**    | AWS app assignment and SCIM       | PASS         | 5/5               | Yes          | [**02**](evidence/02-scim-and-stage2.txt), [**06**](evidence/06-aws-provision-on-demand-group.png)                                                |
-| **09**    | AWS IAM Identity Center           | PASS         | 7/7               | Yes          | [**02**](evidence/02-scim-and-stage2.txt), [**10**](evidence/10-aws-access-portal-operator.png)                                                   |
-| **10**    | Sign-ins with MFA                 | PASS         | 2/2               | Yes          | [**03**](evidence/03-signin-results.txt), [**12**](evidence/12-entra-signin-log-mfa.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png) |
-| **11**    | Added users                       | PASS         | 2/2               | Yes          | [**Gate report**](reports/gate_report.pdf)                                                                                                        |
-| **12**    | Repository hygiene                | PASS         | 5/5               | Yes          | [**Gate report**](reports/gate_report.pdf)                                                                                                        |
-| **13**    | AI agent identity                 | PASS         | 8/8               | Yes          | [**21**](evidence/21-entra-ai-agent-permission-tests.txt)                                                                                         |
-| **Total** |                                   | **13 of 13** | **77/77**         | **Yes**      | [**Gate report**](reports/gate_report.pdf)                                                                                                        |
+| **Gate**  | **What it checks**                | **Result**   | **Checks passed** | **Complete** | **Evidence**                                                                                                                                                                                                  |
+|-----------|-----------------------------------|--------------|-------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **01**    | Tools and sign-in                 | PASS         | 10/10             | Yes          | [**Gate report**](reports/gate_report.pdf)                                                                                                                                                                    |
+| **02**    | Terraform code and state          | PASS         | 3/3               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**04**](evidence/04-revocation-and-restore.txt)                                                                                                               |
+| **03**    | Entra user                        | PASS         | 4/4               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**05**](evidence/05-entra-my-apps-test-user.png), [**25**](evidence/25-entra-my-apps-both-tiles.png)                                                          |
+| **04**    | Entra group and membership        | PASS         | 4/4               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**16**](evidence/16-entra-group-members.png)                                                                                                                  |
+| **05**    | MFA policy and licensing          | PASS         | 7/7               | Yes          | [**01**](evidence/01-stage1-verification.txt), [**15**](evidence/15-entra-mfa-conditional-access-policy.png)                                                                                                  |
+| **06**    | Google Cloud app in Entra         | PASS         | 10/10             | Yes          | [**01**](evidence/01-stage1-verification.txt), [**17**](evidence/17-entra-google-app-assignments.png)                                                                                                         |
+| **07**    | Google Cloud workforce federation | PASS         | 10/10             | Yes          | [**01**](evidence/01-stage1-verification.txt), [**11**](evidence/11-gcp-console-class-6-5-tiqs.png), [**27**](evidence/27-gcp-console-test-user.png)                                                          |
+| **08**    | AWS app assignment and SCIM       | PASS         | 5/5               | Yes          | [**02**](evidence/02-scim-and-stage2.txt), [**06**](evidence/06-aws-provision-on-demand-group.png)                                                                                                            |
+| **09**    | AWS IAM Identity Center           | PASS         | 7/7               | Yes          | [**02**](evidence/02-scim-and-stage2.txt), [**10**](evidence/10-aws-access-portal-operator.png), [**26**](evidence/26-aws-access-portal-test-user.png), [**26b**](evidence/26b-aws-ec2-console-test-user.png) |
+| **10**    | Sign-ins with MFA                 | PASS         | 2/2               | Yes          | [**03**](evidence/03-signin-results.txt), [**12**](evidence/12-entra-signin-log-mfa.png), [**23**](evidence/23-entra-signin-log-vm-login-mfa.png)                                                             |
+| **11**    | Added users                       | PASS         | 2/2               | Yes          | [**Gate report**](reports/gate_report.pdf), [**29**](evidence/29-aws-access-portal-added-user.png), [**30**](evidence/30-gcp-console-added-user.png)                                                          |
+| **12**    | Repository hygiene                | PASS         | 5/5               | Yes          | [**Gate report**](reports/gate_report.pdf)                                                                                                                                                                    |
+| **13**    | AI agent identity                 | PASS         | 8/8               | Yes          | [**21**](evidence/21-entra-ai-agent-permission-tests.txt)                                                                                                                                                     |
+| **Total** |                                   | **13 of 13** | **77/77**         | **Yes**      | [**Gate report**](reports/gate_report.pdf)                                                                                                                                                                    |
 
 ---
 
@@ -533,9 +617,9 @@ Checks afterwards are in [**Runbook section 12**](docs/RUNBOOK.md#12-teardown).
 
 **OpenVAS** (`openvas/`): check that no scan VM is left, empty the scans bucket, then `cd openvas/terraform && terraform destroy`. The commands are in [**Runbook section 13.7**](docs/RUNBOOK.md#137-teardown). It has its own state, so destroying it leaves everything above in place.
 
-**Current state (2026-12-28 UTC):** everything is torn down and both Terraform states are empty: the main deployment since 05:13 UTC, OpenVAS since 01:06 UTC. The workforce pool and provider were deleted ([**Runbook 12.3**](docs/RUNBOOK.md#123-tear-down-everything)); Google keeps them for 30 days, so the next rebuild restores them first ([**Runbook 3**](docs/RUNBOOK.md#3-prepare-a-rebuild-skip-on-a-first-deployment)). The empty OpenVAS project is kept for the next deployment.
+**Current state (2026-12-29, 07:36 UTC):** the main deployment is torn down and its Terraform state is empty (about 06:58 UTC). The workforce pool and provider were deleted ([**Runbook 12.3**](docs/RUNBOOK.md#123-tear-down-everything)); Google keeps them for 30 days, so the next rebuild restores them first ([**Runbook 3**](docs/RUNBOOK.md#3-prepare-a-rebuild-skip-on-a-first-deployment)). **OpenVAS is still deployed** in its own project, and its first scan is running; its teardown is [**Runbook 13.7**](docs/RUNBOOK.md#137-teardown).
 
-**Last deployment (2026-12-28, 02:03 to 05:13 UTC):** AWS and Google Cloud sign-ins with MFA worked, all 13 gates passed (77 checks), the AI agent test passed, and Google Cloud allowed the SSH login to the server login test VM. In the revocation test, Entra removed the user at 04:51 UTC and SCIM removed the user from the AWS group at 04:57 UTC; no new sign-in was tried. The last refused sign-in after a revocation was on 2026-12-27 at 07:41 UTC.
+**Last main deployment (2026-12-29, about 04:45 to 06:58 UTC):** AWS and Google Cloud sign-ins with MFA worked, all 13 gates passed (77 checks), the AI agent test passed, and the test user opened a shell on the server login test VM. Four users were added; one of them signed in to both clouds, and all four were removed again. After revocation, Entra refused new sign-ins to both clouds, for the added user (06:12 UTC) and for the test user (06:27 UTC). The teardown finished in one run: 22 destroyed.
 
 Every earlier deployment and teardown is in the runbook's [**Current status**](docs/RUNBOOK.md#current-status) table.
 
@@ -570,7 +654,7 @@ Every earlier deployment and teardown is in the runbook's [**Current status**](d
 | **OpenVAS: the first scan VM's startup script failed with exit status 127 (files copied from Windows had CRLF line endings)**                              | Converted `openvas/` to LF; `terraform test` now fails if the startup script or `config/` templates contain `\r`                                                                                                 |
 | **OpenVAS: the second scan VM deleted itself after 30 seconds; `docker compose up` failed with `dial tcp ...:443: i/o timeout` from Greenbone's registry** | Cloud NAT logs showed hundreds of `DROPPED` connections: the default 64 ports per VM ran out during parallel image pulls. Turned on dynamic port allocation (1,024 to 8,192 ports per VM); a plan test checks it |
 | **OpenVAS: the third scan loaded all feeds (199,103 tests), then gvmd refused the target: `400 Error in host specification` for `10.60.0.10/32`**          | gvmd accepts IPv4 CIDR blocks only up to /30. The runner now sends single-address CIDRs as plain IPs (and a /31 as two addresses) before creating the target                                                     |
-| **AI agent: Graph refused to let it read the MFA policy, although `Policy.Read.ConditionalAccess` was granted and gate 13 passed**                         | Microsoft's page for that call lists only `Policy.Read.All`; Terraform now grants that instead. Gate 13 compares permissions with the code, so only a live test (runbook 14.1) shows that they are enough        |
+| **AI agent: Graph refused to let it read the MFA policy, although `Policy.Read.ConditionalAccess` was granted and gate 13 passed**                         | Microsoft's page for that call lists only `Policy.Read.All`; Terraform now grants that instead. Gate 13 compares permissions with the code, so only a live test (runbook 8.1) shows that they are enough         |
 | **OpenVAS: the fourth scan VM deleted itself during image pulls: `failed to copy: read tcp ... read: connection timed out` (no NAT drops)**                | A download from Greenbone's registry stalled. `startup.sh` now runs `docker compose pull` up to 5 times (waits of 30 to 120 s; layers already downloaded are kept) before `docker compose up`                    |
 | **OpenVAS: a firewall rule cannot combine a source service account with target tags**                                                                      | The test target gets its own service account with no roles, and the rule targets that account                                                                                                                    |
 
@@ -580,7 +664,7 @@ Every earlier deployment and teardown is in the runbook's [**Current status**](d
 - **Licensing is the real cost.** Conditional Access needs an Entra ID P1 or P2 license for each covered user. The tenant has one paid P2 license, so the five added users were removed after the test instead of buying five more.
 - **The access itself can cost money.** `roles/editor` lets the user create billable Google Cloud resources, and `BalericaBank-Operator` can start the AWS lab's tagged instance. Setting `user_in_group = false` turns off both without deleting anything.
 - **OpenVAS costs only while it runs.** The Cloud Run MCP server is about $0 when idle; each scan VM (e2-standard-4) runs for a few hours and deletes itself; Cloud NAT is about $1 a day while it exists; the e2-micro test target is in the free tier in us-central1. Scheduled scans are off and scans stop after 6 hours, so nothing runs up cost unattended.
-- **Teardown challenge:** a deleted workforce pool reserves its ID for 30 days, so a quick rebuild needs a new `workforce_pool_id`.
+- **Teardown challenge:** a deleted workforce pool reserves its ID for 30 days, so a quick rebuild must first restore and import the pool ([**Runbook section 3**](docs/RUNBOOK.md#3-prepare-a-rebuild-skip-on-a-first-deployment)).
 - **Teardown challenge:** users deleted in Entra cannot be provisioned on demand, so their AWS users stay until the next SCIM cycle disables them.
 
 ---
@@ -647,7 +731,7 @@ Every earlier deployment and teardown is in the runbook's [**Current status**](d
 | **Apply: the SCIM step fails with `az: command not found` or a WSL message** | `bash` resolved to WSL, not Git Bash                                                                          | Run `terraform apply` in Git Bash                                                                   |
 | **AWS: "Something doesn't compute" from the My Apps tile**                   | IdP-initiated sign-in gets a persistent Name ID                                                               | Start from `terraform output -raw aws_access_portal_url`                                            |
 | **OpenVAS plan: "images_pushed = true needs runner_image_tag..."**           | The images were not built yet                                                                                 | Run `openvas/build-images.sh` first                                                                 |
-| **OpenVAS: no scan heartbeat after 15 minutes**                              | The scan VM is still installing Docker or pulling images, or its startup script failed (see `scanctl serial`) | `openvas/scanctl serial <SCAN_ID>`; more in [**Runbook 13.8**](docs/RUNBOOK.md#138-troubleshooting) |
+| **OpenVAS: no scan heartbeat after 30 minutes**                              | The scan VM is still installing Docker or pulling images, or its startup script failed (see `scanctl serial`) | `openvas/scanctl serial <SCAN_ID>`; more in [**Runbook 13.8**](docs/RUNBOOK.md#138-troubleshooting) |
 
 ### **9.2 Commands used to troubleshoot**
 
@@ -699,8 +783,8 @@ The decoded SAML response (browser developer tools, the `SAMLResponse` form fiel
 | **Group Name**      | JerMutants - Brotherhood of the Wolfpack                    |
 | **Cloud Platforms** | Azure, AWS, Google Cloud                                    |
 | **Project**         | Cross-Cloud IAM: One Entra ID User for AWS and Google Cloud |
-| **Version**         | 1.11                                                        |
-| **Last Updated**    | December 23, 2026                                           |
+| **Version**         | 1.13                                                        |
+| **Last Updated**    | December 29, 2026                                           |
 
 ### **Version history**
 
@@ -721,3 +805,4 @@ The decoded SAML response (browser developer tools, the `SAMLResponse` form fiel
 | **1.10**    | 2026-12-22 | AI agents deployed and tested on Google Cloud (evidence 19 and 20); MCP server fixes: Compute Engine calls, with tests against the real client library, and a longer startup limit                                                                                                                                                |
 | **1.11**    | 2026-12-23 | Entra AI audit agent deployed and tested live (evidence 21): `Policy.Read.All` replaces `Policy.Read.ConditionalAccess`, which Graph refused; second full OpenVAS scan finished, then torn down; gate 10 counts only the current user's sign-ins, not those of a deleted user with the same name; color-coded gate checker output |
 | **1.12**    | 2026-12-23 | Optional server login test (`vm_login_test`, off by default): a Google Cloud VM the Entra group can open a shell on through Identity-Aware Proxy and OS Login; runbook section 9. First login worked (evidence 22 and 23); VM deleted afterwards; final assessment (section 5.4); gate report PDF in Git                          |
+| **1.13**    | 2026-12-29 | Full end-to-end run of the runbook with four added users: 13 of 13 gates, sign-ins, server login, and revocation refused in both clouds (evidence 25 to 34); gate report PDF replaced with this run; the teardown 404 on the AI agent's secret is fixed; runbook corrected from the run                                           |

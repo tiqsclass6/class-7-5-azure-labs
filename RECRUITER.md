@@ -117,7 +117,7 @@ The group is the single switch. Google Cloud matches it by the group's object ID
 - **Read-only by design.** It never creates, changes, or deletes anything; `terraform plan` runs without taking the state lock; it never reads the password outputs.
 - **Honest results.** Each check returns `PASS`, `FAIL`, `ERROR`, or `MANUAL`. Items that cannot be proven by reading alone are `MANUAL`, never counted as passes. It exits with code `2` on any `FAIL` or `ERROR`, so it can gate a pipeline.
 - **Reports.** A FINAL SCOREBOARD on screen, plus JSON and text reports, with the tenant, account, and organization IDs masked.
-- **52 offline unit tests** cover the checker's logic without touching the cloud.
+- **58 offline unit tests** cover the checker's logic without touching the cloud.
 - **Latest run:** 73 `PASS`, 0 `FAIL`, 0 `ERROR`, 1 `MANUAL` (December 20, 2026).
 
 | **Gates** | **What they prove**                                                                                     |
@@ -181,7 +181,7 @@ One finding mattered most: turning off someone's access does not end a session t
 | **Joiner, mover, leaver (JML) process**                 | Tested adding people, removing one, and restoring access, all through code            |
 | **Multi-cloud architecture (Azure, AWS, Google Cloud)** | Connected one identity provider to two other clouds                                   |
 | **Infrastructure as Code (Terraform)**                  | Built everything with three Terraform providers and remote state                      |
-| **Automation and scripting (Python, Bash)**             | Wrote a 13-gate checker with JSON and text reports, and 52 unit tests                 |
+| **Automation and scripting (Python, Bash)**             | Wrote a 13-gate checker with JSON and text reports, and 58 unit tests                 |
 | **Security testing and audit evidence**                 | Proved access, MFA, and revocation, and kept masked screenshots and records           |
 | **Troubleshooting**                                     | Traced sign-in and sync failures through logs, CloudTrail, and decoded SAML responses |
 | **Cloud cost and license control**                      | Confirmed nothing is billed, and kept MFA users within the license count              |
