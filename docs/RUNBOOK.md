@@ -103,15 +103,15 @@ Follow sections 1 to 12 in order. Sections 7 to 11 need a live deployment.
 
 **Nothing is deployed (2026-12-29, 15:30 UTC).** The last full run of this runbook passed, and everything was torn down afterwards.
 
-| **Part**                                          | **Status**                                                                        | **Before the next deployment**      |
-|---------------------------------------------------|-----------------------------------------------------------------------------------|-------------------------------------|
-| **Main deployment** (sections 4 and 5)            | Torn down 2026-12-29, 06:58 UTC; Terraform state empty                            | Start with sections 1 and 3         |
-| **Google workforce pool and provider**            | Deleted; Google keeps them until 2027-01-28                                       | Restore and import them (section 3) |
-| **AWS test user**                                 | Disabled; the `CrossCloud_EntraID_Users` group is gone from AWS                   | Delete the old user (section 3.4)   |
-| **Added users** (section 10)                      | Removed                                                                           | Nothing                             |
-| **Server login test VM** (section 9)              | Deleted                                                                           | Nothing                             |
-| **OpenVAS** (section 13)                          | Torn down 2026-12-29, 15:30 UTC; Terraform state empty; its empty project is kept | Use the kept project (section 13.1) |
-| **Local settings** (`terraform/terraform.tfvars`) | `aws_group_synced` is still `true`                                                | Set it to `false` (section 1)       |
+| **Part**                                           | **Status**                                                                        | **Before the next deployment**      |
+|----------------------------------------------------|-----------------------------------------------------------------------------------|-------------------------------------|
+| **Main deployment** (sections 4 and 5)             | Torn down 2026-12-29, 06:58 UTC; Terraform state empty                            | Start with sections 1 and 3         |
+| **Google workforce pool and provider**             | Deleted; Google keeps them until 2027-01-28                                       | Restore and import them (section 3) |
+| **AWS test user**                                  | Disabled; the `CrossCloud_EntraID_Users` group is gone from AWS                   | Delete the old user (section 3.4)   |
+| **Added users** (section 10)                       | Removed                                                                           | Nothing                             |
+| **Server login test VM** (section 9)               | Deleted                                                                           | Nothing                             |
+| **OpenVAS** (section 13)                           | Torn down 2026-12-29, 15:30 UTC; Terraform state empty; its empty project is kept | Use the kept project (section 13.1) |
+| **Local settings** (both `terraform.tfvars` files) | Reset to the starting values on 2026-12-29                                        | Nothing; section 1 checks them      |
 
 | **Last full run (2026-12-29)**      | **Result**                                      |
 |-------------------------------------|-------------------------------------------------|
